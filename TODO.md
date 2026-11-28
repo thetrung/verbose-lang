@@ -3,9 +3,6 @@
 Active roadmap and future extensions for **VerBose-Lang**. Completed tasks and milestones are archived in **[LOGS.md](LOGS.md)**.
 
 ## Active TODO
-- Breakdown lengthy source files ( like 6,000+ lines codegen.vb ) into smaller modules with 600 lines of code as max length.
-- Retest, rebuild to ensure integrity.
-- Add function & variable Description support to compiler: so we can later show function & variable descriptions on `verbose.nvim` too !
 - Add `_` as line continuation: allow a trailing `_` at end of line to continue the next line (e.g. long expressions/declarations spanning multiple lines), keeping the 600-line file rule practical.
 - Update `verbose.nvim` to latest verbose-lang version, also add above Description feature to it.
 - Add Interactive Mode so LLM can test/verify/understand what any function does easily as it need in-loop.
