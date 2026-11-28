@@ -29,6 +29,7 @@ verbose-lang/
 ├── STATE.md                    # Detailed technical state & verification metrics
 ├── TODO.md                     # Active roadmap & future extensions
 ├── LOGS.md                     # Completed tasks & milestone history
+├── LESSON.md                   # Lessons learned from building & dogfooding the ecosystem repos
 └── README.md                   # Project overview, quick taste, and getting started
 ```
 

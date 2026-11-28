@@ -282,12 +282,7 @@ Official companion repositories built for VerBose-Lang `v0.11.0`:
 
 ## Lesson Learned
 
-Building and dogfooding all 6 ecosystem repositories (`verbose-raylib`, `verbose.nvim`, `verbose-pkg`, `verbose-tui`, `verbose-openSKP`, `verbose-viewSKP`) from scratch revealed how much VerBose-Lang's intentional simplicity — and strict zero-magic discipline — accelerates real-world systems work:
-
-1. **Direct C ABI & Pure-VerBose System FFI**: `Structure` layout matches C verbatim (`12/12` `SizeOf(...) == sizeof(...)` checks matched Raylib 6.2 directly) and `verbose` forwards `.c`/`.a`/`-l`/`-I` flags straight to `clang`. Combined with `v0.7.1` built-in primitive casts (`Single(x)`, `Integer(x)`, `Byte(x)`, `Pointer(x)`), `AddressOf`, and `PtrRead`/`PtrWrite`/`PtrAdd`, we eliminated **every custom C shim** across `verbose-raylib`, `verbose-tui` (direct POSIX `termios`/`ioctl`/`poll`), and `verbose-viewSKP` — keeping C/C++ strictly to vendored third-party engines like OpenSKP.
-2. **Explicit, Predictable Memory Beats Hidden Magic**: Fixing real production issues in `verbose-viewSKP` drove `v0.7.2`–`v0.7.4`: hoisting all `alloca`s to LLVM `entry:` blocks eliminated stack growth in long-running loops, while strict compile-time `--max-stack` errors (`64 KB` hosted / `4 KB` `arm-m`, never silently spilling `Dim` to `malloc`), compile-time constant fixed-array OOB errors, opt-in `--bounds-check`, and zero-libc `std/span.vb` keep performance and failure modes 100% transparent.
-3. **`Arena` + Value `Structure`s + `With` + `Operator` Overloading**: Deterministic `Arena` allocation and value structs remove borrow-checker ceremony, header/source duplication, and GC-FFI coordination, while `v0.6.0`–`v0.7.x` ergonomics (`Match ... With`, `$"..."`, `With`, grouped `Dim`, `For ... Do`, `Break`/`Continue`, `Structure` `Operator` overloading, `Async`/`Await`) keep math-heavy 3D/raytracing and systems code compact and readable.
-4. **Regular, Line-Oriented Syntax & Built-in `Test`**: Unambiguous declarations made it straightforward to build a 100%-parsing Tree-sitter grammar, a zero-dependency in-process Neovim LSP, and a serverless multithreaded package manager (`vpm`), while built-in `Test ... End Test` + sub-second native compiles give native C speed with scripting-level iteration.
+See **[LESSON.md](LESSON.md)** for the full lessons learned from building and dogfooding the 6 ecosystem repositories.
 
 ---
 

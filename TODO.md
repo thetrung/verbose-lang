@@ -3,7 +3,6 @@
 Active roadmap and future extensions for **VerBose-Lang**. Completed tasks and milestones are archived in **[LOGS.md](LOGS.md)**.
 
 ## Active TODO
-- Move LESSON LEARNED section into LESSON.md file, also share link into WIKI.
 - Breakdown lengthy source files ( like 6,000+ lines codegen.vb ) into smaller modules with 600 lines of code as max length.
 - Retest, rebuild to ensure integrity.
 - Add function & variable Description support to compiler: so we can later show function & variable descriptions on `verbose.nvim` too !
