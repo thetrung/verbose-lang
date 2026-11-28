@@ -157,6 +157,7 @@ Public Function LxClassifyKeyword(pos, slen As Integer) As Integer
     Case SliceEqualsStr(pos, slen, "AtomicExchange", 14) Then Return TkAtomicExchange
     Case SliceEqualsStr(pos, slen, "AtomicCas", 9) Then Return TkAtomicCas
     Case SliceEqualsStr(pos, slen, "AtomicFence", 11) Then Return TkAtomicFence
+    Case SliceEqualsStr(pos, slen, "Description", 11) Then Return TkDescription
     Case SliceEqualsStr(pos, slen, "And", 3) Then Return TkAnd
     Case SliceEqualsStr(pos, slen, "Or", 2) Then Return TkOr
     Case SliceEqualsStr(pos, slen, "Not", 3) Then Return TkNot

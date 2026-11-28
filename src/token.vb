@@ -120,6 +120,9 @@ Public Enum TokenKind
   TkAtomicExchange = 114
   TkAtomicCas = 115
   TkAtomicFence = 116
+
+  ' Documentation
+  TkDescription = 117
 End Enum
 
 Public Structure Token

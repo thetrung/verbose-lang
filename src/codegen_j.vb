@@ -1,6 +1,9 @@
 Public Sub CgEmitStmt(id As Integer)
   Dim k As Integer = g_nodes(id).kind
 
+  If k = NdDescription Then
+    Return
+  End If
   If cg_blockEnded = 1 Then
     If k = NdLabel Then
       fprintf(cg_out, "ulbl_")

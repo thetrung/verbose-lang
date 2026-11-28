@@ -1,6 +1,9 @@
 Public Sub TaCheckStmt(id As Integer)
   Dim k As Integer = g_nodes(id).kind
 
+  If k = NdDescription Then
+    Return
+  End If
   If k = NdLabel Then
     If ta_deferDepth > 0 Then
       Printf(MSG_TA_DEFER_LABEL)

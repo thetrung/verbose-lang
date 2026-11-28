@@ -9,6 +9,13 @@ Public Sub PrSlice(pos, slen As Integer)
     Printf("%c", ch)
   End For
 End Sub
+Public Sub PrDesc(node As Integer)
+  If g_nodes(node).descLen > 0 Then
+    Printf("Description \"")
+    PrSlice(g_nodes(node).descPos, g_nodes(node).descLen)
+    Printf("\"\n")
+  End If
+End Sub
 Public Sub PrGenParams(gStart, gCount As Integer)
   If gCount <= 0 Then
     Return

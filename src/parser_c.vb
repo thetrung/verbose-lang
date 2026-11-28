@@ -156,7 +156,7 @@ Public Function ParseExpr() As Integer
   End While
   Return lhs
 End Function
-Public Sub PParseVarDeclGroup(ndKind, vis, isVolatile, defModId As Integer, outBuf() As Integer, ByRef outCnt As Integer)
+Public Sub PParseVarDeclGroup(ndKind, vis, isVolatile, defModId, descPos, descLen As Integer, outBuf() As Integer, ByRef outCnt As Integer)
   Dim moreClauses As Boolean = True
   While moreClauses Do
     Dim nPos(64), nLen(64), aLen(64), iInit(64) As Integer
@@ -295,6 +295,8 @@ Public Sub PParseVarDeclGroup(ndKind, vis, isVolatile, defModId As Integer, outB
         .tyNameLen = tnLen
         .tyArgStart = taStart
         .tyArgCount = taCount
+        .descPos = descPos
+        .descLen = descLen
       End With
       outBuf(outCnt) = id
       outCnt = outCnt + 1
@@ -333,6 +335,19 @@ Public Sub PParseStmtInto(outBuf() As Integer, ByRef outCnt As Integer)
   Dim startCnt As Integer = outCnt
   Dim k As Integer = PPeekKind()
 
+  ' Description "..." — attaches to the Dim/Static that follows; standalone is a no-op statement
+  Dim descPos As Integer = 0
+  Dim descLen As Integer = 0
+  If k = TkDescription Then
+    PAdvance()
+    PExpect(TkStrLit)
+    descPos = g_tokens(p_pos - 1).pos
+    descLen = g_tokens(p_pos - 1).len
+    PAdvance()
+    PSkipNewlines()
+    k = PPeekKind()
+  End If
+
   ' [Volatile] Dim / Static name[(N | )] [= init], ... As Type [At addr] [= expr | With ( ... ) | (args)], ...
   Dim isVol As Integer = 0
   If k = TkVolatile Then
@@ -346,10 +361,20 @@ Public Sub PParseStmtInto(outBuf() As Integer, ByRef outCnt As Integer)
       ndKind = NdStaticDim
     End If
     PAdvance()
-    PParseVarDeclGroup(ndKind, 0, isVol, 0, outBuf, ByRef outCnt)
+    PParseVarDeclGroup(ndKind, 0, isVol, 0, descPos, descLen, outBuf, ByRef outCnt)
     For si = startCnt To outCnt - 1 Do
       g_nodes(outBuf(si)).line = stmtLine
     End For
+    Return
+  End If
+
+  If descLen > 0 Then
+    Dim dn As Integer = NewNode(NdDescription)
+    g_nodes(dn).intVal = descPos
+    g_nodes(dn).lenVal = descLen
+    g_nodes(dn).line = stmtLine
+    outBuf(outCnt) = dn
+    outCnt = outCnt + 1
     Return
   End If
 

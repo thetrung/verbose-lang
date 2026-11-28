@@ -94,6 +94,7 @@ Public Enum NodeKind
   NdFuncPtrType = 73
   NdIndirectCall = 74
   NdAtomic = 75
+  NdDescription = 76
 End Enum
 
 Public Structure AstNode
@@ -102,6 +103,7 @@ Public Structure AstNode
   Dim left, right, third, firstChild, childCount, extraStart, extraCount As Integer
   Dim tyKind, tyArrLen, tyNamePos, tyNameLen, tyInnerKind, modId, flags, line As Integer
   Dim genStart, genCount, tyArgStart, tyArgCount As Integer
+  Dim descPos, descLen As Integer
 End Structure
 
 Public Static g_nodes() As AstNode, g_kids() As Integer

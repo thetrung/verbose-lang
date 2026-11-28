@@ -2,6 +2,7 @@ Public Sub PrStmt(id, depth As Integer)
   Dim k As Integer = g_nodes(id).kind
   PrIndent(depth)
   If (k = NdDim) Or (k = NdStaticDim) Then
+    PrDesc(id)
     If g_nodes(id).flags = 1 Then
       Printf("Volatile ")
     End If
@@ -61,6 +62,12 @@ Public Sub PrStmt(id, depth As Integer)
       PrExpr(g_nodes(id).left)
     End If
     Printf("\n")
+    Return
+  End If
+  If k = NdDescription Then
+    Printf("Description \"")
+    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    Printf("\"\n")
     Return
   End If
   If k = NdLabel Then
@@ -209,6 +216,7 @@ Public Sub PrintProgramAst(progRoot As Integer)
   While i < defCount Do
     Dim d As Integer = g_kids(defStart + i)
     Dim dk As Integer = g_nodes(d).kind
+    PrDesc(d)
     If dk = NdEnumDef Then
       Printf("Enum ")
       PrSlice(g_nodes(d).intVal, g_nodes(d).lenVal)

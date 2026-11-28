@@ -1,6 +1,29 @@
 Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
   Dim defModId As Integer = g_tokens(p_pos).modId
   Dim defLine As Integer = g_tokens(p_pos).line
+  Dim descPos As Integer = 0
+  Dim descLen As Integer = 0
+  ' Description "..." — attaches to the declaration that follows; standalone is a no-op statement
+  If PPeekKind() = TkDescription Then
+    PAdvance()
+    PExpect(TkStrLit)
+    descPos = g_tokens(p_pos - 1).pos
+    descLen = g_tokens(p_pos - 1).len
+    PAdvance()
+    PSkipNewlines()
+    Dim dK As Integer = PPeekKind()
+    If (dK = TkStructure) Or (dK = TkEnum) Or (dK = TkStatic) Or (dK = TkDeclare) Or (dK = TkFunction) Or (dK = TkSub) Or (dK = TkOperator) Or (dK = TkPublic) Or (dK = TkPrivate) Or (dK = TkAsync) Or (dK = TkVolatile) Then
+      defLine = g_tokens(p_pos).line
+    Else
+      Dim dn As Integer = NewNode(NdDescription)
+      g_nodes(dn).intVal = descPos
+      g_nodes(dn).lenVal = descLen
+      g_nodes(dn).line = defLine
+      defBuf(defCount) = dn
+      defCount = defCount + 1
+      Return
+    End If
+  End If
   Dim vis As Integer = 0
   If PPeekKind() = TkPublic Then
     vis = 1
@@ -97,6 +120,8 @@ Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
       .childCount = fCount
       .genStart = gStart
       .genCount = gCount
+      .descPos = descPos
+      .descLen = descLen
     End With
     Dim i As Integer = 0
     While i < fCount Do
@@ -208,6 +233,8 @@ Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
       .lenVal = eLen
       .firstChild = g_kidCount
       .childCount = mCount
+      .descPos = descPos
+      .descLen = descLen
     End With
     Dim i As Integer = 0
     While i < mCount Do
@@ -228,7 +255,7 @@ Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
   End If
   If k = TkStatic Then
     PAdvance()
-    PParseVarDeclGroup(NdGlobalVar, vis, isVol, defModId, defBuf, ByRef defCount)
+    PParseVarDeclGroup(NdGlobalVar, vis, isVol, defModId, descPos, descLen, defBuf, ByRef defCount)
     Return
   End If
 
@@ -269,6 +296,8 @@ Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
       .tyArgCount = rTaCount
       .extraStart = g_kidCount
       .extraCount = paramCount
+      .descPos = descPos
+      .descLen = descLen
     End With
     Dim i As Integer = 0
     While i < paramCount Do
@@ -347,6 +376,8 @@ Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
       .childCount = opBodyCount
       .extraStart = g_kidCount
       .extraCount = opParamCount
+      .descPos = descPos
+      .descLen = descLen
     End With
     For oi = 0 To opParamCount - 1 Do
       PushKid(opParamBuf(oi))
@@ -419,6 +450,8 @@ Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
     .childCount = bodyCount
     .extraStart = g_kidCount
     .extraCount = paramCount
+    .descPos = descPos
+    .descLen = descLen
   End With
   For i = 0 To paramCount - 1 Do
     PushKid(paramBuf(i))
