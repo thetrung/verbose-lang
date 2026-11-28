@@ -197,15 +197,15 @@ Public Static IR_ARENA_RT_INIT_BUF As Pointer = "define internal void @__vb_aren
 
 Public Static IR_ARENA_RT_ALLOC As Pointer = "define internal ptr @__vb_arena_alloc(ptr %a, i64 %size) {\n" &
   "entry:\n" &
+  "  %cap_ptr = getelementptr inbounds %struct.__vb_arena, ptr %a, i32 0, i32 1\n" &
+  "  %cap = load i64, ptr %cap_ptr, align 8\n" &
+  "  %off_ptr = getelementptr inbounds %struct.__vb_arena, ptr %a, i32 0, i32 2\n" &
+  "  %off = load i64, ptr %off_ptr, align 8\n" &
   "  %le0 = icmp sle i64 %size, 0\n" &
   "  br i1 %le0, label %oom, label %align_blk\n" &
   "align_blk:\n" &
   "  %plus7 = add i64 %size, 7\n" &
   "  %aligned = and i64 %plus7, -8\n" &
-  "  %cap_ptr = getelementptr inbounds %struct.__vb_arena, ptr %a, i32 0, i32 1\n" &
-  "  %cap = load i64, ptr %cap_ptr, align 8\n" &
-  "  %off_ptr = getelementptr inbounds %struct.__vb_arena, ptr %a, i32 0, i32 2\n" &
-  "  %off = load i64, ptr %off_ptr, align 8\n" &
   "  %new_off = add i64 %off, %aligned\n" &
   "  %wrap = icmp ult i64 %new_off, %off\n" &
   "  %ovf = icmp ugt i64 %new_off, %cap\n" &
@@ -222,7 +222,25 @@ Public Static IR_ARENA_RT_ALLOC As Pointer = "define internal ptr @__vb_arena_al
   "  call void @llvm.memset.p0.i64(ptr align 8 %res, i8 0, i64 %aligned, i1 false)\n" &
   "  ret ptr %res\n" &
   "oom:\n" &
-  "  ret ptr null\n" &
+  "  call void @__vb_arena_oom_fail(i64 %size, i64 %off, i64 %cap)\n" &
+  "  unreachable\n" &
+  "}\n\n"
+
+' --- Arena OOM failure: fail loudly (hosted: print + exit(1); freestanding: llvm.trap) ---
+Public Static IR_ARENA_RT_OOM_HOSTED As Pointer = "@__vb_arena_oom_fmt = private unnamed_addr constant [64 x i8] c\"verbose error: arena OOM (alloc %lld bytes, %lld of %lld used)\\0A\\00\", align 1\n\n" &
+  "define internal void @__vb_arena_oom_fail(i64 %size, i64 %used, i64 %cap) {\n" &
+  "entry:\n" &
+  "  call i32 (ptr, ...) @printf(ptr @__vb_arena_oom_fmt, i64 %size, i64 %used, i64 %cap)\n" &
+  "  call i32 @fflush(ptr null)\n" &
+  "  call void @exit(i32 1)\n" &
+  "  unreachable\n" &
+  "}\n\n"
+
+Public Static IR_ARENA_RT_OOM_FREESTANDING As Pointer = "declare void @llvm.trap()\n\n" &
+  "define internal void @__vb_arena_oom_fail(i64 %size, i64 %used, i64 %cap) {\n" &
+  "entry:\n" &
+  "  call void @llvm.trap()\n" &
+  "  unreachable\n" &
   "}\n\n"
 
 Public Static IR_ARENA_RT_OPS As Pointer = "define internal void @__vb_arena_reset(ptr %a) {\n" &
@@ -317,6 +335,13 @@ Public Static IR_ASSERT_NORM_FN As Pointer = "define internal void @__vb_assert_
   "  call i32 @fflush(ptr null)\n" &
   "  call void @exit(i32 1)\n" &
   "  ret void\n" &
+  "}\n\n"
+
+Public Static IR_ASSERT_FREESTANDING_FN As Pointer = "declare void @llvm.trap()\n\n" &
+  "define internal void @__vb_assert_fail(i32 %line, ptr %msg) {\n" &
+  "entry:\n" &
+  "  call void @llvm.trap()\n" &
+  "  unreachable\n" &
   "}\n\n"
 
 Public Static IR_BOUNDS_HOSTED_FN As Pointer = "@__vb_bounds_fmt = private unnamed_addr constant [54 x i8] c\"Runtime Error: Array index %lld out of bounds (%lld)\\0A\\00\", align 1\n\n" &

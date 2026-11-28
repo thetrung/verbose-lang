@@ -1,6 +1,7 @@
 ' Pure-VerBose test suite for std/io.vb
 
 Include "../std/io.vb"
+Include "harness.vb"
 
 Declare Function getpid() As Integer
 Declare Function snprintf(buf As Pointer, sz As Long, fmt As Pointer, ...) As Integer
@@ -189,16 +190,24 @@ Test "IoReadFile missing file and OOM errors"
   Assert Not IoAppendText(nullPath, "x")
   Assert Not IoWriteFile(nullPath, "x", 1)
 
-  Dim path(256) As Byte
-  MakeTmpPath(path, 256, "oom.txt")
-  Assert IoWriteText(path, "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789")
-  Dim tiny As Arena = ArenaCreate(16)
-  Dim bOom As IoBuf = IoReadFile(ByRef tiny, path)
-  Assert Not bOom.ok, "OOM arena must return ok = False"
+  ' OOM arena must fail loudly (no silent ok=False return)
+  Dim p(256) As Byte
+  snprintf(p, 256, "%s/vb_io_oom_%d.vb", GetTempDir(), getpid())
+  Dim srcOom As String = "Include \"std/io.vb\"\n" &
+    "Public Function main() As Integer\n" &
+    "  IoWriteText(\"/tmp/vb_io_oom_test.txt\", \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789\")\n" &
+    "  Dim tiny As Arena = ArenaCreate(16)\n" &
+    "  Dim b As IoBuf = IoReadFile(ByRef tiny, \"/tmp/vb_io_oom_test.txt\")\n" &
+    "  Return 0\n" &
+    "End Function\n"
+  Assert WriteTextFile(p, srcOom)
+  Dim rcOom As Integer = RunVb(p, "")
+  Assert rcOom <> 0, "IoReadFile on exhausted arena must abort"
+  Assert OutHas("verbose error: arena OOM"), "OOM must print a clear error"
+  unlink(p)
+  Assert IoRemoveFile("/tmp/vb_io_oom_test.txt")
 
   ArenaDestroy(ByRef a)
-  ArenaDestroy(ByRef tiny)
-  Assert IoRemoveFile(path)
 End Test
 
 Test "IoPrint and IoPrintLn smoke"

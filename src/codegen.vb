@@ -1511,7 +1511,9 @@ Private Sub CgCollectStrings(id As Integer)
   End If
   If k = NdAssert Then
     cg_usesAssert = 1
-    cg_usesPrintf = 1
+    If cg_isFreestanding = 0 Then
+      cg_usesPrintf = 1
+    End If
   End If
   If k = NdStrLit Then
     Dim sid As Integer = CgRegisterString(g_nodes(id).intVal, g_nodes(id).lenVal)
@@ -5948,6 +5950,10 @@ Private Sub CgEmitAssertRuntime()
   End If
 
   If cg_usesAssert = 1 Then
+    If cg_isFreestanding = 1 Then
+      fputs(IR_ASSERT_FREESTANDING_FN, cg_out)
+      Return
+    End If
     If (cg_emittedExit = 0) And (Not CgHasExtern("exit", 4)) Then
       fputs("declare void @exit(i32)\n", cg_out)
       cg_emittedExit = 1
@@ -6001,6 +6007,19 @@ Private Sub CgEmitArenaRuntime()
   fputs(IR_ARENA_RT_INIT_HEAP, cg_out)
   fputs(IR_ARENA_RT_INIT_BUF, cg_out)
   fputs(IR_ARENA_RT_ALLOC, cg_out)
+  If cg_isFreestanding = 1 Then
+    fputs(IR_ARENA_RT_OOM_FREESTANDING, cg_out)
+  Else
+    If (cg_emittedExit = 0) And (Not CgHasExtern("exit", 4)) Then
+      fputs("declare void @exit(i32)\n", cg_out)
+      cg_emittedExit = 1
+    End If
+    If (cg_emittedFflush = 0) And (Not CgHasExtern("fflush", 6)) Then
+      fputs("declare i32 @fflush(ptr)\n", cg_out)
+      cg_emittedFflush = 1
+    End If
+    fputs(IR_ARENA_RT_OOM_HOSTED, cg_out)
+  End If
   fputs(IR_ARENA_RT_OPS, cg_out)
   fputs(IR_ARENA_RT_REWIND_DESTROY, cg_out)
 End Sub

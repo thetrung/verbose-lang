@@ -430,29 +430,20 @@ Public Function SbNew(ByRef a As Arena, cap As Integer) As StrBuilder
     c = 1
   End If
   Dim buf As Pointer = ArenaAllocBytes(ByRef a, c)
-  If IsNull(buf) Then
-    Return StrBuilder(0, 0, 0)
-  End If
   buf(0) = 0
   Return StrBuilder(buf, 0, c)
 End Function
 
 Public Sub SbAppendChar(ByRef sb As StrBuilder, ch As Integer)
-  If IsNull(sb.buf) Then
-    Return
-  End If
-  If sb.length + 1 >= sb.cap Then
-    Return
-  End If
+  Assert Not IsNull(sb.buf), "SbAppendChar: builder not initialized"
+  Assert sb.length + 1 < sb.cap, "SbAppendChar: builder capacity exceeded"
   sb.buf(sb.length) = ch And 255
   sb.length = sb.length + 1
   sb.buf(sb.length) = 0
 End Sub
 
 Public Sub SbAppend(ByRef sb As StrBuilder, s As Pointer)
-  If IsNull(sb.buf) Then
-    Return
-  End If
+  Assert Not IsNull(sb.buf), "SbAppend: builder not initialized"
   If IsNull(s) Then
     Return
   End If
@@ -463,22 +454,16 @@ Public Sub SbAppend(ByRef sb As StrBuilder, s As Pointer)
     If c = 0 Then
       writing = False
     Else
-      If sb.length + 1 >= sb.cap Then
-        writing = False
-      Else
-        sb.buf(sb.length) = c
-        sb.length = sb.length + 1
-        i = i + 1
-      End If
+      Assert sb.length + 1 < sb.cap, "SbAppend: builder capacity exceeded"
+      sb.buf(sb.length) = c
+      sb.length = sb.length + 1
+      i = i + 1
     End If
   End While
   sb.buf(sb.length) = 0
 End Sub
 
 Public Sub SbAppendInt(ByRef sb As StrBuilder, n As Integer)
-  If IsNull(sb.buf) Then
-    Return
-  End If
   If n = 0 Then
     SbAppendChar(ByRef sb, 48)
     Return
@@ -503,9 +488,7 @@ Public Sub SbAppendInt(ByRef sb As StrBuilder, n As Integer)
 End Sub
 
 Public Function SbFinish(ByRef sb As StrBuilder) As Pointer
-  If IsNull(sb.buf) Then
-    Return 0
-  End If
+  Assert Not IsNull(sb.buf), "SbFinish: builder not initialized"
   sb.buf(sb.length) = 0
   Return sb.buf
 End Function
@@ -518,13 +501,15 @@ Public Sub SbReset(ByRef sb As StrBuilder)
 End Sub
 
 Public Sub SbAppendSlice(ByRef sb As StrBuilder, s As Pointer, length As Integer)
-  If IsNull(sb.buf) Or IsNull(s) Or (length <= 0) Then
+  Assert Not IsNull(sb.buf), "SbAppendSlice: builder not initialized"
+  If IsNull(s) Then
     Return
   End If
+  If length <= 0 Then
+    Return
+  End If
+  Assert sb.length + length < sb.cap, "SbAppendSlice: builder capacity exceeded"
   For i = 0 To length - 1 Do
-    If (sb.length + 1) >= sb.cap Then
-      Break
-    End If
     sb.buf(sb.length) = ByteAt(s, i)
     sb.length = sb.length + 1
   End For
@@ -545,9 +530,6 @@ Public Sub SbAppendBool(ByRef sb As StrBuilder, b As Boolean)
 End Sub
 
 Public Sub SbAppendLong(ByRef sb As StrBuilder, n As Long)
-  If IsNull(sb.buf) Then
-    Return
-  End If
   If n = 0 Then
     SbAppendChar(ByRef sb, 48)
     Return
@@ -572,9 +554,6 @@ Public Sub SbAppendLong(ByRef sb As StrBuilder, n As Long)
 End Sub
 
 Public Sub SbAppendHex(ByRef sb As StrBuilder, n As Long)
-  If IsNull(sb.buf) Then
-    Return
-  End If
   If n = 0 Then
     SbAppendChar(ByRef sb, 48)
     Return
@@ -598,9 +577,6 @@ Public Sub SbAppendHex(ByRef sb As StrBuilder, n As Long)
 End Sub
 
 Public Sub SbAppendDouble(ByRef sb As StrBuilder, v As Double, decimals As Integer)
-  If IsNull(sb.buf) Then
-    Return
-  End If
   If v <> v Then
     SbAppend(ByRef sb, "NaN")
     Return

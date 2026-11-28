@@ -1,5 +1,6 @@
 ' Standard Library String, StrView, and StrBuilder test suite.
 
+Include "harness.vb"
 Include "../std/strings.vb"
 
 Test "StrLen, StrCmp, StrEq, and null safety"
@@ -134,7 +135,7 @@ Test "StrViewFrom and StrViewEq"
   Assert vNull.length = 0
 End Test
 
-Test "StrBuilder append, int formatting, capacity truncation, and OOM"
+Test "StrBuilder append, int formatting, capacity overflow and arena OOM fail loudly"
   Dim a As Arena = ArenaCreate(1024)
   Dim sb As StrBuilder = SbNew(ByRef a, 32)
   SbAppend(ByRef sb, "val=")
@@ -146,29 +147,44 @@ Test "StrBuilder append, int formatting, capacity truncation, and OOM"
   Assert StrEq(out, "val=-42,ok=0")
   Assert sb.length = 12
 
-  ' Truncation at capacity (cap=6 holds max 5 chars + NUL)
-  Dim sbSmall As StrBuilder = SbNew(ByRef a, 6)
-  SbAppend(ByRef sbSmall, "123456789")
-  SbAppendChar(ByRef sbSmall, 88)
-  SbAppendInt(ByRef sbSmall, 999)
-  Dim trunc As Pointer = SbFinish(ByRef sbSmall)
-  Assert StrEq(trunc, "12345")
-  Assert sbSmall.length = 5
-
-  ' Null-safe SbAppend and tiny cap=0 clamped to 1
+  ' cap=0 clamped to 1; appending a null string is a safe no-op
   Dim sbTiny As StrBuilder = SbNew(ByRef a, 0)
+  Assert sbTiny.cap = 1
   Dim np As Pointer = 0
   SbAppend(ByRef sbTiny, np)
-  SbAppend(ByRef sbTiny, "abc")
-  Assert StrEq(SbFinish(ByRef sbTiny), "")
+  Assert sbTiny.length = 0
 
   ArenaDestroy(ByRef a)
 
-  ' OOM / destroyed arena safety
-  Dim sbOom As StrBuilder = SbNew(ByRef a, 16)
-  Assert IsNull(sbOom.buf)
-  SbAppend(ByRef sbOom, "test")
-  Assert IsNull(SbFinish(ByRef sbOom))
+  ' Capacity overflow must fail loudly (subprocess)
+  Dim p(256) As Byte
+  snprintf(p, 256, "%s/vb_sb_oom_%d.vb", GetTempDir(), getpid())
+  Dim srcOver As String = "Include \"std/strings.vb\"\n" &
+    "Public Function main() As Integer\n" &
+    "  Dim a As Arena = ArenaCreate(1024)\n" &
+    "  Dim sb As StrBuilder = SbNew(ByRef a, 6)\n" &
+    "  SbAppend(ByRef sb, \"123456789\")\n" &
+    "  Return 0\n" &
+    "End Function\n"
+  Assert WriteTextFile(p, srcOver)
+  Dim rcOver As Integer = RunVb(p, "")
+  Assert rcOver <> 0, "SbAppend past builder capacity must abort"
+  Assert OutHas("SbAppend: builder capacity exceeded"), "Error must name the overflow"
+  unlink(p)
+
+  ' Arena exhaustion must fail loudly (subprocess)
+  Dim srcArena As String = "Include \"std/strings.vb\"\n" &
+    "Public Function main() As Integer\n" &
+    "  Dim a As Arena = ArenaCreate(64)\n" &
+    "  Dim sb As StrBuilder = SbNew(ByRef a, 16384)\n" &
+    "  Return 0\n" &
+    "End Function\n"
+  Assert WriteTextFile(p, srcArena)
+  Dim rcArena As Integer = RunVb(p, "")
+  Assert rcArena <> 0, "ArenaAllocBytes past capacity must abort"
+  Assert OutHas("verbose error: arena OOM"), "Error must report arena OOM"
+  Assert OutHas("alloc 16384 bytes, 0 of 64 used"), "Error must show alloc size and used/cap"
+  unlink(p)
 End Test
 
 Test "Arena-backed formatting, Long/Hex/Double/Bool conversions, Join, Repeat, and StrFmt*"

@@ -1,6 +1,7 @@
 ' Standard Library Collections (std/collections.vb) Test Suite
 
 Include "../std/collections.vb"
+Include "harness.vb"
 
 Test "IntVec push, pop, get, set, clear, contains, and capacity bounds"
   Dim a As Arena = ArenaCreate(1024)
@@ -237,15 +238,33 @@ Test "IntMap put, get, has, update, collisions, tombstone removal, and re-insert
 End Test
 
 Test "OOM Arena handling and larger IntMap stress test"
-  Dim tiny As Arena = ArenaCreate(8)
-  Dim oomVec As IntVec = IntVecNew(ByRef tiny, 100)
-  Assert oomVec.cap = 0
-  Assert Not IntVecPush(ByRef oomVec, 1)
+  ' OOM arena allocation must fail loudly (no silent null return)
+  Dim p(256) As Byte
+  snprintf(p, 256, "%s/vb_coll_oom_%d.vb", GetTempDir(), getpid())
+  Dim srcVec As String = "Include \"std/collections.vb\"\n" &
+    "Public Function main() As Integer\n" &
+    "  Dim a As Arena = ArenaCreate(8)\n" &
+    "  Dim v As IntVec = IntVecNew(ByRef a, 100)\n" &
+    "  Return 0\n" &
+    "End Function\n"
+  Assert WriteTextFile(p, srcVec)
+  Dim rcVec As Integer = RunVb(p, "")
+  Assert rcVec <> 0, "IntVecNew on exhausted arena must abort"
+  Assert OutHas("verbose error: arena OOM"), "OOM must print a clear error"
+  Assert OutHas("alloc 400 bytes, 0 of 8 used"), "Error must show alloc size and used/cap"
+  unlink(p)
 
-  Dim oomMap As IntMap = IntMapNew(ByRef tiny, 100)
-  Assert oomMap.cap = 0
-  Assert Not IntMapPut(ByRef oomMap, 1, 2)
-  ArenaDestroy(ByRef tiny)
+  Dim srcMap As String = "Include \"std/collections.vb\"\n" &
+    "Public Function main() As Integer\n" &
+    "  Dim a As Arena = ArenaCreate(8)\n" &
+    "  Dim m As IntMap = IntMapNew(ByRef a, 100)\n" &
+    "  Return 0\n" &
+    "End Function\n"
+  Assert WriteTextFile(p, srcMap)
+  Dim rcMap As Integer = RunVb(p, "")
+  Assert rcMap <> 0, "IntMapNew on exhausted arena must abort"
+  Assert OutHas("verbose error: arena OOM"), "OOM must print a clear error"
+  unlink(p)
 
   Dim a As Arena = ArenaCreate(4096)
   Dim m As IntMap = IntMapNew(ByRef a, 32)

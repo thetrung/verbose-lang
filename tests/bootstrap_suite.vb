@@ -105,7 +105,7 @@ End Test
 
 Test "(STAGE-2) 05_arena_and_include — Include module, Static globals, Arena lifecycle & IsNull"
   EnsureBootstrapDir()
-  Dim rc As Integer = RunStage2Prog("p05", "Include \"helper_mod.vb\"\nStatic g_total As Integer = 100\nPublic Function main() As Integer\n  Dim a As Arena = ArenaCreate(256)\n  Dim xs() As Integer = ArenaAlloc(ByRef a, Integer, 4)\n  xs(0) = DoubleIt(7)\n  xs(3) = g_total + xs(0)\n  Dim x0 As Integer = xs(0)\n  Dim x3 As Integer = xs(3)\n  Dim used1 As Long = ArenaUsed(ByRef a)\n  ArenaReset(ByRef a)\n  Dim used2 As Long = ArenaUsed(ByRef a)\n  ArenaDestroy(ByRef a)\n  Dim dead As Pointer = ArenaAllocBytes(ByRef a, 8)\n  Printf(\"xs=%d,%d used=%ld,%ld null=%d\\n\", x0, x3, used1, used2, IsNull(dead))\n  Return 0\nEnd Function\n")
+  Dim rc As Integer = RunStage2Prog("p05", "Include \"helper_mod.vb\"\nStatic g_total As Integer = 100\nPublic Function main() As Integer\n  Dim a As Arena = ArenaCreate(256)\n  Dim xs() As Integer = ArenaAlloc(ByRef a, Integer, 4)\n  xs(0) = DoubleIt(7)\n  xs(3) = g_total + xs(0)\n  Dim x0 As Integer = xs(0)\n  Dim x3 As Integer = xs(3)\n  Dim used1 As Long = ArenaUsed(ByRef a)\n  ArenaReset(ByRef a)\n  Dim used2 As Long = ArenaUsed(ByRef a)\n  ArenaDestroy(ByRef a)\n  Printf(\"xs=%d,%d used=%ld,%ld\\n\", x0, x3, used1, used2)\n  Return 0\nEnd Function\n")
   Dim rmCmd(512) As Byte
   If IsWindowsHost() Then
     snprintf(rmCmd, 512, "rmdir /s /q \"%s\"", b_tmpDir)
@@ -114,5 +114,5 @@ Test "(STAGE-2) 05_arena_and_include — Include module, Static globals, Arena l
   End If
   system(rmCmd)
   Assert rc = 0
-  Assert OutHas("xs=14,114 used=16,0 null=1")
+  Assert OutHas("xs=14,114 used=16,0")
 End Test

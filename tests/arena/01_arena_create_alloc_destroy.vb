@@ -7,7 +7,6 @@ Public Function main() As Integer
   Printf("vals=%d,%d\n", nums(0), nums(3))
 
   ArenaDestroy(ByRef a)
-  Dim afterDestroy As Pointer = ArenaAllocBytes(ByRef a, 16)
-  Printf("destroyed cap=%ld used=%ld null=%d\n", ArenaCapacity(ByRef a), ArenaUsed(ByRef a), IsNull(afterDestroy))
+  Printf("destroyed cap=%ld used=%ld\n", ArenaCapacity(ByRef a), ArenaUsed(ByRef a))
   Return 0
 End Function
