@@ -134,7 +134,32 @@ Public Function LexerLoadFile(ByRef arena As Arena, pathPos, pathLen As Integer)
             LxEmitTok(TkNewline, pos, 1, 0, line)
           End If
         Else
-          LxEmitTok(kw, idStart, idLen, 0, line)
+          ' Line continuation: a trailing "_" at end of line joins with the next line
+          Dim isCont As Boolean = False
+          If (idLen = 1) And (g_srcPool(idStart) = 95) Then
+            Dim p2 As Integer = pos
+            While p2 < fileEnd Do
+              Dim c2 As Integer = g_srcPool(p2)
+              Match With
+                Case (c2 = 32) Or (c2 = 9) Or (c2 = 13) Then
+                  p2 = p2 + 1
+                Case c2 = 39 Then
+                  While (p2 < fileEnd) And (g_srcPool(p2) <> 10) Do
+                    p2 = p2 + 1
+                  End While
+                Case _ Then
+                  Break
+              End Match
+            End While
+            If p2 < fileEnd And g_srcPool(p2) = 10 Then
+              isCont = True
+              pos = p2 + 1
+              line = line + 1
+            End If
+          End If
+          If Not isCont Then
+            LxEmitTok(kw, idStart, idLen, 0, line)
+          End If
         End If
       Case LxIsDigit(c) Then
         Dim nStart As Integer = pos

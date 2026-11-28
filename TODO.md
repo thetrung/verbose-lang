@@ -3,7 +3,6 @@
 Active roadmap and future extensions for **VerBose-Lang**. Completed tasks and milestones are archived in **[LOGS.md](LOGS.md)**.
 
 ## Active TODO
-- Add `_` as line continuation: allow a trailing `_` at end of line to continue the next line (e.g. long expressions/declarations spanning multiple lines), keeping the 600-line file rule practical.
 - Update `verbose.nvim` to latest verbose-lang version, also add above Description feature to it.
 - Add Interactive Mode so LLM can test/verify/understand what any function does easily as it need in-loop.
 - Build `benchmarks/` that match common bench used in other popular languages (Rust, Zig, Odin, C/C++, Go..) :
