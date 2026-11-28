@@ -1,0 +1,562 @@
+Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
+  Dim nPos As Integer = g_nodes(id).intVal
+  Dim nLen As Integer = g_nodes(id).lenVal
+  Dim aStart As Integer = g_nodes(id).firstChild
+  Dim aCount As Integer = g_nodes(id).childCount
+
+  ' Builtin: IsNull(p)
+  If SliceEqualsStr(nPos, nLen, "IsNull", 6) Then
+    Dim a0 As Integer = g_nodes(g_kids(aStart)).left
+    Dim pt As TypeInfo
+    Dim pv As Integer = CgEmitExpr(a0, ByRef pt)
+    Dim r As Integer = CgNextReg()
+    fprintf(cg_out, "  %%r%d = icmp eq ptr %%r%d, null\n", r, pv)
+    outTy = TypeInfo With ( kind = TyBoolean, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return r
+  End If
+
+  ' Builtin: Len(arr)
+  If SliceEqualsStr(nPos, nLen, "Len", 3) Then
+    Dim a0 As Integer = g_nodes(g_kids(aStart)).left
+    Dim aty As TypeInfo
+    Dim ind = 0, vol = 0 As Integer
+    CgEmitLValuePtr(a0, ByRef aty, ByRef ind, ByRef vol)
+    Dim r As Integer = CgNextReg()
+    fprintf(cg_out, "  %%r%d = add i32 0, %d\n", r, aty.arrLen)
+    outTy = TypeInfo With ( kind = TyInt, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return r
+  End If
+
+  ' Builtin: ArenaCreate(cap)
+  If SliceEqualsStr(nPos, nLen, "ArenaCreate", 11) Then
+    cg_usesArena = 1
+    Dim capTy As TypeInfo
+    Dim capReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart)).left, ByRef capTy)
+    Dim cap64 As Integer = CgWidenToI64(capReg, capTy)
+    Dim tmp As Integer = CgNextReg()
+    CgEmitHoistedAllocaRaw(tmp, "%struct.__vb_arena", 8)
+    fprintf(cg_out, "  call void @__vb_arena_init_heap(ptr %%r%d, i64 %%r%d)\n", tmp, cap64)
+    outTy = TypeInfo With ( kind = TyArena, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return tmp
+  End If
+
+  ' Builtin: ArenaFromBuffer(ByRef buf, cap)
+  If SliceEqualsStr(nPos, nLen, "ArenaFromBuffer", 15) Then
+    cg_usesArena = 1
+    Dim bufPtr As Integer = CgEmitByRefArg(g_nodes(g_kids(aStart)).left)
+    Dim capTy As TypeInfo
+    Dim capReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart + 1)).left, ByRef capTy)
+    Dim cap64 As Integer = CgWidenToI64(capReg, capTy)
+    Dim tmp As Integer = CgNextReg()
+    CgEmitHoistedAllocaRaw(tmp, "%struct.__vb_arena", 8)
+    fprintf(cg_out, "  call void @__vb_arena_init_buf(ptr %%r%d, ptr %%r%d, i64 %%r%d)\n", tmp, bufPtr, cap64)
+    outTy = TypeInfo With ( kind = TyArena, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return tmp
+  End If
+
+  ' Builtin: ArenaAllocBytes(ByRef a, bytes)
+  If SliceEqualsStr(nPos, nLen, "ArenaAllocBytes", 15) Then
+    cg_usesArena = 1
+    Dim aPtr As Integer = CgEmitByRefArg(g_nodes(g_kids(aStart)).left)
+    Dim bTy As TypeInfo
+    Dim bReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart + 1)).left, ByRef bTy)
+    Dim b64 As Integer = CgWidenToI64(bReg, bTy)
+    Dim r As Integer = CgNextReg()
+    fprintf(cg_out, "  %%r%d = call ptr @__vb_arena_alloc(ptr %%r%d, i64 %%r%d)\n", r, aPtr, b64)
+    outTy = TypeInfo With ( kind = TyPointer, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return r
+  End If
+
+  ' Builtin: ArenaReset(ByRef a)
+  If SliceEqualsStr(nPos, nLen, "ArenaReset", 10) Then
+    cg_usesArena = 1
+    Dim aPtr As Integer = CgEmitByRefArg(g_nodes(g_kids(aStart)).left)
+    fprintf(cg_out, "  call void @__vb_arena_reset(ptr %%r%d)\n", aPtr)
+    outTy = TypeInfo With ( kind = TyNothing, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return 0
+  End If
+
+  ' Builtin: ArenaDestroy(ByRef a)
+  If SliceEqualsStr(nPos, nLen, "ArenaDestroy", 12) Then
+    cg_usesArena = 1
+    Dim aPtr As Integer = CgEmitByRefArg(g_nodes(g_kids(aStart)).left)
+    fprintf(cg_out, "  call void @__vb_arena_destroy(ptr %%r%d)\n", aPtr)
+    outTy = TypeInfo With ( kind = TyNothing, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return 0
+  End If
+
+  ' Builtins: ArenaUsed / ArenaMark / ArenaRemaining / ArenaCapacity
+  If SliceEqualsStr(nPos, nLen, "ArenaUsed", 9) Or SliceEqualsStr(nPos, nLen, "ArenaMark", 9) Then
+    cg_usesArena = 1
+    Dim aPtr As Integer = CgEmitByRefArg(g_nodes(g_kids(aStart)).left)
+    Dim r As Integer = CgNextReg()
+    fprintf(cg_out, "  %%r%d = call i64 @__vb_arena_used(ptr %%r%d)\n", r, aPtr)
+    outTy = TypeInfo With ( kind = TyLong, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return r
+  End If
+
+  If SliceEqualsStr(nPos, nLen, "ArenaRemaining", 14) Then
+    cg_usesArena = 1
+    Dim aPtr As Integer = CgEmitByRefArg(g_nodes(g_kids(aStart)).left)
+    Dim r As Integer = CgNextReg()
+    fprintf(cg_out, "  %%r%d = call i64 @__vb_arena_remaining(ptr %%r%d)\n", r, aPtr)
+    outTy = TypeInfo With ( kind = TyLong, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return r
+  End If
+
+  If SliceEqualsStr(nPos, nLen, "ArenaCapacity", 13) Then
+    cg_usesArena = 1
+    Dim aPtr As Integer = CgEmitByRefArg(g_nodes(g_kids(aStart)).left)
+    Dim r As Integer = CgNextReg()
+    fprintf(cg_out, "  %%r%d = call i64 @__vb_arena_capacity(ptr %%r%d)\n", r, aPtr)
+    outTy = TypeInfo With ( kind = TyLong, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return r
+  End If
+
+  If SliceEqualsStr(nPos, nLen, "ArenaRewind", 11) Then
+    cg_usesArena = 1
+    Dim aPtr As Integer = CgEmitByRefArg(g_nodes(g_kids(aStart)).left)
+    Dim mTy As TypeInfo
+    Dim mReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart + 1)).left, ByRef mTy)
+    Dim m64 As Integer = CgWidenToI64(mReg, mTy)
+    fprintf(cg_out, "  call void @__vb_arena_rewind(ptr %%r%d, i64 %%r%d)\n", aPtr, m64)
+    outTy = TypeInfo With ( kind = TyNothing, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return 0
+  End If
+
+  ' Builtin: HeapAllocBytes(bytes)
+  If SliceEqualsStr(nPos, nLen, "HeapAllocBytes", 14) Then
+    Dim bTy As TypeInfo
+    Dim bReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart)).left, ByRef bTy)
+    Dim b64 As Integer = CgWidenToI64(bReg, bTy)
+    Dim r As Integer = CgNextReg()
+    fprintf(cg_out, "  %%r%d = call ptr @calloc(i64 1, i64 %%r%d)\n", r, b64)
+    outTy = TypeInfo With ( kind = TyPointer, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return r
+  End If
+
+  ' Builtin: HeapFree(p)
+  If SliceEqualsStr(nPos, nLen, "HeapFree", 8) Then
+    Dim pTy As TypeInfo
+    Dim pReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart)).left, ByRef pTy)
+    fprintf(cg_out, "  call void @free(ptr %%r%d)\n", pReg)
+    outTy = TypeInfo With ( kind = TyNothing, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return 0
+  End If
+
+  ' Builtin: Printf
+  If SliceEqualsStr(nPos, nLen, "Printf", 6) Then
+    Dim argRegs(64) As Integer
+    Dim argTys(64) As TypeInfo
+    Dim i As Integer = 0
+    While i < aCount Do
+      Dim aNode As Integer = g_kids(aStart + i)
+      Dim aTy As TypeInfo
+      Dim aReg As Integer = CgEmitExpr(g_nodes(aNode).left, ByRef aTy)
+      If i > 0 Then
+        aReg = CgPromoteVariadic(aReg, ByRef aTy)
+      End If
+      argRegs(i) = aReg
+      argTys(i) = aTy
+      i = i + 1
+    End While
+    Dim r As Integer = CgNextReg()
+    fprintf(cg_out, "  %%r%d = call i32 (ptr, ...) @printf(", r)
+    Dim j As Integer = 0
+    While j < aCount Do
+      If j > 0 Then
+        fprintf(cg_out, ", ")
+      End If
+      If CgIsAggregate(argTys(j)) Or (argTys(j).arrLen < 0) Then
+        fprintf(cg_out, "ptr %%r%d", argRegs(j))
+      Else
+        CgEmitLlvmType(argTys(j))
+        fprintf(cg_out, " %%r%d", argRegs(j))
+      End If
+      j = j + 1
+    End While
+    fprintf(cg_out, ")\n")
+    outTy = TypeInfo With ( kind = TyInt, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return r
+  End If
+
+  ' Builtin: Calloc(n, sz)
+  If SliceEqualsStr(nPos, nLen, "Calloc", 6) Then
+    Dim nTy As TypeInfo
+    Dim nReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart)).left, ByRef nTy)
+    Dim n64 As Integer = CgWidenToI64(nReg, nTy)
+    Dim szTy As TypeInfo
+    Dim szReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart + 1)).left, ByRef szTy)
+    Dim sz64 As Integer = CgWidenToI64(szReg, szTy)
+    Dim r As Integer = CgNextReg()
+    fprintf(cg_out, "  %%r%d = call ptr @calloc(i64 %%r%d, i64 %%r%d)\n", r, n64, sz64)
+    outTy = TypeInfo With ( kind = TyPointer, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return r
+  End If
+
+  ' Builtin: Realloc(p, sz)
+  If SliceEqualsStr(nPos, nLen, "Realloc", 7) Then
+    Dim pTy As TypeInfo
+    Dim pReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart)).left, ByRef pTy)
+    Dim szTy As TypeInfo
+    Dim szReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart + 1)).left, ByRef szTy)
+    Dim sz64 As Integer = CgWidenToI64(szReg, szTy)
+    Dim r As Integer = CgNextReg()
+    fprintf(cg_out, "  %%r%d = call ptr @realloc(ptr %%r%d, i64 %%r%d)\n", r, pReg, sz64)
+    outTy = TypeInfo With ( kind = TyPointer, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+    Return r
+  End If
+
+  ' Typed function pointer variable call: fp(args...)
+  Dim fpVarTy As TypeInfo
+  If CgLookupVar(nPos, nLen, ByRef fpVarTy) And (fpVarTy.arrLen = 0) And (fpVarTy.kind = TyFuncPtr) Then
+    Dim tmpVar As Integer = NewNode(NdVar)
+    g_nodes(tmpVar).intVal = nPos
+    g_nodes(tmpVar).lenVal = nLen
+    Dim loadedTy As TypeInfo
+    Dim fpReg As Integer = CgEmitExpr(tmpVar, ByRef loadedTy)
+    Return CgEmitIndirectCall(fpReg, loadedTy, aStart, aCount, 1, ByRef outTy)
+  End If
+
+  ' Positional struct constructor: StructName(arg0, arg1, ...)
+  Dim ctorStructIdx As Integer = CgFindStruct(nPos, nLen)
+  If ctorStructIdx >= 0 Then
+    Dim sTy As TypeInfo With (
+      kind = TyStruct,
+      typeIdx = ctorStructIdx,
+      arrLen = 0,
+      namePos = nPos,
+      nameLen = nLen
+    )
+    Dim slot As Integer = CgNextReg()
+    CgEmitHoistedAlloca(slot, sTy, 8)
+    fprintf(cg_out, "  store ")
+    CgEmitLlvmType(sTy)
+    fprintf(cg_out, " zeroinitializer, ptr %%r%d, align 8\n", slot)
+    Dim fst As Integer = cg_structs(ctorStructIdx).fieldStart
+    For ci = 0 To aCount - 1 Do
+      Dim fTy As TypeInfo = cg_fields(fst + ci).ty
+      Dim aNode As Integer = g_kids(aStart + ci)
+      Dim valTy As TypeInfo
+      Dim valReg As Integer = CgEmitExpr(g_nodes(aNode).left, ByRef valTy)
+      Dim fPtr As Integer = CgNextReg()
+      fprintf(cg_out, "  %%r%d = getelementptr inbounds ", fPtr)
+      CgEmitLlvmType(sTy)
+      fprintf(cg_out, ", ptr %%r%d, i32 0, i32 %d\n", slot, ci)
+      CgEmitStoreTyped(fPtr, fTy, valReg, valTy)
+    End For
+    outTy = sTy
+    Return slot
+  End If
+
+  ' User Function / Sub / ExternDecl / C runtime builtin / Unqualified Union variant constructor
+  Dim fnIdx As Integer = CgFindFunc(nPos, nLen)
+  If fnIdx < 0 Then
+    Dim uuIdx = -1, uvIdx = -1 As Integer
+    If CgFindUnqualUnionVariant(nPos, nLen, ByRef uuIdx, ByRef uvIdx) Then
+      Dim uArgs(64) As Integer
+      For uai = 0 To aCount - 1 Do
+        uArgs(uai) = g_nodes(g_kids(aStart + uai)).left
+      End For
+      Return CgEmitUnionConstruct(uuIdx, uvIdx, uArgs, aCount, ByRef outTy)
+    End If
+  End If
+  Dim isExternFn As Boolean = (fnIdx >= 0) And (cg_funcs(fnIdx).isExtern = 1)
+  If isExternFn And (nLen >= 8) And SliceEqualsStr(nPos, 8, "pthread_", 8) Then
+    cg_usesAsync = 1
+  End If
+  Dim argRegs(64) As Integer
+  Dim argTys(64) As TypeInfo
+  Dim argIsPtr(64) As Integer
+  Dim argCAbi(64) As Integer
+  Dim argCStruct(64) As Integer
+  Dim emitArgCnt As Integer = 0
+
+  For i = 0 To aCount - 1 Do
+    Dim aNode As Integer = g_kids(aStart + i)
+    Dim isByRef As Integer = g_nodes(aNode).op
+    Dim exprId As Integer = g_nodes(aNode).left
+    If isByRef = 1 Then
+      argRegs(emitArgCnt) = CgEmitByRefArg(exprId)
+      argIsPtr(emitArgCnt) = 1
+      argCAbi(emitArgCnt) = 0
+      argCStruct(emitArgCnt) = -1
+      argTys(emitArgCnt) = TypeInfo With ( kind = TyPointer, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+      emitArgCnt = emitArgCnt + 1
+    Else
+      Dim aTy As TypeInfo
+      Dim aReg As Integer = CgEmitExpr(exprId, ByRef aTy)
+      If (fnIdx >= 0) And (i < cg_funcs(fnIdx).paramCount) Then
+        Dim pInfo As CgParamInfo = cg_params(cg_funcs(fnIdx).paramStart + i)
+        If isExternFn And (pInfo.isByRef = 0) And (pInfo.ty.kind = TyStruct) And (pInfo.ty.arrLen = 0) And (pInfo.ty.typeIdx >= 0) Then
+          Dim t0 As Integer = 0
+          Dim t1 As Integer = 0
+          Dim mode As Integer = CgClassifyCStruct(pInfo.ty.typeIdx, ByRef t0, ByRef t1)
+          If mode = 1 Then
+            Dim r0 As Integer = CgNextReg()
+            fprintf(cg_out, "  %%r%d = load ", r0)
+            CgEmitCAbiCode(t0, pInfo.ty.typeIdx)
+            fprintf(cg_out, ", ptr %%r%d, align 4\n", aReg)
+            argRegs(emitArgCnt) = r0
+            argIsPtr(emitArgCnt) = 0
+            argCAbi(emitArgCnt) = t0
+            argCStruct(emitArgCnt) = pInfo.ty.typeIdx
+            emitArgCnt = emitArgCnt + 1
+          Else
+            If mode = 2 Then
+              Dim r0 As Integer = CgNextReg()
+              fprintf(cg_out, "  %%r%d = load ", r0)
+              CgEmitCAbiCode(t0, pInfo.ty.typeIdx)
+              fprintf(cg_out, ", ptr %%r%d, align 4\n", aReg)
+              Dim p1 As Integer = CgNextReg()
+              fprintf(cg_out, "  %%r%d = getelementptr inbounds i8, ptr %%r%d, i64 8\n", p1, aReg)
+              Dim r1 As Integer = CgNextReg()
+              fprintf(cg_out, "  %%r%d = load ", r1)
+              CgEmitCAbiCode(t1, pInfo.ty.typeIdx)
+              fprintf(cg_out, ", ptr %%r%d, align 4\n", p1)
+              argRegs(emitArgCnt) = r0
+              argIsPtr(emitArgCnt) = 0
+              argCAbi(emitArgCnt) = t0
+              argCStruct(emitArgCnt) = pInfo.ty.typeIdx
+              emitArgCnt = emitArgCnt + 1
+              argRegs(emitArgCnt) = r1
+              argIsPtr(emitArgCnt) = 0
+              argCAbi(emitArgCnt) = t1
+              argCStruct(emitArgCnt) = pInfo.ty.typeIdx
+              emitArgCnt = emitArgCnt + 1
+            Else
+              If mode = 3 Then
+                Dim r0 As Integer = CgNextReg()
+                Dim al As Integer = CgTypeAlign(pInfo.ty)
+                fprintf(cg_out, "  %%r%d = load ", r0)
+                CgEmitLlvmType(pInfo.ty)
+                fprintf(cg_out, ", ptr %%r%d, align %d\n", aReg, al)
+                argRegs(emitArgCnt) = r0
+                argIsPtr(emitArgCnt) = 0
+                argCAbi(emitArgCnt) = 0
+                argCStruct(emitArgCnt) = -1
+                argTys(emitArgCnt) = pInfo.ty
+                emitArgCnt = emitArgCnt + 1
+              Else
+                If mode = 4 Then
+                  Dim al As Integer = CgTypeAlign(pInfo.ty)
+                  Dim cpPtr As Integer = CgNextReg()
+                  CgEmitHoistedAlloca(cpPtr, pInfo.ty, al)
+                  Dim cpVal As Integer = CgNextReg()
+                  fprintf(cg_out, "  %%r%d = load ", cpVal)
+                  CgEmitLlvmType(pInfo.ty)
+                  fprintf(cg_out, ", ptr %%r%d, align %d\n", aReg, al)
+                  fprintf(cg_out, "  store ")
+                  CgEmitLlvmType(pInfo.ty)
+                  fprintf(cg_out, " %%r%d, ptr %%r%d, align %d\n", cpVal, cpPtr, al)
+                  argRegs(emitArgCnt) = cpPtr
+                  argIsPtr(emitArgCnt) = 0
+                  argCAbi(emitArgCnt) = 9
+                  argCStruct(emitArgCnt) = pInfo.ty.typeIdx
+                  emitArgCnt = emitArgCnt + 1
+                Else
+                  argRegs(emitArgCnt) = aReg
+                  argIsPtr(emitArgCnt) = 0
+                  argCAbi(emitArgCnt) = 8
+                  argCStruct(emitArgCnt) = pInfo.ty.typeIdx
+                  emitArgCnt = emitArgCnt + 1
+                End If
+              End If
+            End If
+          End If
+        Else
+          If (pInfo.ty.arrLen <> 0) Or (pInfo.ty.kind = TyStruct) Or (pInfo.ty.kind = TyUnion) Or (pInfo.ty.kind = TyArena) Then
+            argRegs(emitArgCnt) = aReg
+            argIsPtr(emitArgCnt) = 1
+            argCAbi(emitArgCnt) = 0
+            argCStruct(emitArgCnt) = -1
+            argTys(emitArgCnt) = pInfo.ty
+            emitArgCnt = emitArgCnt + 1
+          Else
+            argRegs(emitArgCnt) = CgCoerceScalar(aReg, aTy, pInfo.ty)
+            argIsPtr(emitArgCnt) = 0
+            argCAbi(emitArgCnt) = 0
+            argCStruct(emitArgCnt) = -1
+            argTys(emitArgCnt) = pInfo.ty
+            emitArgCnt = emitArgCnt + 1
+          End If
+        End If
+      Else
+        If (fnIdx >= 0) And (cg_funcs(fnIdx).isVariadic = 1) Then
+          aReg = CgPromoteVariadic(aReg, ByRef aTy)
+        End If
+        argRegs(emitArgCnt) = aReg
+        If CgIsAggregate(aTy) Or (aTy.arrLen < 0) Then
+          argIsPtr(emitArgCnt) = 1
+        Else
+          argIsPtr(emitArgCnt) = 0
+        End If
+        argCAbi(emitArgCnt) = 0
+        argCStruct(emitArgCnt) = -1
+        argTys(emitArgCnt) = aTy
+        emitArgCnt = emitArgCnt + 1
+      End If
+    End If
+  End For
+
+  Dim retTy As TypeInfo With ( kind = TyInt, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+  Dim isVar As Integer = 0
+  Dim cBuiltin As Integer = 0
+  If fnIdx >= 0 Then
+    retTy = cg_funcs(fnIdx).retTy
+    isVar = cg_funcs(fnIdx).isVariadic
+  Else
+    Match With
+      Case SliceEqualsStr(nPos, nLen, "Fopen", 5) Then
+        retTy.kind = TyPointer
+        cBuiltin = 1
+      Case SliceEqualsStr(nPos, nLen, "Malloc", 6) Then
+        retTy.kind = TyPointer
+        cBuiltin = 2
+      Case SliceEqualsStr(nPos, nLen, "Free", 4) Then
+        retTy.kind = TyNothing
+        cBuiltin = 3
+      Case SliceEqualsStr(nPos, nLen, "Getc", 4) Then cBuiltin = 4
+      Case SliceEqualsStr(nPos, nLen, "Putc", 4) Then cBuiltin = 5
+    End Match
+  End If
+
+  Dim resReg As Integer = 0
+  If retTy.kind = TyNothing Then
+    fprintf(cg_out, "  call void")
+  Else
+    resReg = CgNextReg()
+    fprintf(cg_out, "  %%r%d = call ", resReg)
+    If isExternFn Then
+      CgEmitExternRetType(retTy)
+    Else
+      CgEmitLlvmType(retTy)
+    End If
+  End If
+
+  If (fnIdx >= 0) And (isVar = 1) Then
+    fprintf(cg_out, " (")
+    For pi = 0 To cg_funcs(fnIdx).paramCount - 1 Do
+      If pi > 0 Then
+        fprintf(cg_out, ", ")
+      End If
+      If isExternFn Then
+        CgEmitExternParamType(cg_params(cg_funcs(fnIdx).paramStart + pi))
+      Else
+        CgEmitParamLlvmType(cg_params(cg_funcs(fnIdx).paramStart + pi))
+      End If
+    End For
+    If cg_funcs(fnIdx).paramCount > 0 Then
+      fprintf(cg_out, ", ...")
+    Else
+      fprintf(cg_out, "...")
+    End If
+    fprintf(cg_out, ")")
+  End If
+
+  fprintf(cg_out, " @")
+  If fnIdx >= 0 Then
+    CgEmitSymName(nPos, nLen, cg_funcs(fnIdx).modId, cg_funcs(fnIdx).isPrivate)
+  Else
+    Match cBuiltin With
+      Case 1 Then fprintf(cg_out, "fopen")
+      Case 2 Then fprintf(cg_out, "malloc")
+      Case 3 Then fprintf(cg_out, "free")
+      Case 4 Then fprintf(cg_out, "getc")
+      Case 5 Then fprintf(cg_out, "putc")
+      Case _ Then CgEmitSlice(nPos, nLen)
+    End Match
+  End If
+  fprintf(cg_out, "(")
+  For j = 0 To emitArgCnt - 1 Do
+    If j > 0 Then
+      fprintf(cg_out, ", ")
+    End If
+    If argCAbi(j) > 0 Then
+      CgEmitCAbiCode(argCAbi(j), argCStruct(j))
+      fprintf(cg_out, " %%r%d", argRegs(j))
+    Else
+      If argIsPtr(j) = 1 Then
+        fprintf(cg_out, "ptr %%r%d", argRegs(j))
+      Else
+        CgEmitLlvmType(argTys(j))
+        fprintf(cg_out, " %%r%d", argRegs(j))
+      End If
+    End If
+  End For
+  fprintf(cg_out, ")\n")
+
+  outTy = retTy
+  If CgIsAggregate(retTy) Then
+    Dim tmp As Integer = CgNextReg()
+    CgEmitHoistedAlloca(tmp, retTy, 8)
+    If isExternFn And (retTy.kind = TyStruct) And (retTy.arrLen = 0) And (retTy.typeIdx >= 0) Then
+      Dim rt0 As Integer = 0
+      Dim rt1 As Integer = 0
+      Dim rmode As Integer = CgClassifyCStruct(retTy.typeIdx, ByRef rt0, ByRef rt1)
+      If rmode = 1 Then
+        fprintf(cg_out, "  store ")
+        CgEmitCAbiCode(rt0, retTy.typeIdx)
+        fprintf(cg_out, " %%r%d, ptr %%r%d, align 4\n", resReg, tmp)
+        Return tmp
+      End If
+      If rmode = 2 Then
+        Dim e0 As Integer = CgNextReg()
+        fprintf(cg_out, "  %%r%d = extractvalue ", e0)
+        CgEmitExternRetType(retTy)
+        fprintf(cg_out, " %%r%d, 0\n", resReg)
+        Dim e1 As Integer = CgNextReg()
+        fprintf(cg_out, "  %%r%d = extractvalue ", e1)
+        CgEmitExternRetType(retTy)
+        fprintf(cg_out, " %%r%d, 1\n", resReg)
+        fprintf(cg_out, "  store ")
+        CgEmitCAbiCode(rt0, retTy.typeIdx)
+        fprintf(cg_out, " %%r%d, ptr %%r%d, align 4\n", e0, tmp)
+        Dim p1 As Integer = CgNextReg()
+        fprintf(cg_out, "  %%r%d = getelementptr inbounds i8, ptr %%r%d, i64 8\n", p1, tmp)
+        fprintf(cg_out, "  store ")
+        CgEmitCAbiCode(rt1, retTy.typeIdx)
+        fprintf(cg_out, " %%r%d, ptr %%r%d, align 4\n", e1, p1)
+        Return tmp
+      End If
+    End If
+    fprintf(cg_out, "  store ")
+    CgEmitLlvmType(retTy)
+    fprintf(cg_out, " %%r%d, ptr %%r%d, align 8\n", resReg, tmp)
+    Return tmp
+  End If
+  Return resReg
+End Function
+Public Function CgEmitOpCall1(opIdx As Integer, v1 As Integer, t1 As TypeInfo, ByRef outTy As TypeInfo) As Integer
+  Dim oi As CgOpInfo = cg_ops(opIdx)
+  Dim p0 As CgParamInfo = cg_params(oi.paramStart)
+  Dim a0Reg As Integer = v1
+  Dim a0IsPtr As Integer = 0
+  If (p0.ty.arrLen <> 0) Or (p0.ty.kind = TyStruct) Or (p0.ty.kind = TyUnion) Or (p0.ty.kind = TyArena) Then
+    a0IsPtr = 1
+  Else
+    a0Reg = CgCoerceScalar(v1, t1, p0.ty)
+  End If
+  Dim resReg As Integer = CgNextReg()
+  fprintf(cg_out, "  %%r%d = call ", resReg)
+  CgEmitLlvmType(oi.retTy)
+  fprintf(cg_out, " @")
+  CgEmitOpSymName(opIdx)
+  fprintf(cg_out, "(")
+  If a0IsPtr = 1 Then
+    fprintf(cg_out, "ptr %%r%d)\n", a0Reg)
+  Else
+    CgEmitLlvmType(p0.ty)
+    fprintf(cg_out, " %%r%d)\n", a0Reg)
+  End If
+  outTy = oi.retTy
+  If CgIsAggregate(oi.retTy) Then
+    Dim tmp As Integer = CgNextReg()
+    CgEmitHoistedAlloca(tmp, oi.retTy, 8)
+    fprintf(cg_out, "  store ")
+    CgEmitLlvmType(oi.retTy)
+    fprintf(cg_out, " %%r%d, ptr %%r%d, align 8\n", resReg, tmp)
+    Return tmp
+  End If
+  Return resReg
+End Function
