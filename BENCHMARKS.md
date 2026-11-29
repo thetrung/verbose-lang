@@ -7,6 +7,7 @@ VerBose-Lang ships a cross-language benchmark suite in [`benchmarks/`](benchmark
 The workloads are **1:1 ports** of the [benchLANG](https://github.com/GlebOlsen/benchLANG) suite. To make the comparison fair:
 
 - **Same machine, comparable compiler flags** — the C reference (`benchmarks/c/`) is compiled with `clang -O2`, and the Zig reference (`benchmarks/zig/`) with `-O safe`, on this machine, exactly like VerBose output. So VerBose vs C vs Zig is a true apples-to-apples comparison.
+  - The C/Zig reference sources live on the [`bench-c-zig`](https://github.com/thetrung/verbose-lang/tree/bench-c-zig) branch (kept off `main` to keep the repo free of external toolchain dependencies). Restore with `git checkout bench-c-zig -- benchmarks/c benchmarks/zig`.
 - **Identical workloads, naive implementations** — the benchLANG suite is naive across C, Rust, Zig and Go (no SIMD, no intrinsics, no cache tricks), so it's a clean "non-trick" benchmark set. Each VerBose and Zig port is verified to emit the **identical checksum** to the C reference, proving a faithful port.
 - **Compiler-maturity caveat** — C's compiler has decades of accumulated optimization that VerBose's (new) compiler does not yet have, so VerBose is competitive but not always faster in raw speed. VerBose's clear advantage is **binary size**.
 
