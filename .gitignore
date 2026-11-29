@@ -18,6 +18,10 @@ tests/raylib/bouncing_ball.ll
 benchmarks/*.ll
 benchmarks/bench_*
 !benchmarks/*.vb
+benchmarks/c/*
+!benchmarks/c/bench.c
+benchmarks/zig/*
+!benchmarks/zig/*.zig
 
 # Credentials / secrets — never commit
 *.credentials
