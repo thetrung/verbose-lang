@@ -4,6 +4,6 @@
 Include "strings.vb"
 
 
-Include "json_a.vb"
-Include "json_b.vb"
-Include "json_c.vb"
+Include "json_types.vb"
+Include "json_parser.vb"
+Include "json_writer.vb"

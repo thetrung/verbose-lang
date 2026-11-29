@@ -2,5 +2,5 @@
 ' Pure VerBose v0.4.0 implementation (no libc string dependencies; bare-metal safe).
 
 
-Include "strings_a.vb"
-Include "strings_b.vb"
+Include "strings_core.vb"
+Include "strings_format.vb"
