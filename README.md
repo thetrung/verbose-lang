@@ -256,6 +256,12 @@ All implemented language, memory, FFI, standard library, compiler, and tooling f
 
 ---
 
+## Benchmarks
+
+VerBose-Lang ships a small cross-language benchmark suite in [`benchmarks/`](benchmarks/). Full results, the cross-language comparison table, and how to run them live in [BENCHMARKS.md](BENCHMARKS.md).
+
+---
+
 ## Design Goals
 
 - Bootstrap minimally and stay 100% self-hosted.

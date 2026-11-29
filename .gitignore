@@ -15,6 +15,9 @@ packaging/arch/*.tar.*
 packaging/arch/verbose-lang.db*
 packaging/arch/verbose-lang.files*
 tests/raylib/bouncing_ball.ll
+benchmarks/*.ll
+benchmarks/bench_*
+!benchmarks/*.vb
 
 # Credentials / secrets — never commit
 *.credentials

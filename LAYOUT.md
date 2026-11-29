@@ -15,6 +15,7 @@ verbose-lang/
 │   ├── span.vb                 # Generic Span(Of T) + ByteSpan, IntSpan, LongSpan, SingleSpan, PtrSpan
 │   ├── strings.vb              # String manipulation, StrView, StrBuilder, and Arena-backed formatting (Str*, Sb*)
 │   └── sync.vb                 # Hardware atomics, SpinLock, RwSpinLock, Once, WaitGroup, SpinBarrier, Mutex, CondVar
+├── benchmarks/                 # Cross-language benchmark suite (bench_fib.vb, bench_sieve.vb, bench_matrix.vb, bench_mandelbrot.vb, run.sh)
 ├── tests/                      # Pure-VerBose Test/Assert suites, regression cases & Raylib 5.x demo (tests/raylib/)
 ├── packaging/arch/             # Arch Linux PKGBUILD & .SRCINFO (`make pkg-arch`)
 ├── install.sh                  # Cross-platform Linux/macOS one-line installer script
@@ -55,6 +56,7 @@ verbose-lang/
   - `span.vb`: Explicit length-carried, bounds-checked generic `Span(Of T)` plus concrete `ByteSpan`, `IntSpan`, `LongSpan`, `SingleSpan`, and `PtrSpan` with zero libc / bare-metal compatibility.
   - `strings.vb`: String operations (`StrLen`, `StrCmp`, `StrConcat`/`StrConcat3`/`StrConcat4`, `StrJoin`, `StrRepeat`, `StrSubstr`, `StrFmt*`, `LongToStr`/`HexToStr`/`DoubleToStr`/`BoolToStr`), zero-copy `StrView`, and `StrBuilder`.
   - `sync.vb`: Pure-VerBose synchronization & concurrency primitives: bare-metal-safe `AtomicInt`, `AtomicLong`, `SpinLock`, `RwSpinLock`, `Once`, `WaitGroup`, and reusable `SpinBarrier` (built on native LLVM `Atomic*` intrinsics), plus hosted POSIX/winpthreads `Mutex` & `CondVar`.
+- **`benchmarks/`**: Small cross-language benchmark suite. Each `bench_*.vb` is a self-contained program with a known-correct result, compiled with `clang -O2`; `run.sh` builds, times, and reports binary size for each workload (fibonacci, sieve, matrix, mandelbrot).
 - **`tests/`**: Native pure-VerBose test suites and regression tests run natively via `./verbose test`:
   - `harness.vb`: Shared cross-platform test runner helpers and assertion macros.
   - `bootstrap_suite.vb`: Comprehensive compiler self-hosting feature verification suite.
