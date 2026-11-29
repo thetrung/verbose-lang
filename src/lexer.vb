@@ -2,7 +2,5 @@
 
 Include "token.vb"
 Include "constants.vb"
-
-
-Include "lexer_a.vb"
-Include "lexer_b.vb"
+Include "lexer_core.vb"
+Include "lexer_load.vb"

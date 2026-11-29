@@ -4,12 +4,9 @@
 
 Include "constants.vb"
 Include "parser.vb"
-
-
-Include "generics_a.vb"
-Include "generics_b.vb"
-Include "generics_c.vb"
-Include "generics_d.vb"
-Include "generics_e.vb"
-Include "generics_f.vb"
-Include "generics_g.vb"
+Include "generics_core.vb"
+Include "generics_resolve.vb"
+Include "generics_instantiate.vb"
+Include "generics_expr.vb"
+Include "generics_stmt.vb"
+Include "generics_entry.vb"

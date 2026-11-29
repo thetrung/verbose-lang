@@ -2,13 +2,10 @@
 
 Include "constants.vb"
 Include "parser.vb"
-
-
-Include "type_analyzer_a.vb"
-Include "type_analyzer_b.vb"
-Include "type_analyzer_c.vb"
-Include "type_analyzer_d.vb"
-Include "type_analyzer_e.vb"
-Include "type_analyzer_f.vb"
-Include "type_analyzer_g.vb"
-Include "type_analyzer_h.vb"
+Include "type_analyzer_core.vb"
+Include "type_analyzer_types.vb"
+Include "type_analyzer_call.vb"
+Include "type_analyzer_expr.vb"
+Include "type_analyzer_scope.vb"
+Include "type_analyzer_stmt.vb"
+Include "type_analyzer_entry.vb"

@@ -7,7 +7,5 @@ Include "printer.vb"
 Include "generics.vb"
 Include "type_analyzer.vb"
 Include "codegen.vb"
-
-
-Include "verbose_a.vb"
-Include "verbose_b.vb"
+Include "verbose_cli.vb"
+Include "verbose_main.vb"
