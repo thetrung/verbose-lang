@@ -14,3 +14,4 @@ packaging/arch/pkg/
 packaging/arch/*.tar.*
 packaging/arch/verbose-lang.db*
 packaging/arch/verbose-lang.files*
+tests/raylib/bouncing_ball.ll
