@@ -1,0 +1,6 @@
+# VerBose project configuration.
+#
+# `entry` is the root file that includes all other modules. Both the compiler
+# and the LSP (verbose.nvim) use it to determine compile/index order and the
+# scope of what to build/cache. When absent, a single file is compiled as-is.
+entry = "src/verbose.vb"
