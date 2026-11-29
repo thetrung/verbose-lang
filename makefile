@@ -195,3 +195,5 @@ clean:
 		fi; \
 	done
 	@find tests -maxdepth 2 -type f \( -name '*.o' -o -name '*.ll' -o -name '*.s' \) -delete 2>/dev/null || true
+	# Clean benchmark build artifacts (binaries + .ll), keeping the .vb sources and run.sh
+	@find benchmarks -maxdepth 1 -type f \( -name '*.ll' -o -name 'bench_*' \) ! -name '*.vb' ! -name 'run.sh' -delete 2>/dev/null || true
