@@ -42,15 +42,6 @@ Public Function CgEmitOpCall2(opIdx As Integer, v1 As Integer, t1 As TypeInfo, v
   End If
   Return resReg
 End Function
-Public Function CgBlockTerminates(startIdx As Integer, cnt As Integer) As Boolean
-  For i = 0 To cnt - 1 Do
-    Dim sid As Integer = g_kids(startIdx + i)
-    If g_nodes(sid).kind = NdReturn Then
-      Return True
-    End If
-  End For
-  Return False
-End Function
 Public Sub CgResetScopes()
   cg_scopeDepth = 1
   cg_scopeIdStack(0) = 0

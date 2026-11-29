@@ -291,7 +291,7 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
     Dim fStart As Integer = ta_structs(sIdx).fieldStart
     If aCount > fCnt Then
       Printf("Semantic Type Error: Too many arguments to struct constructor '")
-      TaPrintSlice(nPos, nLen)
+      PrintSlice(nPos, nLen)
       Printf("': expected at most %d, got %d\n", fCnt, aCount)
       ta_errCount = ta_errCount + 1
     End If
@@ -306,9 +306,9 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
       Dim argTy As TypeInfo = TaTypeOfExpr(g_nodes(aNode).left)
       If Not TaIsAssignable(fTy, argTy, g_nodes(aNode).left) Then
         Printf("Semantic Type Error: Type mismatch for field '")
-        TaPrintSlice(ta_fields(fStart + ci).namePos, ta_fields(fStart + ci).nameLen)
+        PrintSlice(ta_fields(fStart + ci).namePos, ta_fields(fStart + ci).nameLen)
         Printf("' in '")
-        TaPrintSlice(nPos, nLen)
+        PrintSlice(nPos, nLen)
         Printf("' constructor\n")
         ta_errCount = ta_errCount + 1
       End If
@@ -325,7 +325,7 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
     Dim isVar As Integer = ta_funcs(fnIdx).isVariadic
     If ((isVar = 0) And (aCount <> expectedN)) Or ((isVar = 1) And (aCount < expectedN)) Then
       Printf("Semantic Type Error: Function '")
-      TaPrintSlice(nPos, nLen)
+      PrintSlice(nPos, nLen)
       If isVar = 1 Then
         Printf("' expects at least %d argument(s), got %d\n", expectedN, aCount)
       Else
@@ -344,7 +344,7 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
         If pInfo.isByRef = 1 Then
           If argMode <> 1 Then
             Printf("Semantic Type Error: Argument %d of '", ai + 1)
-            TaPrintSlice(nPos, nLen)
+            PrintSlice(nPos, nLen)
             Printf("' expects ByRef at call site\n")
             ta_errCount = ta_errCount + 1
           Else
@@ -355,7 +355,7 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
           End If
           If Not TaIsAssignable(pInfo.ty, actualTy, argExpr) Then
             Printf("Semantic Type Error: Argument %d of '", ai + 1)
-            TaPrintSlice(nPos, nLen)
+            PrintSlice(nPos, nLen)
             Printf("' type mismatch: expected ")
             TaPrintType(pInfo.ty)
             Printf(", got ")
@@ -366,13 +366,13 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
         Else
           If argMode = 1 Then
             Printf("Semantic Type Error: Argument %d of '", ai + 1)
-            TaPrintSlice(nPos, nLen)
+            PrintSlice(nPos, nLen)
             Printf("' is ByVal and cannot be passed ByRef\n")
             ta_errCount = ta_errCount + 1
           End If
           If Not TaIsAssignable(pInfo.ty, actualTy, argExpr) Then
             Printf("Semantic Type Error: Argument %d of '", ai + 1)
-            TaPrintSlice(nPos, nLen)
+            PrintSlice(nPos, nLen)
             Printf("' type mismatch: expected ")
             TaPrintType(pInfo.ty)
             Printf(", got ")
@@ -390,7 +390,7 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
         Else
           If argMode = 1 Then
             Printf("Semantic Type Error: Argument %d of '", ai + 1)
-            TaPrintSlice(nPos, nLen)
+            PrintSlice(nPos, nLen)
             Printf("' is ByVal and cannot be passed ByRef\n")
             ta_errCount = ta_errCount + 1
           End If
@@ -457,7 +457,7 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
   End If
   If uMatch > 1 Then
     Printf("Semantic Type Error: Ambiguous union variant '")
-    TaPrintSlice(nPos, nLen)
+    PrintSlice(nPos, nLen)
     Printf("' (qualify with UnionName.Variant)\n")
     ta_errCount = ta_errCount + 1
     Return TaMakePrim(TyInt)
@@ -465,14 +465,14 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
 
   If TaHasPrivateFuncOther(nPos, nLen) Then
     Printf("Semantic Type Error: Cannot access Private function '")
-    TaPrintSlice(nPos, nLen)
+    PrintSlice(nPos, nLen)
     Printf("' from included module\n")
     ta_errCount = ta_errCount + 1
     Return TaMakePrim(TyInt)
   End If
 
   Printf("Semantic Type Error: Undefined function or constructor: ")
-  TaPrintSlice(nPos, nLen)
+  PrintSlice(nPos, nLen)
   Printf("\n")
   ta_errCount = ta_errCount + 1
   Return TaMakePrim(TyInt)

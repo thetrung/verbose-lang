@@ -302,10 +302,10 @@ Public Sub GmValidateGenParams(gStart, gCount, ownerPos, ownerLen As Integer)
       Dim tp2 As Integer = g_kids(gStart + j)
       If SlicesEqual(g_nodes(tp1).tyNamePos, g_nodes(tp1).tyNameLen, g_nodes(tp2).tyNamePos, g_nodes(tp2).tyNameLen) Then
         Printf("Generic Error: Duplicate type parameter '")
-        GmPrintSlice(g_nodes(tp1).tyNamePos, g_nodes(tp1).tyNameLen)
+        PrintSlice(g_nodes(tp1).tyNamePos, g_nodes(tp1).tyNameLen)
         If ownerLen > 0 Then
           Printf("' in '")
-          GmPrintSlice(ownerPos, ownerLen)
+          PrintSlice(ownerPos, ownerLen)
           Printf("'\n")
         Else
           Printf("'\n")

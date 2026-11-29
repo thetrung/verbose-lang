@@ -71,12 +71,6 @@ Public Static gm_enumCount, gm_cStructCount, gm_cFieldCount, gm_cUnionCount, gm_
 Public Static gm_localBase, gm_localCount, gm_substBase, gm_substCount, gm_withBase, gm_withDepth As Integer = 0
 Public Static gm_kidSp, gm_newDefCount, gm_depth, gm_curModId, gm_errCount As Integer = 0
 Public Static gm_altModId As Integer = -1
-Public Sub GmPrintSlice(pos, slen As Integer)
-  For i = 0 To slen - 1 Do
-    Dim ch As Integer = g_srcPool(pos + i)
-    Printf("%c", ch)
-  End For
-End Sub
 Public Function GmMakePrim(k As Integer) As GmType
   Dim t As GmType With ( kind = k, innerKind = TyNothing, arrLen = 0, namePos = 0, nameLen = 0 )
   Return t
@@ -184,32 +178,6 @@ Public Function GmIsFloatType(t As GmType) As Boolean
     Return False
   End If
   Return (t.kind = TySingle) Or (t.kind = TyDouble)
-End Function
-Public Function GmIsIntLitNode(id As Integer) As Boolean
-  If id < 0 Then
-    Return False
-  End If
-  Dim k As Integer = g_nodes(id).kind
-  If k = NdIntLit Then
-    Return True
-  End If
-  If (k = NdNeg) And (g_nodes(id).left >= 0) Then
-    Return g_nodes(g_nodes(id).left).kind = NdIntLit
-  End If
-  Return False
-End Function
-Public Function GmIsFloatLitNode(id As Integer) As Boolean
-  If id < 0 Then
-    Return False
-  End If
-  Dim k As Integer = g_nodes(id).kind
-  If k = NdFloatLit Then
-    Return True
-  End If
-  If (k = NdNeg) And (g_nodes(id).left >= 0) Then
-    Return g_nodes(g_nodes(id).left).kind = NdFloatLit
-  End If
-  Return False
 End Function
 Public Sub GmAppendStr(lit As Pointer, litLen As Integer)
   For i = 0 To litLen - 1 Do
@@ -577,8 +545,8 @@ Public Function GmFindConcreteBinOp(opTok As Integer, t1 As GmType, e1 As Intege
   For i = 0 To gm_cOpCount - 1 Do
     If (gm_cOps(i).opTok = opTok) And (gm_cOps(i).paramCount = 2) Then
       If (gm_cOps(i).isPrivate = 0) Or (gm_cOps(i).modId = gm_curModId) Then
-        Dim m1 As Boolean = GmTypesEqual(gm_cOps(i).p0, t1) Or (GmIsIntType(gm_cOps(i).p0) And GmIsIntLitNode(e1)) Or (GmIsFloatType(gm_cOps(i).p0) And GmIsFloatLitNode(e1))
-        Dim m2 As Boolean = GmTypesEqual(gm_cOps(i).p1, t2) Or (GmIsIntType(gm_cOps(i).p1) And GmIsIntLitNode(e2)) Or (GmIsFloatType(gm_cOps(i).p1) And GmIsFloatLitNode(e2))
+        Dim m1 As Boolean = GmTypesEqual(gm_cOps(i).p0, t1) Or (GmIsIntType(gm_cOps(i).p0) And IsIntLitNode(e1)) Or (GmIsFloatType(gm_cOps(i).p0) And IsFloatLitNode(e1))
+        Dim m2 As Boolean = GmTypesEqual(gm_cOps(i).p1, t2) Or (GmIsIntType(gm_cOps(i).p1) And IsIntLitNode(e2)) Or (GmIsFloatType(gm_cOps(i).p1) And IsFloatLitNode(e2))
         If m1 And m2 Then
           Return i
         End If

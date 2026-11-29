@@ -3,6 +3,7 @@
 ' Written in VerBose-Lang and capable of compiling itself (Stage 1 -> Stage 2 -> Stage 3 fixpoint).
 
 Include "constants.vb"
+Include "ast_common.vb"
 Include "printer.vb"
 Include "generics.vb"
 Include "type_analyzer.vb"

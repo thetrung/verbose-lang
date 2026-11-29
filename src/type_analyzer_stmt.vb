@@ -20,7 +20,7 @@ Public Sub TaCheckStmt(id As Integer)
     Dim li As Integer = TaFindLabel(g_nodes(id).intVal, g_nodes(id).lenVal)
     If li < 0 Then
       Printf(MSG_TA_UNDEF_LABEL)
-      TaPrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+      PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
       Printf("'\n")
       ta_errCount = ta_errCount + 1
     Else
@@ -92,7 +92,7 @@ Public Sub TaCheckStmt(id As Integer)
     Dim nLen As Integer = g_nodes(id).lenVal
     If TaFindLocal(nPos, nLen) >= 0 Then
       Printf("Semantic Type Error: Variable '")
-      TaPrintSlice(nPos, nLen)
+      PrintSlice(nPos, nLen)
       Printf("' is already declared\n")
       ta_errCount = ta_errCount + 1
     End If
@@ -118,7 +118,7 @@ Public Sub TaCheckStmt(id As Integer)
           Dim litCnt As Integer = g_nodes(initId).childCount
           If litCnt > ty.arrLen Then
             Printf("Semantic Type Error: Array initializer for '")
-            TaPrintSlice(nPos, nLen)
+            PrintSlice(nPos, nLen)
             Printf("' has %d elements, exceeding size %d\n", litCnt, ty.arrLen)
             ta_errCount = ta_errCount + 1
           End If
@@ -128,7 +128,7 @@ Public Sub TaCheckStmt(id As Integer)
             Dim eTy As TypeInfo = TaTypeOfExpr(eNode)
             If Not TaIsAssignable(elemTy, eTy, eNode) Then
               Printf("Semantic Type Error: Array element type mismatch for '")
-              TaPrintSlice(nPos, nLen)
+              PrintSlice(nPos, nLen)
               Printf("'\n")
               ta_errCount = ta_errCount + 1
             End If
@@ -141,7 +141,7 @@ Public Sub TaCheckStmt(id As Integer)
         Dim actualTy As TypeInfo = TaTypeOfExpr(initId)
         If Not TaIsAssignable(ty, actualTy, initId) Then
           Printf("Semantic Type Error: Variable declaration assignment mismatch for '")
-          TaPrintSlice(nPos, nLen)
+          PrintSlice(nPos, nLen)
           Printf("'\n")
           ta_errCount = ta_errCount + 1
         End If
@@ -157,7 +157,7 @@ Public Sub TaCheckStmt(id As Integer)
     Dim nLen As Integer = g_nodes(id).lenVal
     If TaFindLocal(nPos, nLen) >= 0 Then
       Printf("Semantic Type Error: Variable '")
-      TaPrintSlice(nPos, nLen)
+      PrintSlice(nPos, nLen)
       Printf("' is already declared\n")
       ta_errCount = ta_errCount + 1
     End If
@@ -185,7 +185,7 @@ Public Sub TaCheckStmt(id As Integer)
     Dim targetTy As TypeInfo
     If Not TaLookupVar(nPos, nLen, ByRef targetTy) Then
       Printf("Semantic Type Error: Assignment target variable '")
-      TaPrintSlice(nPos, nLen)
+      PrintSlice(nPos, nLen)
       Printf("' is undefined\n")
       ta_errCount = ta_errCount + 1
       Return
@@ -193,7 +193,7 @@ Public Sub TaCheckStmt(id As Integer)
     Dim valTy As TypeInfo = TaTypeOfExpr(g_nodes(id).left)
     If Not TaIsAssignable(targetTy, valTy, g_nodes(id).left) Then
       Printf("Semantic Type Error: Type mismatch assignment on variable '")
-      TaPrintSlice(nPos, nLen)
+      PrintSlice(nPos, nLen)
       Printf("'\n")
       ta_errCount = ta_errCount + 1
     End If
@@ -208,16 +208,16 @@ Public Sub TaCheckStmt(id As Integer)
       Dim fIdx As Integer = TaFindStructField(baseTy.typeIdx, fPos, fLen, ByRef targetTy)
       If fIdx < 0 Then
         Printf("Semantic Type Error: Structure '")
-        TaPrintSlice(baseTy.namePos, baseTy.nameLen)
+        PrintSlice(baseTy.namePos, baseTy.nameLen)
         Printf("' has no field named '")
-        TaPrintSlice(fPos, fLen)
+        PrintSlice(fPos, fLen)
         Printf("'\n")
         ta_errCount = ta_errCount + 1
         Return
       End If
     Else
       Printf("Semantic Type Error: Field access requires a structure value before .")
-      TaPrintSlice(fPos, fLen)
+      PrintSlice(fPos, fLen)
       Printf("\n")
       ta_errCount = ta_errCount + 1
       Return
@@ -225,7 +225,7 @@ Public Sub TaCheckStmt(id As Integer)
     Dim valTy As TypeInfo = TaTypeOfExpr(g_nodes(id).right)
     If Not TaIsAssignable(targetTy, valTy, g_nodes(id).right) Then
       Printf("Semantic Type Error: Type assignment mismatch inside field '")
-      TaPrintSlice(fPos, fLen)
+      PrintSlice(fPos, fLen)
       Printf("'\n")
       ta_errCount = ta_errCount + 1
     End If
@@ -516,25 +516,25 @@ Public Sub TaCheckStmt2(id As Integer)
             Else
               If (qLen > 0) And (Not SlicesEqual(qPos, qLen, ta_unions(uIdx).namePos, ta_unions(uIdx).nameLen)) Then
                 Printf("Semantic Type Error: Match Case union '")
-                TaPrintSlice(qPos, qLen)
+                PrintSlice(qPos, qLen)
                 Printf("' does not match scrutinee union '")
-                TaPrintSlice(ta_unions(uIdx).namePos, ta_unions(uIdx).nameLen)
+                PrintSlice(ta_unions(uIdx).namePos, ta_unions(uIdx).nameLen)
                 Printf("'\n")
                 ta_errCount = ta_errCount + 1
               End If
               Dim vIdx As Integer = TaFindUnionVariant(uIdx, vPos, vLen)
               If vIdx < 0 Then
                 Printf("Semantic Type Error: Union '")
-                TaPrintSlice(ta_unions(uIdx).namePos, ta_unions(uIdx).nameLen)
+                PrintSlice(ta_unions(uIdx).namePos, ta_unions(uIdx).nameLen)
                 Printf("' has no variant named '")
-                TaPrintSlice(vPos, vLen)
+                PrintSlice(vPos, vLen)
                 Printf("'\n")
                 ta_errCount = ta_errCount + 1
               Else
                 Dim vInfo As TaUnionVar = ta_unionVars(ta_unions(uIdx).varStart + vIdx)
                 If bindCnt <> vInfo.fieldCount Then
                   Printf("Semantic Type Error: Variant '")
-                  TaPrintSlice(vPos, vLen)
+                  PrintSlice(vPos, vLen)
                   Printf("' expects %d payload binding(s), got %d (use '_' to ignore)\n", vInfo.fieldCount, bindCnt)
                   ta_errCount = ta_errCount + 1
                 End If
@@ -560,7 +560,7 @@ Public Sub TaCheckStmt2(id As Integer)
                           If (pbn >= 0) And (g_nodes(pbn).kind = NdVar) Then
                             If SlicesEqual(g_nodes(pbn).intVal, g_nodes(pbn).lenVal, bp, bl) Then
                               Printf("Semantic Type Error: Duplicate binding name '")
-                              TaPrintSlice(bp, bl)
+                              PrintSlice(bp, bl)
                               Printf("' in Match Case pattern\n")
                               ta_errCount = ta_errCount + 1
                             End If
@@ -605,13 +605,13 @@ Public Sub TaCheckStmt2(id As Integer)
           If (vi < 128) And (covered(vi) = 0) Then
             If missCnt = 0 Then
               Printf("Semantic Type Error: Non-exhaustive Match on Union '")
-              TaPrintSlice(ta_unions(uIdx).namePos, ta_unions(uIdx).nameLen)
+              PrintSlice(ta_unions(uIdx).namePos, ta_unions(uIdx).nameLen)
               Printf("'; missing variant(s): ")
             Else
               Printf(", ")
             End If
             Dim mv As TaUnionVar = ta_unionVars(ta_unions(uIdx).varStart + vi)
-            TaPrintSlice(mv.namePos, mv.nameLen)
+            PrintSlice(mv.namePos, mv.nameLen)
             missCnt = missCnt + 1
           End If
         End For

@@ -574,18 +574,12 @@ Public Function CgFindLocal(pos, slen As Integer) As Integer
   End While
   Return -1
 End Function
-Public Function CgNormKind(k As Integer) As Integer
-  If k = TyEnum Then
-    Return TyInt
-  End If
-  Return k
-End Function
 Public Function CgTypesMatch(t1 As TypeInfo, t2 As TypeInfo) As Boolean
   If t1.arrLen <> t2.arrLen Then
     Return False
   End If
-  Dim k1 As Integer = CgNormKind(t1.kind)
-  Dim k2 As Integer = CgNormKind(t2.kind)
+  Dim k1 As Integer = NormKind(t1.kind)
+  Dim k2 As Integer = NormKind(t2.kind)
   If k1 <> k2 Then
     Return False
   End If

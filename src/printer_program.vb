@@ -6,13 +6,13 @@ Public Sub PrintProgramAst(progRoot As Integer)
     PrDesc(d)
     If dk = NdEnumDef Then
       Printf("Enum ")
-      PrSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
+      PrintSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
       Printf("\n")
       Dim j As Integer = 0
       While j < g_nodes(d).childCount Do
         Dim m As Integer = g_kids(g_nodes(d).firstChild + j)
         Printf("  ")
-        PrSlice(g_nodes(m).intVal, g_nodes(m).lenVal)
+        PrintSlice(g_nodes(m).intVal, g_nodes(m).lenVal)
         Printf(" = %d\n", g_nodes(m).op)
         j = j + 1
       End While
@@ -20,13 +20,13 @@ Public Sub PrintProgramAst(progRoot As Integer)
     End If
     If dk = NdUnionDef Then
       Printf("Union ")
-      PrSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
+      PrintSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
       PrGenParams(g_nodes(d).genStart, g_nodes(d).genCount)
       Printf("\n")
       For j = 0 To g_nodes(d).childCount - 1 Do
         Dim v As Integer = g_kids(g_nodes(d).firstChild + j)
         Printf("  Case ")
-        PrSlice(g_nodes(v).intVal, g_nodes(v).lenVal)
+        PrintSlice(g_nodes(v).intVal, g_nodes(v).lenVal)
         If g_nodes(v).childCount > 0 Then
           Printf("(")
           For pi = 0 To g_nodes(v).childCount - 1 Do
@@ -34,7 +34,7 @@ Public Sub PrintProgramAst(progRoot As Integer)
               Printf(", ")
             End If
             Dim fp As Integer = g_kids(g_nodes(v).firstChild + pi)
-            PrSlice(g_nodes(fp).intVal, g_nodes(fp).lenVal)
+            PrintSlice(g_nodes(fp).intVal, g_nodes(fp).lenVal)
             Printf(" As ")
             PrTypeGen(g_nodes(fp).tyKind, g_nodes(fp).tyInnerKind, g_nodes(fp).tyArrLen, g_nodes(fp).tyNamePos, g_nodes(fp).tyNameLen, g_nodes(fp).tyArgStart, g_nodes(fp).tyArgCount)
           End For
@@ -46,14 +46,14 @@ Public Sub PrintProgramAst(progRoot As Integer)
     End If
     If dk = NdStructDef Then
       Printf("Structure ")
-      PrSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
+      PrintSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
       PrGenParams(g_nodes(d).genStart, g_nodes(d).genCount)
       Printf("\n")
       Dim j As Integer = 0
       While j < g_nodes(d).childCount Do
         Dim f As Integer = g_kids(g_nodes(d).firstChild + j)
         Printf("  Dim ")
-        PrSlice(g_nodes(f).intVal, g_nodes(f).lenVal)
+        PrintSlice(g_nodes(f).intVal, g_nodes(f).lenVal)
         Printf(" As ")
         PrTypeGen(g_nodes(f).tyKind, g_nodes(f).tyInnerKind, g_nodes(f).tyArrLen, g_nodes(f).tyNamePos, g_nodes(f).tyNameLen, g_nodes(f).tyArgStart, g_nodes(f).tyArgCount)
         Printf("\n")
@@ -73,7 +73,7 @@ Public Sub PrintProgramAst(progRoot As Integer)
         Printf("Volatile ")
       End If
       Printf("Static ")
-      PrSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
+      PrintSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
       Printf(" As ")
       PrTypeGen(g_nodes(d).tyKind, g_nodes(d).tyInnerKind, g_nodes(d).tyArrLen, g_nodes(d).tyNamePos, g_nodes(d).tyNameLen, g_nodes(d).tyArgStart, g_nodes(d).tyArgCount)
       If g_nodes(d).right >= 0 Then
@@ -93,7 +93,7 @@ Public Sub PrintProgramAst(progRoot As Integer)
       Else
         Printf("Function ")
       End If
-      PrSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
+      PrintSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
       Printf("(")
       Dim j As Integer = 0
       While j < g_nodes(d).extraCount Do
@@ -104,7 +104,7 @@ Public Sub PrintProgramAst(progRoot As Integer)
         If g_nodes(pn).op = 1 Then
           Printf("ByRef ")
         End If
-        PrSlice(g_nodes(pn).intVal, g_nodes(pn).lenVal)
+        PrintSlice(g_nodes(pn).intVal, g_nodes(pn).lenVal)
         Printf(" As ")
         PrTypeGen(g_nodes(pn).tyKind, g_nodes(pn).tyInnerKind, g_nodes(pn).tyArrLen, g_nodes(pn).tyNamePos, g_nodes(pn).tyNameLen, g_nodes(pn).tyArgStart, g_nodes(pn).tyArgCount)
         j = j + 1
@@ -139,7 +139,7 @@ Public Sub PrintProgramAst(progRoot As Integer)
       Else
         Printf("Function ")
       End If
-      PrSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
+      PrintSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
       PrGenParams(g_nodes(d).genStart, g_nodes(d).genCount)
       Printf("(")
       Dim j As Integer = 0
@@ -151,7 +151,7 @@ Public Sub PrintProgramAst(progRoot As Integer)
         If g_nodes(pn).op = 1 Then
           Printf("ByRef ")
         End If
-        PrSlice(g_nodes(pn).intVal, g_nodes(pn).lenVal)
+        PrintSlice(g_nodes(pn).intVal, g_nodes(pn).lenVal)
         Printf(" As ")
         PrTypeGen(g_nodes(pn).tyKind, g_nodes(pn).tyInnerKind, g_nodes(pn).tyArrLen, g_nodes(pn).tyNamePos, g_nodes(pn).tyNameLen, g_nodes(pn).tyArgStart, g_nodes(pn).tyArgCount)
         j = j + 1
@@ -190,7 +190,7 @@ Public Sub PrintProgramAst(progRoot As Integer)
           Printf(", ")
         End If
         Dim pn As Integer = g_kids(g_nodes(d).extraStart + j)
-        PrSlice(g_nodes(pn).intVal, g_nodes(pn).lenVal)
+        PrintSlice(g_nodes(pn).intVal, g_nodes(pn).lenVal)
         Printf(" As ")
         PrTypeGen(g_nodes(pn).tyKind, g_nodes(pn).tyInnerKind, g_nodes(pn).tyArrLen, g_nodes(pn).tyNamePos, g_nodes(pn).tyNameLen, g_nodes(pn).tyArgStart, g_nodes(pn).tyArgCount)
       End For
@@ -204,7 +204,7 @@ Public Sub PrintProgramAst(progRoot As Integer)
     End If
     If dk = NdTestDef Then
       Printf("Test \"")
-      PrSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
+      PrintSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
       Printf("\"\n")
       For j = 0 To g_nodes(d).childCount - 1 Do
         PrStmt(g_kids(g_nodes(d).firstChild + j), 1)

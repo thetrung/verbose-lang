@@ -3,9 +3,9 @@ Public Function TaCheckUnionConstruct(uIdx, vPos, vLen As Integer, argIds() As I
   Dim vIdx As Integer = TaFindUnionVariant(uIdx, vPos, vLen)
   If vIdx < 0 Then
     Printf("Semantic Type Error: Union '")
-    TaPrintSlice(ta_unions(uIdx).namePos, ta_unions(uIdx).nameLen)
+    PrintSlice(ta_unions(uIdx).namePos, ta_unions(uIdx).nameLen)
     Printf("' has no variant named '")
-    TaPrintSlice(vPos, vLen)
+    PrintSlice(vPos, vLen)
     Printf("'\n")
     ta_errCount = ta_errCount + 1
     Return uTy
@@ -13,9 +13,9 @@ Public Function TaCheckUnionConstruct(uIdx, vPos, vLen As Integer, argIds() As I
   Dim vInfo As TaUnionVar = ta_unionVars(ta_unions(uIdx).varStart + vIdx)
   If argCnt <> vInfo.fieldCount Then
     Printf("Semantic Type Error: Union variant '")
-    TaPrintSlice(ta_unions(uIdx).namePos, ta_unions(uIdx).nameLen)
+    PrintSlice(ta_unions(uIdx).namePos, ta_unions(uIdx).nameLen)
     Printf(".")
-    TaPrintSlice(vPos, vLen)
+    PrintSlice(vPos, vLen)
     Printf("' expects %d argument(s), got %d\n", vInfo.fieldCount, argCnt)
     ta_errCount = ta_errCount + 1
   End If
@@ -28,7 +28,7 @@ Public Function TaCheckUnionConstruct(uIdx, vPos, vLen As Integer, argIds() As I
     Dim fTy As TypeInfo = ta_fields(vInfo.fieldStart + i).ty
     If Not TaIsAssignable(fTy, aTy, argIds(i)) Then
       Printf("Semantic Type Error: Type mismatch for argument %d of union variant '", i + 1)
-      TaPrintSlice(vPos, vLen)
+      PrintSlice(vPos, vLen)
       Printf("': expected ")
       TaPrintType(fTy)
       Printf(", got ")
@@ -103,7 +103,7 @@ Public Function TaTypeOfExpr(id As Integer) As TypeInfo
     End If
     If uCnt > 1 Then
       Printf("Semantic Type Error: Ambiguous enum member '")
-      TaPrintSlice(nPos, nLen)
+      PrintSlice(nPos, nLen)
       Printf("' (qualify with EnumName.Member)\n")
       ta_errCount = ta_errCount + 1
       Return TaMakePrim(TyInt)
@@ -116,20 +116,20 @@ Public Function TaTypeOfExpr(id As Integer) As TypeInfo
     End If
     If uvCnt > 1 Then
       Printf("Semantic Type Error: Ambiguous union variant '")
-      TaPrintSlice(nPos, nLen)
+      PrintSlice(nPos, nLen)
       Printf("' (qualify with UnionName.Variant)\n")
       ta_errCount = ta_errCount + 1
       Return TaMakePrim(TyInt)
     End If
     If TaHasPrivateGlobalOther(nPos, nLen) Or TaHasPrivateFuncOther(nPos, nLen) Then
       Printf("Semantic Type Error: Cannot access Private symbol '")
-      TaPrintSlice(nPos, nLen)
+      PrintSlice(nPos, nLen)
       Printf("' from included module\n")
       ta_errCount = ta_errCount + 1
       Return TaMakePrim(TyInt)
     End If
     Printf("Semantic Type Error: Undefined variable or constant reference: ")
-    TaPrintSlice(nPos, nLen)
+    PrintSlice(nPos, nLen)
     Printf("\n")
     ta_errCount = ta_errCount + 1
     Return TaMakePrim(TyInt)
@@ -200,19 +200,19 @@ Public Function TaTypeOfExpr(id As Integer) As TypeInfo
       unified = t1
       okUnify = True
     Else
-      If TaIsIntType(t1) And TaIsIntLitNode(e2) Then
+      If TaIsIntType(t1) And IsIntLitNode(e2) Then
         unified = t1
         okUnify = True
       Else
-        If TaIsIntType(t2) And TaIsIntLitNode(e1) Then
+        If TaIsIntType(t2) And IsIntLitNode(e1) Then
           unified = t2
           okUnify = True
         Else
-          If TaIsFloatType(t1) And TaIsFloatLitNode(e2) Then
+          If TaIsFloatType(t1) And IsFloatLitNode(e2) Then
             unified = t1
             okUnify = True
           Else
-            If TaIsFloatType(t2) And TaIsFloatLitNode(e1) Then
+            If TaIsFloatType(t2) And IsFloatLitNode(e1) Then
               unified = t2
               okUnify = True
             End If
@@ -269,9 +269,9 @@ Public Function TaTypeOfExpr(id As Integer) As TypeInfo
           Return TaMakePrim(TyInt)
         End If
         Printf("Semantic Type Error: Enum '")
-        TaPrintSlice(g_nodes(baseId).intVal, g_nodes(baseId).lenVal)
+        PrintSlice(g_nodes(baseId).intVal, g_nodes(baseId).lenVal)
         Printf("' has no member variant: ")
-        TaPrintSlice(fPos, fLen)
+        PrintSlice(fPos, fLen)
         Printf("\n")
         ta_errCount = ta_errCount + 1
         Return TaMakePrim(TyInt)
@@ -293,15 +293,15 @@ Public Function TaTypeOfExpr(id As Integer) As TypeInfo
         Return fTy
       End If
       Printf("Semantic Type Error: Structure '")
-      TaPrintSlice(baseTy.namePos, baseTy.nameLen)
+      PrintSlice(baseTy.namePos, baseTy.nameLen)
       Printf("' has no field named '")
-      TaPrintSlice(fPos, fLen)
+      PrintSlice(fPos, fLen)
       Printf("'\n")
       ta_errCount = ta_errCount + 1
       Return TaMakePrim(TyInt)
     End If
     Printf("Semantic Type Error: Field access requires a structure value before .")
-    TaPrintSlice(fPos, fLen)
+    PrintSlice(fPos, fLen)
     Printf("\n")
     ta_errCount = ta_errCount + 1
     Return TaMakePrim(TyInt)
@@ -348,13 +348,13 @@ Public Function TaTypeOfExpr(id As Integer) As TypeInfo
         End If
         If TaHasPrivateUnionOther(g_nodes(baseNode).intVal, g_nodes(baseNode).lenVal) Then
           Printf(MSG_TA_PRIVATE_TYPE)
-          TaPrintSlice(g_nodes(baseNode).intVal, g_nodes(baseNode).lenVal)
+          PrintSlice(g_nodes(baseNode).intVal, g_nodes(baseNode).lenVal)
           Printf(MSG_TA_FROM_MOD_SUFFIX)
           ta_errCount = ta_errCount + 1
           Return TaMakePrim(TyInt)
         End If
         Printf("Semantic Type Error: Unknown Union type '")
-        TaPrintSlice(g_nodes(baseNode).intVal, g_nodes(baseNode).lenVal)
+        PrintSlice(g_nodes(baseNode).intVal, g_nodes(baseNode).lenVal)
         Printf("'\n")
         ta_errCount = ta_errCount + 1
         Return TaMakePrim(TyInt)
@@ -368,9 +368,9 @@ Public Function TaTypeOfExpr(id As Integer) As TypeInfo
         Return TaCheckIndirectCall(fTy, g_nodes(id).firstChild, g_nodes(id).childCount, 0)
       End If
       Printf("Semantic Type Error: Structure '")
-      TaPrintSlice(baseTy.namePos, baseTy.nameLen)
+      PrintSlice(baseTy.namePos, baseTy.nameLen)
       Printf("' has no field named '")
-      TaPrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+      PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
       Printf("'\n")
       ta_errCount = ta_errCount + 1
       Return TaMakePrim(TyInt)
@@ -400,7 +400,7 @@ Public Function TaTypeOfExpr(id As Integer) As TypeInfo
     Dim sIdx As Integer = TaFindStruct(sPos, sLen)
     If sIdx < 0 Then
       Printf("Semantic Type Error: Unknown structure in With initializer: ")
-      TaPrintSlice(sPos, sLen)
+      PrintSlice(sPos, sLen)
       Printf("\n")
       ta_errCount = ta_errCount + 1
       Return TaMakePrim(TyInt)
@@ -416,9 +416,9 @@ Public Function TaTypeOfExpr(id As Integer) As TypeInfo
         Dim pfi As Integer = g_kids(st + prev)
         If SlicesEqual(g_nodes(pfi).intVal, g_nodes(pfi).lenVal, fnPos, fnLen) Then
           Printf("Semantic Type Error: Duplicate field '")
-          TaPrintSlice(fnPos, fnLen)
+          PrintSlice(fnPos, fnLen)
           Printf("' in '")
-          TaPrintSlice(sPos, sLen)
+          PrintSlice(sPos, sLen)
           Printf("' With initializer\n")
           ta_errCount = ta_errCount + 1
         End If
@@ -427,18 +427,18 @@ Public Function TaTypeOfExpr(id As Integer) As TypeInfo
       Dim fIdx As Integer = TaFindStructField(sIdx, fnPos, fnLen, ByRef fTy)
       If fIdx < 0 Then
         Printf("Semantic Type Error: Structure '")
-        TaPrintSlice(sPos, sLen)
+        PrintSlice(sPos, sLen)
         Printf("' has no field named '")
-        TaPrintSlice(fnPos, fnLen)
+        PrintSlice(fnPos, fnLen)
         Printf("'\n")
         ta_errCount = ta_errCount + 1
       Else
         Dim valTy As TypeInfo = TaTypeOfExpr(g_nodes(fi).left)
         If Not TaIsAssignable(fTy, valTy, g_nodes(fi).left) Then
           Printf("Semantic Type Error: Type mismatch for field '")
-          TaPrintSlice(fnPos, fnLen)
+          PrintSlice(fnPos, fnLen)
           Printf("' in '")
-          TaPrintSlice(sPos, sLen)
+          PrintSlice(sPos, sLen)
           Printf("' With initializer\n")
           ta_errCount = ta_errCount + 1
         End If
@@ -586,7 +586,7 @@ Public Function TaTypeOfExpr2(id As Integer) As TypeInfo
         End If
         If TaHasPrivateFuncOther(vp, vl) Then
           Printf("Semantic Type Error: Cannot access Private function '")
-          TaPrintSlice(vp, vl)
+          PrintSlice(vp, vl)
           Printf("' from included module\n")
           ta_errCount = ta_errCount + 1
           Return TaMakePrim(TyPointer)

@@ -72,12 +72,12 @@ Public Sub TaValidateType(ty As TypeInfo)
   If badStruct Then
     If TaHasPrivateStructOther(ty.namePos, ty.nameLen) Or TaHasPrivateEnumOther(ty.namePos, ty.nameLen) Or TaHasPrivateUnionOther(ty.namePos, ty.nameLen) Then
       Printf(MSG_TA_PRIVATE_TYPE)
-      TaPrintSlice(ty.namePos, ty.nameLen)
+      PrintSlice(ty.namePos, ty.nameLen)
       Printf(MSG_TA_FROM_MOD_SUFFIX)
       ta_errCount = ta_errCount + 1
     Else
       Printf(MSG_TA_UNKNOWN_TYPE)
-      TaPrintSlice(ty.namePos, ty.nameLen)
+      PrintSlice(ty.namePos, ty.nameLen)
       Printf("'\n")
       ta_errCount = ta_errCount + 1
     End If
@@ -92,17 +92,11 @@ Public Function TaIsStrLike(t As TypeInfo) As Boolean
   End If
   Return False
 End Function
-Public Function TaNormKind(k As Integer) As Integer
-  If k = TyEnum Then
-    Return TyInt
-  End If
-  Return k
-End Function
 Public Function TaIsIntType(ty As TypeInfo) As Boolean
   If ty.arrLen <> 0 Then
     Return False
   End If
-  Dim k As Integer = TaNormKind(ty.kind)
+  Dim k As Integer = NormKind(ty.kind)
   Return (k = TyByte) Or (k = TyShort) Or (k = TyInt) Or (k = TyLong)
 End Function
 Public Function TaIsFloatType(ty As TypeInfo) As Boolean
@@ -112,8 +106,8 @@ Public Function TaIsFloatType(ty As TypeInfo) As Boolean
   Return (ty.kind = TySingle) Or (ty.kind = TyDouble)
 End Function
 Public Function TaBaseTypesEqual(t1 As TypeInfo, t2 As TypeInfo) As Boolean
-  Dim k1 As Integer = TaNormKind(t1.kind)
-  Dim k2 As Integer = TaNormKind(t2.kind)
+  Dim k1 As Integer = NormKind(t1.kind)
+  Dim k2 As Integer = NormKind(t2.kind)
   If k1 <> k2 Then
     Return False
   End If
@@ -124,8 +118,8 @@ Public Function TaBaseTypesEqual(t1 As TypeInfo, t2 As TypeInfo) As Boolean
     Return TaFpSigsEqual(t1.typeIdx, t2.typeIdx)
   End If
   If k1 = TyTask Then
-    Dim ik1 As Integer = TaNormKind(t1.innerKind)
-    Dim ik2 As Integer = TaNormKind(t2.innerKind)
+    Dim ik1 As Integer = NormKind(t1.innerKind)
+    Dim ik2 As Integer = NormKind(t2.innerKind)
     If ik1 <> ik2 Then
       Return False
     End If
@@ -187,40 +181,14 @@ Public Function TaIsAssignable(target As TypeInfo, actual As TypeInfo, rhsNode A
   End If
   Return False
 End Function
-Public Function TaIsIntLitNode(id As Integer) As Boolean
-  If id < 0 Then
-    Return False
-  End If
-  Dim k As Integer = g_nodes(id).kind
-  If k = NdIntLit Then
-    Return True
-  End If
-  If (k = NdNeg) And (g_nodes(id).left >= 0) Then
-    Return g_nodes(g_nodes(id).left).kind = NdIntLit
-  End If
-  Return False
-End Function
-Public Function TaIsFloatLitNode(id As Integer) As Boolean
-  If id < 0 Then
-    Return False
-  End If
-  Dim k As Integer = g_nodes(id).kind
-  If k = NdFloatLit Then
-    Return True
-  End If
-  If (k = NdNeg) And (g_nodes(id).left >= 0) Then
-    Return g_nodes(g_nodes(id).left).kind = NdFloatLit
-  End If
-  Return False
-End Function
 Public Function TaOpParamMatchesLit(paramTy As TypeInfo, argTy As TypeInfo, argNode As Integer) As Boolean
   If TaTypesEqual(paramTy, argTy) Then
     Return True
   End If
-  If TaIsFloatType(paramTy) And TaIsFloatLitNode(argNode) Then
+  If TaIsFloatType(paramTy) And IsFloatLitNode(argNode) Then
     Return True
   End If
-  If TaIsIntType(paramTy) And TaIsIntLitNode(argNode) Then
+  If TaIsIntType(paramTy) And IsIntLitNode(argNode) Then
     Return True
   End If
   Return False
@@ -453,7 +421,7 @@ Public Function TaIsConstExpr(ty As TypeInfo, exprId As Integer) As Boolean
     Return (k = NdIntLit) And (g_nodes(exprId).longVal = 0)
   End If
   If TaIsIntType(ty) Then
-    If TaIsIntLitNode(exprId) Then
+    If IsIntLitNode(exprId) Then
       Return True
     End If
     If k = NdFieldAccess Then
@@ -477,7 +445,7 @@ Public Function TaIsConstExpr(ty As TypeInfo, exprId As Integer) As Boolean
     Return False
   End If
   If TaIsFloatType(ty) Then
-    Return TaIsFloatLitNode(exprId)
+    Return IsFloatLitNode(exprId)
   End If
   If (ty.arrLen = 0) And (ty.kind = TyBoolean) Then
     Return k = NdBoolLit

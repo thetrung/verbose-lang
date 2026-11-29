@@ -1,38 +1,12 @@
-Public Function CgIsIntLitNode(id As Integer) As Boolean
-  If id < 0 Then
-    Return False
-  End If
-  Dim k As Integer = g_nodes(id).kind
-  If k = NdIntLit Then
-    Return True
-  End If
-  If (k = NdNeg) And (g_nodes(id).left >= 0) Then
-    Return g_nodes(g_nodes(id).left).kind = NdIntLit
-  End If
-  Return False
-End Function
-Public Function CgIsFloatLitNode(id As Integer) As Boolean
-  If id < 0 Then
-    Return False
-  End If
-  Dim k As Integer = g_nodes(id).kind
-  If k = NdFloatLit Then
-    Return True
-  End If
-  If (k = NdNeg) And (g_nodes(id).left >= 0) Then
-    Return g_nodes(g_nodes(id).left).kind = NdFloatLit
-  End If
-  Return False
-End Function
 Public Function CgOpParamMatchesLit(paramTy As TypeInfo, argTy As TypeInfo, argNode As Integer) As Boolean
   If CgTypesMatch(paramTy, argTy) Then
     Return True
   End If
-  If (paramTy.arrLen = 0) And ((paramTy.kind = TySingle) Or (paramTy.kind = TyDouble)) And CgIsFloatLitNode(argNode) Then
+  If (paramTy.arrLen = 0) And ((paramTy.kind = TySingle) Or (paramTy.kind = TyDouble)) And IsFloatLitNode(argNode) Then
     Return True
   End If
-  Dim pk As Integer = CgNormKind(paramTy.kind)
-  If (paramTy.arrLen = 0) And ((pk = TyByte) Or (pk = TyShort) Or (pk = TyInt) Or (pk = TyLong)) And CgIsIntLitNode(argNode) Then
+  Dim pk As Integer = NormKind(paramTy.kind)
+  If (paramTy.arrLen = 0) And ((pk = TyByte) Or (pk = TyShort) Or (pk = TyInt) Or (pk = TyLong)) And IsIntLitNode(argNode) Then
     Return True
   End If
   Return False

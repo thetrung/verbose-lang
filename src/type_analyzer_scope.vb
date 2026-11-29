@@ -38,7 +38,7 @@ Public Sub TaCollectLabels(startIdx, cnt As Integer)
     If sk = NdLabel Then
       If TaFindLabel(g_nodes(sid).intVal, g_nodes(sid).lenVal) >= 0 Then
         Printf(MSG_TA_DUP_LABEL)
-        TaPrintSlice(g_nodes(sid).intVal, g_nodes(sid).lenVal)
+        PrintSlice(g_nodes(sid).intVal, g_nodes(sid).lenVal)
         Printf("'\n")
         ta_errCount = ta_errCount + 1
       Else

@@ -137,13 +137,13 @@ Public Function GmResolveTypeSpec(rawKind, rawInner, arrLen, nPos, nLen, taStart
       End If
       If (GmFindStructTmpl(nPos, nLen) >= 0) And (GmFindConcreteStruct(nPos, nLen) < 0) Then
         Printf("Generic Error: Generic structure '")
-        GmPrintSlice(nPos, nLen)
+        PrintSlice(nPos, nLen)
         Printf("' requires type arguments (Of ...)\n")
         gm_errCount = gm_errCount + 1
       Else
         If (GmFindUnionTmpl(nPos, nLen) >= 0) And (GmFindConcreteUnion(nPos, nLen) < 0) Then
           Printf("Generic Error: Generic union '")
-          GmPrintSlice(nPos, nLen)
+          PrintSlice(nPos, nLen)
           Printf("' requires type arguments (Of ...)\n")
           gm_errCount = gm_errCount + 1
         End If
@@ -159,7 +159,7 @@ Public Function GmResolveTypeSpec(rawKind, rawInner, arrLen, nPos, nLen, taStart
       If tIdx >= 0 Then
         If gm_structTmpls(tIdx).genCount <> taCount Then
           Printf("Generic Error: Structure '")
-          GmPrintSlice(nPos, nLen)
+          PrintSlice(nPos, nLen)
           Printf("' expects %d type argument(s), got %d\n", gm_structTmpls(tIdx).genCount, taCount)
           gm_errCount = gm_errCount + 1
           Return res
@@ -176,7 +176,7 @@ Public Function GmResolveTypeSpec(rawKind, rawInner, arrLen, nPos, nLen, taStart
       If utIdx >= 0 Then
         If gm_unionTmpls(utIdx).genCount <> taCount Then
           Printf("Generic Error: Union '")
-          GmPrintSlice(nPos, nLen)
+          PrintSlice(nPos, nLen)
           Printf("' expects %d type argument(s), got %d\n", gm_unionTmpls(utIdx).genCount, taCount)
           gm_errCount = gm_errCount + 1
           Return res
@@ -191,16 +191,16 @@ Public Function GmResolveTypeSpec(rawKind, rawInner, arrLen, nPos, nLen, taStart
       End If
       If GmHasPrivateStructTmplOther(nPos, nLen) Then
         Printf("Generic Error: Cannot instantiate Private generic structure '")
-        GmPrintSlice(nPos, nLen)
+        PrintSlice(nPos, nLen)
         Printf("' from included module\n")
       Else
         If GmHasPrivateUnionTmplOther(nPos, nLen) Then
           Printf("Generic Error: Cannot instantiate Private generic union '")
-          GmPrintSlice(nPos, nLen)
+          PrintSlice(nPos, nLen)
           Printf("' from included module\n")
         Else
           Printf("Generic Error: Unknown generic structure or union '")
-          GmPrintSlice(nPos, nLen)
+          PrintSlice(nPos, nLen)
           Printf("'\n")
         End If
       End If
@@ -294,7 +294,7 @@ Public Sub GmUnifyType(genStart, genCount, patKind, patInner, patNPos, patNLen, 
       Dim elemAct As GmType = actTy
       elemAct.arrLen = 0
       Dim prio As Integer = 2
-      If (actExprNode >= 0) And (GmIsIntLitNode(actExprNode) Or GmIsFloatLitNode(actExprNode)) Then
+      If (actExprNode >= 0) And (IsIntLitNode(actExprNode) Or IsFloatLitNode(actExprNode)) Then
         prio = 1
       End If
       If bound(gpIdx) = 0 Then

@@ -3,16 +3,10 @@ Public Sub PrIndent(depth As Integer)
     Printf("  ")
   End For
 End Sub
-Public Sub PrSlice(pos, slen As Integer)
-  For i = 0 To slen - 1 Do
-    Dim ch As Integer = g_srcPool(pos + i)
-    Printf("%c", ch)
-  End For
-End Sub
 Public Sub PrDesc(node As Integer)
   If g_nodes(node).descLen > 0 Then
     Printf("Description \"")
-    PrSlice(g_nodes(node).descPos, g_nodes(node).descLen)
+    PrintSlice(g_nodes(node).descPos, g_nodes(node).descLen)
     Printf("\"\n")
   End If
 End Sub
@@ -26,7 +20,7 @@ Public Sub PrGenParams(gStart, gCount As Integer)
       Printf(", ")
     End If
     Dim tp As Integer = g_kids(gStart + i)
-    PrSlice(g_nodes(tp).tyNamePos, g_nodes(tp).tyNameLen)
+    PrintSlice(g_nodes(tp).tyNamePos, g_nodes(tp).tyNameLen)
   End For
   Printf(")")
 End Sub
@@ -65,7 +59,7 @@ Public Sub PrTypeGen(tk, innerKind, arrLen, nPos, nLen, taStart, taCount As Inte
         Printf(")")
       End If
     Case TyStruct, TyEnum, TyUnion Then
-      PrSlice(nPos, nLen)
+      PrintSlice(nPos, nLen)
       PrGenArgs(taStart, taCount)
     Case TyFuncPtr Then
       If (nPos >= 0) And (g_nodes(nPos).kind = NdFuncPtrType) Then
@@ -84,7 +78,7 @@ Public Sub PrTypeGen(tk, innerKind, arrLen, nPos, nLen, taStart, taCount As Inte
             Printf("ByRef ")
           End If
           If g_nodes(pn).lenVal > 0 Then
-            PrSlice(g_nodes(pn).intVal, g_nodes(pn).lenVal)
+            PrintSlice(g_nodes(pn).intVal, g_nodes(pn).lenVal)
             Printf(" As ")
           End If
           PrTypeGen(g_nodes(pn).tyKind, g_nodes(pn).tyInnerKind, g_nodes(pn).tyArrLen, g_nodes(pn).tyNamePos, g_nodes(pn).tyNameLen, g_nodes(pn).tyArgStart, g_nodes(pn).tyArgCount)
@@ -144,7 +138,7 @@ Public Sub PrExpr(id As Integer)
     Return
   End If
   If k = NdFloatLit Then
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     Return
   End If
   If k = NdBoolLit Then
@@ -157,7 +151,7 @@ Public Sub PrExpr(id As Integer)
   End If
   If k = NdStrLit Then
     Printf("\"")
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     Printf("\"")
     Return
   End If
@@ -166,7 +160,7 @@ Public Sub PrExpr(id As Integer)
     For ii = 0 To g_nodes(id).childCount - 1 Do
       Dim ch As Integer = g_kids(g_nodes(id).firstChild + ii)
       If g_nodes(ch).kind = NdStrLit Then
-        PrSlice(g_nodes(ch).intVal, g_nodes(ch).lenVal)
+        PrintSlice(g_nodes(ch).intVal, g_nodes(ch).lenVal)
       Else
         Printf("{")
         PrExpr(ch)
@@ -177,7 +171,7 @@ Public Sub PrExpr(id As Integer)
     Return
   End If
   If k = NdVar Then
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     PrGenArgs(g_nodes(id).tyArgStart, g_nodes(id).tyArgCount)
     Return
   End If
@@ -209,7 +203,7 @@ Public Sub PrExpr(id As Integer)
   If k = NdFieldAccess Then
     PrExpr(g_nodes(id).left)
     Printf(".")
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     Return
   End If
   If k = NdIndexAccess Then
@@ -347,7 +341,7 @@ Public Sub PrExpr(id As Integer)
     Return
   End If
   If k = NdStructInit Then
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     PrGenArgs(g_nodes(id).tyArgStart, g_nodes(id).tyArgCount)
     Printf(" With ( ")
     Dim i As Integer = 0
@@ -356,7 +350,7 @@ Public Sub PrExpr(id As Integer)
         Printf(", ")
       End If
       Dim fi As Integer = g_kids(g_nodes(id).firstChild + i)
-      PrSlice(g_nodes(fi).intVal, g_nodes(fi).lenVal)
+      PrintSlice(g_nodes(fi).intVal, g_nodes(fi).lenVal)
       Printf(" = ")
       PrExpr(g_nodes(fi).left)
       i = i + 1
@@ -380,7 +374,7 @@ Public Sub PrExpr(id As Integer)
   If k = NdUnionInit Then
     PrExpr(g_nodes(id).left)
     Printf(".")
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     Printf("(")
     For i = 0 To g_nodes(id).childCount - 1 Do
       If i > 0 Then
@@ -408,7 +402,7 @@ Public Sub PrExpr(id As Integer)
     Return
   End If
   If k = NdCall Then
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     PrGenArgs(g_nodes(id).tyArgStart, g_nodes(id).tyArgCount)
     Printf("(")
     For i = 0 To g_nodes(id).childCount - 1 Do

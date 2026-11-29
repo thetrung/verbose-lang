@@ -229,7 +229,7 @@ Public Sub TaAccountStackLocal(nPos, nLen As Integer, ty As TypeInfo)
   ta_curFrameBytes = ta_curFrameBytes + alignedSz
   If (ta_maxStackBytes > 0) And (sz > ta_maxStackBytes) Then
     Printf("Semantic Type Error: Local variable '")
-    TaPrintSlice(nPos, nLen)
+    PrintSlice(nPos, nLen)
     Printf("' requires %lld bytes on the stack, exceeding max stack limit (%lld bytes); use HeapAlloc, ArenaAlloc, or Static instead\n", sz, ta_maxStackBytes)
     ta_errCount = ta_errCount + 1
     ta_curFrameReported = 1
@@ -239,19 +239,13 @@ Public Sub TaCheckFrameBudget(kindLabel As Pointer, namePos, nameLen As Integer)
   If (ta_maxStackBytes > 0) And (ta_curFrameBytes > ta_maxStackBytes) And (ta_curFrameReported = 0) Then
     If nameLen > 0 Then
       Printf("Semantic Type Error: %s '", kindLabel)
-      TaPrintSlice(namePos, nameLen)
+      PrintSlice(namePos, nameLen)
       Printf("' stack frame requires %lld bytes, exceeding max stack limit (%lld bytes); move large locals to HeapAlloc, ArenaAlloc, or Static (or pass --max-stack)\n", ta_curFrameBytes, ta_maxStackBytes)
     Else
       Printf("Semantic Type Error: %s stack frame requires %lld bytes, exceeding max stack limit (%lld bytes); move large locals to HeapAlloc, ArenaAlloc, or Static (or pass --max-stack)\n", kindLabel, ta_curFrameBytes, ta_maxStackBytes)
     End If
     ta_errCount = ta_errCount + 1
   End If
-End Sub
-Public Sub TaPrintSlice(pos, slen As Integer)
-  For i = 0 To slen - 1 Do
-    Dim ch As Integer = g_srcPool(pos + i)
-    Printf("%c", ch)
-  End For
 End Sub
 Public Sub TaPrintType(ty As TypeInfo)
   Match ty.kind With
@@ -274,7 +268,7 @@ Public Sub TaPrintType(ty As TypeInfo)
         TaPrintType(innerT)
         Printf(")")
       End If
-    Case TyStruct, TyEnum, TyUnion Then TaPrintSlice(ty.namePos, ty.nameLen)
+    Case TyStruct, TyEnum, TyUnion Then PrintSlice(ty.namePos, ty.nameLen)
     Case TyFuncPtr Then
       If (ty.typeIdx >= 0) And (ty.typeIdx < ta_fpSigCount) Then
         Dim fs As TaFpSig = ta_fpSigs(ty.typeIdx)

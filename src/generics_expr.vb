@@ -74,18 +74,18 @@ Public Function GmProcessExpr(srcId, doClone As Integer, ByRef outTy As GmType) 
       If ftIdx < 0 Then
         If GmHasPrivateFuncTmplOther(nPos, nLen) Then
           Printf("Generic Error: Cannot instantiate Private generic function '")
-          GmPrintSlice(nPos, nLen)
+          PrintSlice(nPos, nLen)
           Printf("' from included module\n")
         Else
           Printf("Generic Error: Unknown generic function '")
-          GmPrintSlice(nPos, nLen)
+          PrintSlice(nPos, nLen)
           Printf("'\n")
         End If
         gm_errCount = gm_errCount + 1
       Else
         If gm_funcTmpls(ftIdx).genCount <> taCnt Then
           Printf("Generic Error: Function '")
-          GmPrintSlice(nPos, nLen)
+          PrintSlice(nPos, nLen)
           Printf("' expects %d type argument(s), got %d\n", gm_funcTmpls(ftIdx).genCount, taCnt)
           gm_errCount = gm_errCount + 1
         Else
@@ -167,11 +167,11 @@ Public Function GmProcessExpr(srcId, doClone As Integer, ByRef outTy As GmType) 
       outTy = GmMakePrim(TyBoolean)
       Return id
     End If
-    If GmIsIntType(t2) And GmIsIntLitNode(g_nodes(id).left) Then
+    If GmIsIntType(t2) And IsIntLitNode(g_nodes(id).left) Then
       outTy = t2
       Return id
     End If
-    If GmIsFloatType(t2) And GmIsFloatLitNode(g_nodes(id).left) Then
+    If GmIsFloatType(t2) And IsFloatLitNode(g_nodes(id).left) Then
       outTy = t2
       Return id
     End If
@@ -492,7 +492,7 @@ Public Function GmProcessExpr(srcId, doClone As Integer, ByRef outTy As GmType) 
         Return id
       End If
       Printf("Generic Error: Cannot infer type arguments for generic structure '")
-      GmPrintSlice(sPos, sLen)
+      PrintSlice(sPos, sLen)
       Printf("'; specify explicit (Of ...)\n")
       gm_errCount = gm_errCount + 1
     End If
@@ -659,7 +659,7 @@ Public Function GmProcessExpr2(srcId As Integer, doClone As Integer, id As Integ
       If stIdx >= 0 Then
         If gm_structTmpls(stIdx).genCount <> taCnt Then
           Printf("Generic Error: Structure '")
-          GmPrintSlice(nPos, nLen)
+          PrintSlice(nPos, nLen)
           Printf("' expects %d type argument(s), got %d\n", gm_structTmpls(stIdx).genCount, taCnt)
           gm_errCount = gm_errCount + 1
           outTy = GmMakePrim(TyInt)
@@ -677,7 +677,7 @@ Public Function GmProcessExpr2(srcId As Integer, doClone As Integer, id As Integ
       If ftIdx >= 0 Then
         If gm_funcTmpls(ftIdx).genCount <> taCnt Then
           Printf("Generic Error: Function '")
-          GmPrintSlice(nPos, nLen)
+          PrintSlice(nPos, nLen)
           Printf("' expects %d type argument(s), got %d\n", gm_funcTmpls(ftIdx).genCount, taCnt)
           gm_errCount = gm_errCount + 1
           outTy = GmMakePrim(TyInt)
@@ -698,11 +698,11 @@ Public Function GmProcessExpr2(srcId As Integer, doClone As Integer, id As Integ
 
       If GmHasPrivateStructTmplOther(nPos, nLen) Or GmHasPrivateFuncTmplOther(nPos, nLen) Then
         Printf("Generic Error: Cannot instantiate Private generic symbol '")
-        GmPrintSlice(nPos, nLen)
+        PrintSlice(nPos, nLen)
         Printf("' from included module\n")
       Else
         Printf("Generic Error: Unknown generic function or structure '")
-        GmPrintSlice(nPos, nLen)
+        PrintSlice(nPos, nLen)
         Printf("'\n")
       End If
       gm_errCount = gm_errCount + 1
@@ -818,9 +818,9 @@ Public Function GmProcessExpr2(srcId As Integer, doClone As Integer, id As Integ
       If missingIdx >= 0 Then
         Dim mp As Integer = g_kids(tmpl.genStart + missingIdx)
         Printf("Generic Error: Cannot infer type parameter '")
-        GmPrintSlice(g_nodes(mp).tyNamePos, g_nodes(mp).tyNameLen)
+        PrintSlice(g_nodes(mp).tyNamePos, g_nodes(mp).tyNameLen)
         Printf("' for '")
-        GmPrintSlice(nPos, nLen)
+        PrintSlice(nPos, nLen)
         Printf("'; specify explicit type arguments with (Of ...)\n")
         gm_errCount = gm_errCount + 1
         outTy = GmMakePrim(TyInt)
@@ -873,7 +873,7 @@ Public Function GmProcessExpr2(srcId As Integer, doClone As Integer, id As Integ
         Return id
       End If
       Printf("Generic Error: Cannot infer type arguments for generic structure '")
-      GmPrintSlice(nPos, nLen)
+      PrintSlice(nPos, nLen)
       Printf("'; specify explicit (Of ...)\n")
       gm_errCount = gm_errCount + 1
       outTy = GmMakePrim(TyInt)

@@ -11,7 +11,7 @@ Public Sub PrStmt(id, depth As Integer)
     Else
       Printf("Dim ")
     End If
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     Printf(" As ")
     PrTypeGen(g_nodes(id).tyKind, g_nodes(id).tyInnerKind, g_nodes(id).tyArrLen, g_nodes(id).tyNamePos, g_nodes(id).tyNameLen, g_nodes(id).tyArgStart, g_nodes(id).tyArgCount)
     If g_nodes(id).right >= 0 Then
@@ -26,7 +26,7 @@ Public Sub PrStmt(id, depth As Integer)
     Return
   End If
   If k = NdAssign Then
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     Printf(" = ")
     PrExpr(g_nodes(id).left)
     Printf("\n")
@@ -35,7 +35,7 @@ Public Sub PrStmt(id, depth As Integer)
   If k = NdFieldAssign Then
     PrExpr(g_nodes(id).left)
     Printf(".")
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     Printf(" = ")
     PrExpr(g_nodes(id).right)
     Printf("\n")
@@ -66,19 +66,19 @@ Public Sub PrStmt(id, depth As Integer)
   End If
   If k = NdDescription Then
     Printf("Description \"")
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     Printf("\"\n")
     Return
   End If
   If k = NdLabel Then
     Printf("Label ")
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     Printf("\n")
     Return
   End If
   If k = NdGoTo Then
     Printf("GoTo ")
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     Printf("\n")
     Return
   End If
@@ -151,7 +151,7 @@ Public Sub PrStmt(id, depth As Integer)
   End If
   If k = NdFor Then
     Printf("For ")
-    PrSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
+    PrintSlice(g_nodes(id).intVal, g_nodes(id).lenVal)
     Printf(" = ")
     PrExpr(g_nodes(id).left)
     Printf(" To ")
