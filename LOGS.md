@@ -17,6 +17,13 @@ Historical log of finished tasks and completed roadmap milestones for **VerBose-
 
 ---
 
+## Completed Tasks (`v0.14.0`)
+
+- [x] **Human-Readable Parse-Error Diagnostics (Token Type Names)**: Parse-error messages now print the token type name instead of the raw integer id, so compiler output is readable for both users and models reading diagnostics (e.g. `expected token 54, got 1` → `expected token Do, got Newline`). Added `TokenKindName()` in `src/token.vb` mapping every `TokenKind` to a display name (`TkThen` → `Then`, `TkFor` → `For`, `TkIntLit` → `IntLit`; unknown falls back to `Unknown`), switched `MSG_PARSE_EXPECT` / `MSG_PARSE_EXPECT_TYPE` / `MSG_PARSE_UNEXPECTED_PRIMARY` in `src/constants.vb` from `%d` to `%s`, and updated the five call sites (`parser_base.vb`, `parser_def.vb`, `parser_primary.vb`) to pass the name. Diagnostic-only change (no new syntax), so the self-hosting fixpoint is unaffected. **39/39 suites passed**, Stage 3 byte-for-byte self-hosting fixpoint verified, `verbose.ll` refreshed via `make bootstrap-ir`.
+- [x] **`v0.14.0` Release**: Bumped the version to `0.14.0` (`src/constants.vb` `MSG_CLI_VERSION`, `makefile`), refreshed the target-neutral bootstrap IR (`verbose.ll`) via `make bootstrap-ir`, verified `make build` (Stage 3 byte-for-byte self-hosting fixpoint) + `make test` (39/39 suites), tagged `v0.14.0`, pushed to `main`, and published via the automated GitHub Release workflow.
+
+---
+
 ## Completed Tasks (`v0.12.0`)
 
 - [x] **Breakdown of Lengthy Source Files into ≤600-Line Modules**: Split the 10 compiler modules (codegen 6,657 → 14 chunks, type_analyzer 3,787 → 8, generics 3,398 → 7, parser 2,400 → 5, json 1,552 → 3, printer 855 → 2, verbose 767 → 2, lexer 754 → 2, strings 746 → 2; 50 files total, 18,947 LOC, every file ≤600 lines) into small `_a`..`_n` chunk modules with the original file as a thin aggregator that preserves its `Include` graph. The 6 oversized functions (>600 lines) were refactored into per-branch-part helpers before chunking: `CgEmitExpr` → `CgEmitExpr{,2,3}`, `CgEmitStmt` → `CgEmitStmt{,2}`, `TaTypeOfExpr` → `TaTypeOfExpr{,2}`, `TaCheckStmt` → `TaCheckStmt{,2}`, `GmProcessExpr` → `GmProcessExpr{,2}` (with `srcId`/`doClone`/`id` carried as params), and `CgResetEmitCounters()` extracted from `EmitProgramToFile` (now 562 lines). All chunk declarations promoted `Private` → `Public` (cross-module visibility; verified no name collisions). Verified with `make build` (Stage 3 byte-for-byte self-hosting fixpoint) + `make test` (37/37 suites) + cold `make bootstrap`; `verbose.ll` refreshed via `make bootstrap-ir`.
