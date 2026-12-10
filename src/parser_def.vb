@@ -339,7 +339,7 @@ Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
     PAdvance()
     Dim opTok As Integer = PPeekKind()
     If Not PIsOverloadableOp(opTok) Then
-      Printf(MSG_PARSE_EXPECT, TkPlus, opTok, g_tokens(p_pos).line)
+      Printf(MSG_PARSE_EXPECT, TokenKindName(TkPlus), TokenKindName(opTok), g_tokens(p_pos).line)
       p_errors = p_errors + 1
     End If
     PAdvance()

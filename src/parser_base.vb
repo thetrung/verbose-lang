@@ -23,7 +23,7 @@ Public Sub PSkipNewlines()
 End Sub
 Public Sub PExpect(k As Integer)
   If PPeekKind() <> k Then
-    Printf(MSG_PARSE_EXPECT, k, PPeekKind(), g_tokens(p_pos).line)
+    Printf(MSG_PARSE_EXPECT, TokenKindName(k), TokenKindName(PPeekKind()), g_tokens(p_pos).line)
     p_errors = p_errors + 1
   End If
   PAdvance()
@@ -48,7 +48,7 @@ Public Sub PParseBaseType(ByRef outKind, outNamePos, outNameLen As Integer)
       outNamePos = g_tokens(p_pos).pos
       outNameLen = g_tokens(p_pos).len
     Case _ Then
-      Printf(MSG_PARSE_EXPECT_TYPE, k, g_tokens(p_pos).line)
+      Printf(MSG_PARSE_EXPECT_TYPE, TokenKindName(k), g_tokens(p_pos).line)
       p_errors = p_errors + 1
       outKind = TyInt
   End Match

@@ -65,7 +65,7 @@ Public Function PParsePrimary() As Integer
             partCount = partCount + 1
           End If
         Else
-          Printf(MSG_PARSE_UNEXPECTED_PRIMARY, PPeekKind(), g_tokens(p_pos).line)
+          Printf(MSG_PARSE_UNEXPECTED_PRIMARY, TokenKindName(PPeekKind()), g_tokens(p_pos).line)
           p_errors = p_errors + 1
           PAdvance()
         End If
@@ -471,7 +471,7 @@ Public Function PParsePrimary() As Integer
     End If
   End If
 
-  Printf(MSG_PARSE_UNEXPECTED_PRIMARY, k, g_tokens(p_pos).line)
+  Printf(MSG_PARSE_UNEXPECTED_PRIMARY, TokenKindName(k), g_tokens(p_pos).line)
   p_errors = p_errors + 1
   PAdvance()
   Return NewNode(NdIntLit)
