@@ -103,21 +103,45 @@ Public Function ParseStmt() As Integer
   End If
 
   ' If cond Then ... [Else ...] End If
+  '   (single-line form: If cond Then stmt [Else stmt] — no End If needed)
   If k = TkIf Then
     PAdvance()
     Dim condId As Integer = ParseExpr()
     PExpect(TkThen)
     Dim thenStart As Integer = 0
     Dim thenCount As Integer = 0
-    PParseBlock(1, ByRef thenStart, ByRef thenCount)
     Dim elseStart As Integer = 0
     Dim elseCount As Integer = 0
-    If PPeekKind() = TkElse Then
-      PAdvance()
-      PParseBlock(0, ByRef elseStart, ByRef elseCount)
+    If (PPeekKind() <> TkNewline) And (PPeekKind() <> TkEof) Then
+      ' Single-line: one statement as the Then body, optional one-statement Else (same line)
+      Dim sBuf(32) As Integer
+      Dim sCnt As Integer = 0
+      PParseStmtInto(sBuf, ByRef sCnt)
+      thenStart = g_kidCount
+      thenCount = sCnt
+      For si = 0 To sCnt - 1 Do
+        PushKid(sBuf(si))
+      End For
+      If PPeekKind() = TkElse Then
+        PAdvance()
+        Dim eBuf(32) As Integer
+        Dim eCnt As Integer = 0
+        PParseStmtInto(eBuf, ByRef eCnt)
+        elseStart = g_kidCount
+        elseCount = eCnt
+        For ei = 0 To eCnt - 1 Do
+          PushKid(eBuf(ei))
+        End For
+      End If
+    Else
+      PParseBlock(1, ByRef thenStart, ByRef thenCount)
+      If PPeekKind() = TkElse Then
+        PAdvance()
+        PParseBlock(0, ByRef elseStart, ByRef elseCount)
+      End If
+      PExpect(TkEnd)
+      PExpect(TkIf)
     End If
-    PExpect(TkEnd)
-    PExpect(TkIf)
     Dim id As Integer = NewNode(NdIf)
     With g_nodes(id)
       .left = condId

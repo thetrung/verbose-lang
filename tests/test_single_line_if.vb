@@ -1,0 +1,89 @@
+' VerBose-Lang Test Suite: Single-line If statement (If cond Then stmt [Else stmt])
+Include "harness.vb"
+
+Test "Single-line If without Else (true)"
+  Dim x As Integer = 5
+  Dim flag As Integer = 0
+  If x > 3 Then flag = 1
+  Assert flag = 1, "flag should be set when condition true"
+End Test
+
+Test "Single-line If without Else (false)"
+  Dim x As Integer = 5
+  Dim flag As Integer = 0
+  If x > 10 Then flag = 1
+  Assert flag = 0, "flag should stay 0 when condition false"
+End Test
+
+Test "Single-line If with Else (true condition)"
+  Dim x As Integer = 15
+  Dim flag As Integer = 0
+  If x > 10 Then flag = 1 Else flag = 2
+  Assert flag = 1, "then branch should run when condition true"
+End Test
+
+Test "Single-line If with Else (false condition)"
+  Dim x As Integer = 5
+  Dim flag As Integer = 0
+  If x > 10 Then flag = 1 Else flag = 2
+  Assert flag = 2, "else branch should run when condition false"
+End Test
+
+Test "Single-line If with assignment in both branches"
+  Dim v As Integer = 0
+  Dim c As Integer = 3
+  If c > 2 Then v = 100 Else v = -1
+  Assert v = 100, "v should be 100"
+End Test
+
+Test "Nested single-line If"
+  Dim x As Integer = 8
+  Dim v As Integer = 0
+  If x > 0 Then If x > 4 Then v = 10 Else v = 20
+  Assert v = 10, "nested single-line If should resolve to inner then"
+End Test
+
+Test "Single-line If inside While loop"
+  Dim i As Integer = 0
+  Dim count As Integer = 0
+  While i < 5 Do
+    If i = 2 Then count = count + 1
+    i = i + 1
+  End While
+  Assert count = 1, "count should be 1 (only i=2 matches)"
+End Test
+
+Test "Single-line If inside For loop"
+  Dim sum As Integer = 0
+  For i = 1 To 10 Do
+    If (i Mod 2) = 0 Then sum = sum + i
+  End For
+  Assert sum = 30, "sum of even numbers 2..10 should be 30"
+End Test
+
+Test "Single-line If with compound condition"
+  Dim a As Integer = 5
+  Dim b As Integer = 3
+  Dim v As Integer = 0
+  If (a > 1) And (b > 1) Then v = 1
+  Assert v = 1, "compound condition should be true"
+End Test
+
+Test "Sequential single-line Ifs"
+  Dim x As Integer = 5
+  Dim v As Integer = 0
+  If x > 3 Then v = 10 Else v = 20
+  If x < 10 Then v = v + 1
+  Assert v = 11, "second single-line If should increment v"
+End Test
+
+Test "Block-form If still works (regression)"
+  Dim x As Integer = 5
+  Dim v As Integer = 0
+  If x > 3 Then
+    v = 1
+  Else
+    v = 2
+  End If
+  Assert v = 1, "block-form If should still work"
+End Test
