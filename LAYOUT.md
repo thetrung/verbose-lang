@@ -11,6 +11,7 @@ verbose-lang/
 │   ├── io.vb                   # File I/O, buffered reading, text/binary operations (IoRead*, IoWrite*, IoPrint*)
 │   ├── json.vb                 # Strict RFC 8259 Arena-backed JSON DOM parser & streaming JsonWriter (zero libc)
 │   ├── math.vb                 # Pure-VerBose math routines & constants (trig, exp/ln, sqrt, pow, abs, gcd)
+│   ├── process.vb              # Hosted POSIX process spawn/control: fork/execvp/waitpid/kill/pipe/dup2, ProcSpawn/ProcRun/ProcAccess
 │   ├── result.vb               # Generic tagged-union Option(Of T) & Result(Of T, E) (zero libc)
 │   ├── span.vb                 # Generic Span(Of T) + ByteSpan, IntSpan, LongSpan, SingleSpan, PtrSpan
 │   ├── strings.vb              # String manipulation, StrView, StrBuilder, and Arena-backed formatting (Str*, Sb*)
@@ -52,6 +53,7 @@ verbose-lang/
   - `io.vb`: File reading/writing (`IoReadFile`, `IoWriteFile`, `IoWriteText`, `IoAppendText`), line-by-line buffered reading (`IoReadLine`), file existence/size/deletion, and console output. Hosted module (libc); file sizes/lengths use the 64-bit `Long` tier.
   - `json.vb`: Strict RFC 8259 Arena-backed JSON DOM parser (`JsonParse`, `JsonGet`/`JsonAt`/`JsonFirst`/`JsonNext`, `JsonAs*`, `JsonStringify`) and streaming `JsonWriter` (`JwNew`, `JwBeginObj`/`JwBeginArr`, `JwField*`, `JwFinish`) with zero libc / bare-metal compatibility.
   - `math.vb`: 100% pure-VerBose mathematical functions (zero `-lm` dependency) including trigonometric series, Newton-Raphson `MathSqrt`, logarithms, powers, and rounding.
+  - `process.vb`: Hosted POSIX process primitives (`fork`, `execvp`, `waitpid`, `kill`, `pipe`, `dup2`, `access`, `_exit`) plus wait-status decoding (`ProcExited`, `ProcExitCode`, `ProcSignaled`, `ProcTermSig`), `ProcSpawn`/`ProcRun`/`ProcAccess`. Hosted module (libc); not bare-metal safe; Windows later.
   - `result.vb`: Zero-GC, zero-libc, bare-metal-safe tagged-union `Option(Of T)` (`OptNone`, `OptSome`, `OptIsSome`, `OptIsNone`, `OptUnwrap`, `OptUnwrapOr`) and `Result(Of T, E)` (`ResOk`, `ResErr`, `ResIsOk`, `ResIsErr`, `ResUnwrap`, `ResUnwrapOr`, `ResUnwrapErr`, `ResOkOpt`, `ResErrOpt`).
   - `span.vb`: Explicit length-carried, bounds-checked generic `Span(Of T)` plus concrete `ByteSpan`, `IntSpan`, `LongSpan`, `SingleSpan`, and `PtrSpan` with zero libc / bare-metal compatibility.
   - `strings.vb`: String operations (`StrLen`, `StrCmp`, `StrConcat`/`StrConcat3`/`StrConcat4`, `StrJoin`, `StrRepeat`, `StrSubstr`, `StrFmt*`, `LongToStr`/`HexToStr`/`DoubleToStr`/`BoolToStr`), zero-copy `StrView`, and `StrBuilder`.

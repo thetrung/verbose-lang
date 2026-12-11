@@ -17,6 +17,12 @@ Historical log of finished tasks and completed roadmap milestones for **VerBose-
 
 ---
 
+## Completed Tasks (`v0.15.2`, unreleased)
+
+- [x] **`std/process.vb` — POSIX Process Primitives**: New stdlib module for hosted targets: 1:1 libc FFI (`fork`, `execvp`, `waitpid`, `kill`, `pipe`, `dup2`, `access`, `_exit` — real C symbols, no wrappers), POSIX wait-status decoding (`ProcExited`/`ProcExitCode`/`ProcSignaled`/`ProcTermSig`, exact WIFSTOPPED exclusion), `ProcSpawn` (fork + execvp; exec failure reports exit 127 per shell convention), blocking `ProcRun` (exit code, or 128 + signal when killed; EINTR-retrying), and `ProcAccess` (F_OK/X_OK). Hosted-only — not arm-m bare-metal safe; Windows (CreateProcess) deferred. Added `tests/test_std_process.vb` (7/7, real `/bin/*` programs: fork exit-code decode, pipe + dup2 + execvp capture of `/bin/echo`, exec-failure 127, SIGKILL signaled decode, ProcRun codes, ProcSpawn reap, ProcAccess modes). **41/41 suites** green; `make build` fixpoint byte-identical. Consumer: verbose-basalt P0.2 (Basalt engine supervisor) — removes Python/uv from the rewrite path.
+
+---
+
 ## Completed Tasks (`v0.15.1`)
 
 - [x] **Zero-Arg `Declare` Segfault Fix**: A parameterless `Declare Function/Sub` as the FIRST definition in a compilation unit crashed the compiler (stack overflow): `CgCollectStrings` recursed into `node.third`, which `NdFuncDef`/`NdExternDecl`/`NdOpDef` repurpose as their func/op index in codegen pass 1c, so the string walk cycled. Fix in `src/codegen_interop.vb`: skip the `.third` recursion for those three kinds. Regression test `tests/c_interop/04_zero_arg_extern_first.vb` (5/5 in `test_c_interop.vb`). `make build` Stage-3 fixpoint byte-for-byte + 40/40 suites green; bootstrap IR refreshed. Tagged `v0.15.1` locally — GitHub Release deferred until fixes accumulate (user direction 2026-12-12).

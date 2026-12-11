@@ -1,0 +1,118 @@
+' std/process.vb — POSIX process spawning & control (hosted targets).
+'
+' Thin, safe layer over the real libc process primitives (1:1 Declare names,
+' no invented wrappers): fork, execvp, waitpid, kill, pipe, dup2, access,
+' _exit. On top: exit-status decoding (the POSIX W* macros), a convenience
+' synchronous runner (ProcRun), and a spawn helper (ProcSpawn).
+'
+' Hosted ONLY: not bare-metal arm-m safe (no OS to fork), and Windows is a
+' later task (CreateProcess/Spawn behind this same API). Consumers that must
+' stay arm-m-clean simply do not Include this module.
+'
+' Size tier: pids and signals are Integer (index tier; pid_t is i32 on every
+' hosted target). Status decodes follow the POSIX wait() macros exactly.
+'
+' argv pattern (NULL-terminated char* array):
+'   Dim argv(3) As Pointer
+'   argv(0) = "/bin/echo"
+'   argv(1) = "hello"
+'   argv(2) = 0
+'   ProcRun("/bin/echo", AddressOf(argv(0)))
+
+' --- libc FFI (real POSIX symbols) ---
+Declare Function fork() As Integer
+Declare Function execvp(file As Pointer, argv As Pointer) As Integer
+Declare Function waitpid(pid As Integer, status As Pointer, options As Integer) As Integer
+Declare Function kill(pid As Integer, sig As Integer) As Integer
+Declare Function pipe(fds As Pointer) As Integer
+Declare Function dup2(oldfd As Integer, newfd As Integer) As Integer
+Declare Function access(path As Pointer, mode As Integer) As Integer
+Declare Function _exit(code As Integer) As Integer
+
+' --- constants (POSIX values; identical on Linux/macOS) ---
+Public Static PROC_SIGINT As Integer = 2
+Public Static PROC_SIGKILL As Integer = 9
+Public Static PROC_SIGTERM As Integer = 15
+Public Static PROC_WNOHANG As Integer = 1
+Public Static PROC_F_OK As Integer = 0
+Public Static PROC_X_OK As Integer = 1
+' Exit code ProcSpawn/ProcRun children use when execvp fails: a child that
+' cannot exec reports 127 (shell convention). Pre-check binaries with
+' ProcAccess(path, PROC_X_OK) when the distinction matters.
+Public Static PROC_EXEC_FAIL_CODE As Integer = 127
+
+' =============================================================================
+' Wait-status decoding (POSIX W* macros over the raw waitpid status int)
+' =============================================================================
+
+' True when the child terminated normally via exit()/_exit().
+Public Function ProcExited(status As Integer) As Boolean
+  Return (status And 127) = 0
+End Function
+
+' Exit code of a normally-terminated child (valid only when ProcExited).
+Public Function ProcExitCode(status As Integer) As Integer
+  Return (status Shr 8) And 255
+End Function
+
+' True when the child was terminated by a signal (WIFSIGNALED): not a normal
+' exit (low 7 bits != 0) and not stopped (low byte != 0x7F, the WIFSTOPPED
+' encoding — a stopped child is neither exited nor signaled).
+Public Function ProcSignaled(status As Integer) As Boolean
+  Dim lo As Integer = status And 127
+  Return (lo <> 0) And ((status And 255) <> 127)
+End Function
+
+' Terminating signal number (valid only when ProcSignaled).
+Public Function ProcTermSig(status As Integer) As Integer
+  Return status And 127
+End Function
+
+' =============================================================================
+' Safe wrappers
+' =============================================================================
+
+' access(path, F_OK/X_OK): True when the file exists (F_OK) / is executable
+' (X_OK). Wraps the raw 0-on-success / -1-on-failure convention.
+Public Function ProcAccess(path As Pointer, mode As Integer) As Boolean
+  Return access(path, mode) = 0
+End Function
+
+' fork() + execvp(). The child execs immediately; when execvp fails the
+' child reports PROC_EXEC_FAIL_CODE (127) via _exit (reaping it with waitpid
+' shows that code — pre-check with ProcAccess when it matters).
+' Returns the child pid (> 0) or -1 when fork itself failed.
+Public Function ProcSpawn(path As Pointer, argv As Pointer) As Integer
+  Dim pid As Integer = fork()
+  If pid < 0 Then
+    Return -1
+  End If
+  If pid = 0 Then
+    execvp(path, argv)
+    _exit(PROC_EXEC_FAIL_CODE)
+  End If
+  Return pid
+End Function
+
+' Synchronous spawn: ProcSpawn + blocking waitpid. Returns the child's exit
+' code, or 128 + signal number when a signal killed it (shell convention),
+' or -1 when fork failed / waitpid errored beyond retry. waitpid retries on
+' interruption (EINTR), the standard simple pattern.
+Public Function ProcRun(path As Pointer, argv As Pointer) As Integer
+  Dim pid As Integer = ProcSpawn(path, argv)
+  If pid < 0 Then
+    Return -1
+  End If
+  Dim status As Integer = 0
+  Dim wr As Integer = waitpid(pid, AddressOf(status), 0)
+  While wr < 0 Do
+    wr = waitpid(pid, AddressOf(status), 0)
+  End While
+  If ProcExited(status) Then
+    Return ProcExitCode(status)
+  End If
+  If ProcSignaled(status) Then
+    Return 128 + ProcTermSig(status)
+  End If
+  Return -1
+End Function

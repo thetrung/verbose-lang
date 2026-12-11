@@ -25,7 +25,7 @@ Every compilation allocates a single **64 MiB deterministic `Arena`** in `RunSin
 | `src/type_analyzer.vb` | Two-pass semantic checker (1a enums/struct headers → 1b struct fields → 1c globals/funcs/operators/externs → 2 bodies & const global inits). Enforces `Private` module isolation (with `ta_altModId` for cross-module generic type args), target-aware stack-frame budgets (`--max-stack`: `64 KB` hosted / `4 KB` `arm-m`, zero silent `malloc`), zero-cost compile-time constant fixed-array OOB errors (`TaTryEvalConstInt`), primitive cast legality, loop-depth `Break`/`Continue` validation, `Structure` operator overload resolution/uniqueness, unqualified enum fallback + ambiguity errors, `ByRef` lvalue rules, `Static` const initializers, `At` MMIO rules, `Label`/`GoTo`, `Async`/`Await`. |
 | `src/codegen.vb` | Direct LLVM IR emitter (opaque `ptr`). Hoists all static `alloca`s to LLVM `entry:` blocks (`CgBeginFuncBody`/`CgEndFuncBody`/`CgEmitHoistedAlloca`) for constant O(1) loop stack & `mem2reg` promotion. Supports explicit opt-in `--bounds-check` (`icmp ult i64` + `@__vb_bounds_fail` / `llvm.trap`). Mangles `Private` symbols from included modules (`modId > 0`) as `@__mod<id>_<name>` and `Operator` overloads as `@__vb_op_<op>_<ty>...`. Tracks innermost `While`/`For` label stacks for `Break`/`Continue`. Aliases `popen`/`pclose` → `_popen`/`_pclose` on Windows. Target-native C ABI struct lowering (`CgClassifyCStruct`: SysV x86-64, AAPCS64 HFA/packed/indirect, Win64, ARM AAPCS), C variadic promotions (`Single→Double`, `Boolean→zext i32`, `Byte/Short→sext i32`), short-circuit boolean `And`/`Or` via phi trampolines, freestanding `arm-m` (`cg_ptrSize = 4`, suppresses unused libc/`pthread` externs, lowers `Async` to synchronous deferred thunks). |
 
-### Standard Library (`std/`, 8 modules, ~4.3k LOC)
+### Standard Library (`std/`, 9 modules, ~4.3k LOC)
 All pure VerBose, zero-GC, Arena-backed:
 - `std/strings.vb` — `Str*`, `StrView`, `StrBuilder`, and zero-libc Arena `{}` formatting (`StrFmt*`, `LongToStr`, `HexToStr`, `DoubleToStr`, `BoolToStr`, `StrJoin`, `StrRepeat`, bare-metal safe).
 - `std/sync.vb` — Bare-metal-safe `AtomicInt`, `AtomicLong`, `SpinLock`, `RwSpinLock`, `Once` (`SubPtr()`), `WaitGroup`, `SpinBarrier` (built on LLVM `Atomic*` builtins) + hosted POSIX/winpthreads `Mutex` & `CondVar`.
@@ -33,11 +33,12 @@ All pure VerBose, zero-GC, Arena-backed:
 - `std/result.vb` — Generic tagged-union `Option(Of T)` (`OptNone`/`OptSome`/`OptIsSome`/`OptIsNone`/`OptUnwrap`/`OptUnwrapOr`) & `Result(Of T, E)` (`ResOk`/`ResErr`/`ResIsOk`/`ResIsErr`/`ResUnwrap`/`ResUnwrapOr`/`ResUnwrapErr`/`ResOkOpt`/`ResErrOpt`, zero libc, bare-metal safe).
 - `std/collections.vb` — Generic `Vec(Of T)`, `Ring(Of T)` + concrete `IntVec`, `PtrVec`, `IntRing`, `IntMap`.
 - `std/io.vb` — `IoBuf`, `IoReadFile`, `IoWriteFile`, `IoWriteText`, `IoAppendText`, `IoFileExists`, `IoFileSize`, `IoRemoveFile`, `IoPrint`, `IoPrintLn`, `IoReadLine`.
+- `std/process.vb` — Hosted POSIX process primitives: `fork`/`execvp`/`waitpid`/`kill`/`pipe`/`dup2`/`access`/`_exit` FFI + wait-status decoding (`ProcExited`/`ProcExitCode`/`ProcSignaled`/`ProcTermSig`), `ProcSpawn`, blocking `ProcRun`, `ProcAccess`. Hosted-only (not arm-m safe); Windows later.
 - `std/span.vb` — Generic `Span(Of T)` + concrete `ByteSpan`, `IntSpan`, `LongSpan`, `SingleSpan`, `PtrSpan` (`*SpanFrom`, `*SpanInBounds`, `*SpanGet`, `*SpanSet`, `*SpanAt`, `*SpanSub` — explicit length-carried bounds-checked views, zero libc, bare-metal safe).
 - `std/json.vb` — Strict RFC 8259 Arena-backed DOM parser (`JsonParse`, `JsonDoc`, `JsonNode`, `JsonGet`/`JsonAt`/`JsonFirst`/`JsonNext`, `JsonAs*`, `JsonStringify`) and streaming `JsonWriter` (`JwNew`, `JwBeginObj`/`JwBeginArr`, `JwField*`, `JwFinish` — zero libc, bare-metal safe).
 
 ### Tests (`tests/`)
-- 37 native pure-VerBose `Test`/`Assert` suites (`tests/test_*.vb`, 226 `Test` blocks) + `tests/bootstrap_suite.vb` + `tests/harness.vb` + `tests/raylib/` (Raylib 5.x bindings, demos & headless C shim).
+- 41 native pure-VerBose `Test`/`Assert` suites (`tests/test_*.vb`) + `tests/bootstrap_suite.vb` + `tests/harness.vb` + `tests/raylib/` (Raylib 5.x bindings, demos & headless C shim).
 
 ## Build, Bootstrap & Test Commands
 
