@@ -313,7 +313,13 @@ Public Sub CgCollectStrings(id As Integer)
   End If
   CgCollectStrings(g_nodes(id).left)
   CgCollectStrings(g_nodes(id).right)
-  CgCollectStrings(g_nodes(id).third)
+  ' NdFuncDef/NdExternDecl/NdOpDef repurpose .third to store their func/op
+  ' index (codegen_entry.vb pass 1c) BEFORE this walk runs, so recursing into
+  ' it as a node id walks the graph backwards and can cycle (stack overflow).
+  ' Those kinds never keep a child node in .third; skip it for them.
+  If (k <> NdFuncDef) And (k <> NdExternDecl) And (k <> NdOpDef) Then
+    CgCollectStrings(g_nodes(id).third)
+  End If
   For i = 0 To g_nodes(id).childCount - 1 Do
     CgCollectStrings(g_kids(g_nodes(id).firstChild + i))
   End For

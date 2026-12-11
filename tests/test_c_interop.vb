@@ -29,3 +29,8 @@ Test "tests/raylib/bouncing_ball.vb — Raylib C ABI + Arena + Include headless 
   Assert OutHas("Frame 3 DrawCircleV(660.0,290.0 r=20.0 rgba=230,41,55,255)")
   Assert OutHas("CloseWindow(frames=3)")
 End Test
+
+Test "04_zero_arg_extern_first.vb — zero-arg Declare as first definition (segfault regression)"
+  Assert RunVb("tests/c_interop/04_zero_arg_extern_first.vb", "") = 0
+  Assert OutHas("ZEROARG_EXTERN_FIRST_OK")
+End Test
