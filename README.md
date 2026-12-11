@@ -78,12 +78,8 @@ End Sub
 Private Function SumSlice(nums() As Integer, count As Integer) As Integer
   Dim total As Integer = 0
   For i = 0 To count - 1 Do
-    If nums(i) < 0 Then
-      Continue
-    End If
-    If total > 1000 Then
-      Break
-    End If
+    If nums(i) < 0 Then Continue
+    If total > 1000 Then Break
     total = total + nums(i)
   End For
   Return total
