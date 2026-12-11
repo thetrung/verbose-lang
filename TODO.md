@@ -10,6 +10,7 @@ Active roadmap and future extensions for **VerBose-Lang**. Completed tasks and m
 - Summary after all then send me via telegram.
 - Add Interactive Mode (REPL) — in-process interpreter; **design complete** (see `REPL_DESIGN.md`), implementation paused pending benchmarks + refactor.
 - Update `verbose.nvim` to latest verbose-lang version, also add above Description feature to it.
+- stdlib size-tier follow-up: `std/io.vb` file sizes are `Long` (64-bit) as of the 2026-12-12 tier patch; widen `StrLen`/`StrBuilder`/`collections` counts only if >2 GiB strings/collections ever become a real need — the `Integer` index tier is deliberate (arm-m compactness, 32-bit downgrade path).
 - Move all finished tasks into **LOGS.md** as usual.
 
 Future roadmap items will be tracked here as they are scoped._

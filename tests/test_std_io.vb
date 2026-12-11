@@ -216,3 +216,42 @@ Test "IoPrint and IoPrintLn smoke"
   IoPrintLn(0)
   Assert True
 End Test
+
+Test "64-bit size tier: Long lengths round-trip (IoBuf.length, IoWriteFile, IoReadFile)"
+  Dim path(256) As Byte
+  MakeTmpPath(path, 256, "sizes64.dat")
+  IoRemoveFile(path)
+
+  ' Negative Long length must be refused, not wrapped.
+  Assert Not IoWriteFile(path, "x", Long(-1)), "negative Long length must fail"
+  Assert Not IoFileExists(path), "refused write must not create the file"
+
+  ' A 100,000-byte buffer (past the 64 KB stack budget class, arena-backed)
+  ' written and read back through explicit Long lengths.
+  Dim a As Arena = ArenaCreate(262144)
+  Dim big As Pointer = ArenaAllocBytes(ByRef a, 100000)
+  Dim i As Integer = 0
+  While i < 100000 Do
+    big(i) = i And 255
+    i = i + 1
+  End While
+  Dim want As Long = 100000
+  Assert IoWriteFile(path, big, want), "IoWriteFile with a Long length should succeed"
+  Assert IoFileSize(path) = 100000, "file size should be 100000"
+
+  Dim buf As IoBuf = IoReadFile(ByRef a, path)
+  Assert buf.ok, "IoReadFile should succeed"
+  Dim got As Long = buf.length
+  Assert got = Long(100000), "IoBuf.length must carry the full Long length"
+  Assert buf.length = 100000, "IoBuf.length compares against literals too"
+  Dim lastRaw As Integer = buf.data(99999)
+  Dim last As Integer = lastRaw And 255
+  Dim expectLast As Integer = 99999 And 255
+  Assert last = expectLast, "last byte must survive"
+  Dim endRaw As Integer = buf.data(100000)
+  Dim endB As Integer = endRaw And 255
+  Assert endB = 0, "buffer stays null-terminated"
+
+  ArenaDestroy(ByRef a)
+  Assert IoRemoveFile(path)
+End Test

@@ -1,4 +1,11 @@
 ' VerBose Standard Library: Arena-backed File & Console I/O (std/io.vb)
+'
+' Size tier: every length/offset that describes a FILE is Long (i64 on every
+' target, arm-m included — same lowering span.vb and the arena runtime use),
+' so files past 2 GiB round-trip intact. Index/count tier (string bytes, line
+' buffers, element counts) stays Integer: 32-bit is the right width there and
+' keeps arm-m code compact. Do not silently narrow a Long size back to
+' Integer; cast explicitly when a 2 GiB cap is genuinely intended.
 
 Declare Function fclose(fp As Pointer) As Integer
 Declare Function fseek(fp As Pointer, offset As Long, whence As Integer) As Integer
@@ -11,7 +18,7 @@ Declare Function fflush(fp As Pointer) As Integer
 
 Public Structure IoBuf
   Dim data As Pointer
-  Dim length As Integer
+  Dim length As Long
   Dim ok As Boolean
 End Structure
 
@@ -46,7 +53,7 @@ Public Function IoReadFile(ByRef a As Arena, path As Pointer) As IoBuf
     Return IoFailBuf()
   End If
 
-  Dim fsize As Integer = fsizeLong
+  Dim fsize As Long = fsizeLong
   Dim buf As Pointer = ArenaAllocBytes(ByRef a, fsize + 1)
   If IsNull(buf) Then
     fclose(fp)
@@ -71,7 +78,7 @@ Public Function IoReadFile(ByRef a As Arena, path As Pointer) As IoBuf
   Return res
 End Function
 
-Public Function IoWriteFile(path, data As Pointer, length As Integer) As Boolean
+Public Function IoWriteFile(path, data As Pointer, length As Long) As Boolean
   If IsNull(path) Then
     Return False
   End If
