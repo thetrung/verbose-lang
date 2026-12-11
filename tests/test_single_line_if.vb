@@ -87,3 +87,58 @@ Test "Block-form If still works (regression)"
   End If
   Assert v = 1, "block-form If should still work"
 End Test
+
+Test "Legacy one-line If with End If on the same line"
+  Dim x As Integer = 5
+  Dim v As Integer = 0
+  If x > 3 Then v = 1 End If
+  Assert v = 1, "one-line If with same-line End If should run the then body"
+End Test
+
+Test "Legacy one-line If with Else and End If on the same line"
+  Dim x As Integer = 5
+  Dim v As Integer = 0
+  If x > 10 Then v = 1 Else v = 2 End If
+  Assert v = 2, "one-line If with same-line Else and End If should run the else body"
+End Test
+
+Test "One-line If with End If on the next line"
+  Dim x As Integer = 5
+  Dim v As Integer = 0
+  If x > 3 Then v = 1
+  End If
+  Assert v = 1, "one-line If with next-line End If should run the then body"
+End Test
+
+Test "One-line If with Else and End If on the next line"
+  Dim x As Integer = 5
+  Dim v As Integer = 0
+  If x > 10 Then v = 1 Else v = 2
+  End If
+  Assert v = 2, "one-line If with same-line Else and next-line End If should run the else body"
+End Test
+
+Test "One-line Then body with next-line Else block"
+  Dim x As Integer = 5
+  Dim v As Integer = 0
+  If x > 3 Then v = 1
+  Else
+    v = 2
+  End If
+  Assert v = 1, "one-line Then body with next-line Else block should run the then body"
+End Test
+
+Test "Nested one-line If with End If (Else binds to innermost)"
+  Dim x As Integer = 8
+  Dim v As Integer = 0
+  If x > 0 Then If x > 4 Then v = 10 Else v = 20 End If
+  Assert v = 10, "nested one-line If with End If: inner Else binds to innermost If"
+End Test
+
+Test "Single-line If followed by another statement on the next line"
+  Dim x As Integer = 5
+  Dim v As Integer = 0
+  If x > 3 Then v = 10
+  v = v + 1
+  Assert v = 11, "single-line If should not swallow the following statement"
+End Test

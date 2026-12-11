@@ -113,7 +113,9 @@ Public Function ParseStmt() As Integer
     Dim elseStart As Integer = 0
     Dim elseCount As Integer = 0
     If (PPeekKind() <> TkNewline) And (PPeekKind() <> TkEof) Then
-      ' Single-line: one statement as the Then body, optional one-statement Else (same line)
+      ' The Then body starts on the same line as Then: parse exactly one statement.
+      ' This enables the single-line form `If c Then stmt [Else stmt]` (no End If)
+      ' while keeping the legacy one-line form `If c Then stmt [Else stmt] End If`.
       Dim sBuf(32) As Integer
       Dim sCnt As Integer = 0
       PParseStmtInto(sBuf, ByRef sCnt)
@@ -122,16 +124,43 @@ Public Function ParseStmt() As Integer
       For si = 0 To sCnt - 1 Do
         PushKid(sBuf(si))
       End For
+      ' Move to the next meaningful token (past any newline) to decide whether
+      ' an Else or a trailing End If follows on the same line or the next line.
+      PSkipNewlines()
       If PPeekKind() = TkElse Then
         PAdvance()
-        Dim eBuf(32) As Integer
-        Dim eCnt As Integer = 0
-        PParseStmtInto(eBuf, ByRef eCnt)
-        elseStart = g_kidCount
-        elseCount = eCnt
-        For ei = 0 To eCnt - 1 Do
-          PushKid(eBuf(ei))
-        End For
+        If (PPeekKind() <> TkNewline) And (PPeekKind() <> TkEof) Then
+          ' Same-line Else: one statement, optionally followed by a trailing End If
+          Dim eBuf(32) As Integer
+          Dim eCnt As Integer = 0
+          PParseStmtInto(eBuf, ByRef eCnt)
+          elseStart = g_kidCount
+          elseCount = eCnt
+          For ei = 0 To eCnt - 1 Do
+            PushKid(eBuf(ei))
+          End For
+          ' Consume a trailing End If if present (same or next line)
+          Dim savePos As Integer = p_pos
+          PSkipNewlines()
+          If (PPeekKind() = TkEnd) And (PPeekNextKind() = TkIf) Then
+            PExpect(TkEnd)
+            PExpect(TkIf)
+          Else
+            p_pos = savePos
+          End If
+        Else
+          ' Next-line Else: block body, End If required
+          PParseBlock(0, ByRef elseStart, ByRef elseCount)
+          PExpect(TkEnd)
+          PExpect(TkIf)
+        End If
+      Else
+        ' No Else: consume a trailing End If if present (legacy one-line form),
+        ' otherwise end the If here (single-line form)
+        If (PPeekKind() = TkEnd) And (PPeekNextKind() = TkIf) Then
+          PExpect(TkEnd)
+          PExpect(TkIf)
+        End If
       End If
     Else
       PParseBlock(1, ByRef thenStart, ByRef thenCount)
