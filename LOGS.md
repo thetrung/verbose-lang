@@ -17,13 +17,13 @@ Historical log of finished tasks and completed roadmap milestones for **VerBose-
 
 ---
 
-## Completed Tasks (`v0.15.3`, unreleased)
+## Completed Tasks (`v0.15.3`)
 
 - [x] **`std/threads.vb` — Hosted Thread Primitives**: New stdlib module: 1:1 pthread FFI (`pthread_create`, `pthread_join`, `pthread_detach`, `pthread_self` — real libc symbols) plus `ThreadSpawn` (start routine + argument, tid out), `ThreadJoin` (blocking, optional exit value), `ThreadDetach`, `ThreadSelf`, `ThreadIsSelf`. The helper layer is the seam for a later winpthread/_beginthreadex port (std/process.vb pattern). Hosted-only — not arm-m bare-metal safe. Added `tests/test_std_threads.vb` (5/5: 4×1000 atomic-increment spawn/join, exit-value capture, ThreadSelf distinctness, detach completion, self-join EDEADLK). Found en route: `pthread_join` on a garbage tid is undefined and segfaults some glibc versions (verified against a plain C reference) — documented as a ThreadJoin warning; only join tids from `ThreadSpawn`. **42/42 suites** green; `make build` fixpoint byte-identical. Consumer: verbose-basalt engine supervisor (reader/stderr-pump/watchdog threads).
 
 ---
 
-## Completed Tasks (`v0.15.2`, unreleased)
+## Completed Tasks (`v0.15.2`)
 
 - [x] **`std/process.vb` — POSIX Process Primitives**: New stdlib module for hosted targets: 1:1 libc FFI (`fork`, `execvp`, `waitpid`, `kill`, `pipe`, `dup2`, `access`, `_exit` — real C symbols, no wrappers), POSIX wait-status decoding (`ProcExited`/`ProcExitCode`/`ProcSignaled`/`ProcTermSig`, exact WIFSTOPPED exclusion), `ProcSpawn` (fork + execvp; exec failure reports exit 127 per shell convention), blocking `ProcRun` (exit code, or 128 + signal when killed; EINTR-retrying), and `ProcAccess` (F_OK/X_OK). Hosted-only — not arm-m bare-metal safe; Windows (CreateProcess) deferred. Added `tests/test_std_process.vb` (7/7, real `/bin/*` programs: fork exit-code decode, pipe + dup2 + execvp capture of `/bin/echo`, exec-failure 127, SIGKILL signaled decode, ProcRun codes, ProcSpawn reap, ProcAccess modes). **41/41 suites** green; `make build` fixpoint byte-identical. Consumer: verbose-basalt P0.2 (Basalt engine supervisor) — removes Python/uv from the rewrite path.
 
