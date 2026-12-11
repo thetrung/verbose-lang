@@ -39,7 +39,7 @@ All pure VerBose, zero-GC, Arena-backed:
 - `std/json.vb` — Strict RFC 8259 Arena-backed DOM parser (`JsonParse`, `JsonDoc`, `JsonNode`, `JsonGet`/`JsonAt`/`JsonFirst`/`JsonNext`, `JsonAs*`, `JsonStringify`) and streaming `JsonWriter` (`JwNew`, `JwBeginObj`/`JwBeginArr`, `JwField*`, `JwFinish` — zero libc, bare-metal safe).
 
 ### Tests (`tests/`)
-- 41 native pure-VerBose `Test`/`Assert` suites (`tests/test_*.vb`) + `tests/bootstrap_suite.vb` + `tests/harness.vb` + `tests/raylib/` (Raylib 5.x bindings, demos & headless C shim).
+- 42 native pure-VerBose `Test`/`Assert` suites (`tests/test_*.vb`, 272 `Test` blocks) + `tests/bootstrap_suite.vb` + `tests/harness.vb` + `tests/raylib/` (Raylib 5.x bindings, demos & headless C shim).
 
 ## Build, Bootstrap & Test Commands
 
@@ -48,7 +48,7 @@ make bootstrap                            # Cold-bootstrap ./verbose from checke
 make build                                # Stage 1 -> 2 -> 3 fixpoint (diff verbose2.ll verbose3.ll) + bootstrap_suite.vb
 make bootstrap-ir                         # Regenerate checked-in target-neutral verbose.ll from ./verbose
 make pkg-arch                             # Build Arch Linux .pkg.tar.zst + pacman repo DB in packaging/arch/
-make test                                 # Run all 37 pure-VerBose suites (./verbose test)
+make test                                 # All 42 suites in PARALLEL (JOBS ?= nproc; output replayed in scan order — byte-identical to sequential; `make test-serial` = the old ./verbose test path)
 make test-all                             # Full fixpoint build + all tests
 ./verbose test tests/test_<name>.vb       # Run a single suite
 ./verbose --ast file.vb                   # Dump parsed AST

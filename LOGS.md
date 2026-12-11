@@ -17,6 +17,12 @@ Historical log of finished tasks and completed roadmap milestones for **VerBose-
 
 ---
 
+## Completed Tasks (`v0.15.4`)
+
+- [x] **Parallel `make test`**: the test target now compiles+runs every suite in its own job (`xargs -P`, `JOBS ?= nproc`; 42 suites, ~8× wall-clock on a 16-core host: 31 s → 4 s), capturing per-suite output and replaying it in scan order — byte-for-byte identical to the sequential runner (verified by diff; the old path stays available as `make test-serial`). Zero compiler-code risk: the change is makefile-only (the compiler's directory runner is untouched; an in-compiler fork-based runner was rejected because it would reference fork/dup2/waitpid unconditionally and break the Windows cross-build — no conditional compilation exists). Docs: AGENTS/STATE/README counts refreshed (42 suites, 272 Test blocks); TODO.md records the dropped ElseIf experiment (user decision) and the multithreaded-compiling analysis (core-pipeline parallelism = redesign: flat pools + single deterministic Arena + fixpoint invariant).
+
+---
+
 ## Completed Tasks (`v0.15.3`)
 
 - [x] **`std/threads.vb` — Hosted Thread Primitives**: New stdlib module: 1:1 pthread FFI (`pthread_create`, `pthread_join`, `pthread_detach`, `pthread_self` — real libc symbols) plus `ThreadSpawn` (start routine + argument, tid out), `ThreadJoin` (blocking, optional exit value), `ThreadDetach`, `ThreadSelf`, `ThreadIsSelf`. The helper layer is the seam for a later winpthread/_beginthreadex port (std/process.vb pattern). Hosted-only — not arm-m bare-metal safe. Added `tests/test_std_threads.vb` (5/5: 4×1000 atomic-increment spawn/join, exit-value capture, ThreadSelf distinctness, detach completion, self-join EDEADLK). Found en route: `pthread_join` on a garbage tid is undefined and segfaults some glibc versions (verified against a plain C reference) — documented as a ThreadJoin warning; only join tids from `ThreadSpawn`. **42/42 suites** green; `make build` fixpoint byte-identical. Consumer: verbose-basalt engine supervisor (reader/stderr-pump/watchdog threads).

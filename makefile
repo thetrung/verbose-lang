@@ -1,7 +1,7 @@
 TARGET ?= prototype
 PREFIX ?= /usr/local
 DESTDIR ?=
-VERSION ?= 0.15.3
+VERSION ?= 0.15.4
 BOOTSTRAP ?=
 
 UNAME_S := $(shell uname -s 2>/dev/null || echo Linux)
@@ -34,7 +34,7 @@ DIST_NAME := verbose-$(PLATFORM)$(EXE)
 RELEASE_URL ?= https://github.com/thetrung/verbose-lang/releases/latest/download/$(DIST_NAME)
 BOOTSTRAP_CHAIN ?= bc56415 c6d6f37
 
-.PHONY: default build bootstrap bootstrap-ir run test test-all install uninstall dist pkg-arch clean
+.PHONY: default build bootstrap bootstrap-ir run test test-serial test-all install uninstall dist pkg-arch clean
 
 default: build run
 
@@ -134,9 +134,47 @@ run:
 	./$(BIN) $(TARGET).vb
 
 # Run all pure-VerBose Test/Assert suites under tests/
-test:
+# Parallel test runner: every suite compiles+runs in its own job (the
+# compiler's directory runner stays sequential — `make test-serial`).
+# Output is captured per suite and replayed in scan order, so the UX is
+# byte-for-byte the sequential one. JOBS overrides the parallelism.
+JOBS ?= $(shell nproc 2>/dev/null || echo 4)
+
+test-serial:
 	@if [ ! -x ./$(BIN) ]; then $(MAKE) build; fi
 	./$(BIN) test
+
+test:
+	@if [ ! -x ./$(BIN) ]; then $(MAKE) build; fi
+	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	ls tests/test_*.vb tests/*_test.vb 2>/dev/null | sort > "$$tmp/list" || true; \
+	total=$$(wc -l < "$$tmp/list"); \
+	if [ "$$total" -eq 0 ]; then \
+	  printf "verbose test error: no test_*.vb or *_test.vb files found in 'tests/'\n"; \
+	  exit 1; \
+	fi; \
+	i=0; \
+	while read -r f; do \
+	  i=$$((i+1)); \
+	  printf '%s %s\n' "$$i" "$$f" >> "$$tmp/jobs"; \
+	done < "$$tmp/list"; \
+	printf '%s\n' '#!/bin/sh' 'idx=$$1; f=$$2' \
+	  '"./$(BIN)" test "$$f" > "$$VBTMP/out.$$idx" 2>&1' \
+	  'echo "$$?" > "$$VBTMP/rc.$$idx"' > "$$tmp/worker.sh"; \
+	chmod +x "$$tmp/worker.sh"; \
+	VBTMP="$$tmp"; export VBTMP; \
+	xargs -P $(JOBS) -n 2 sh "$$tmp/worker.sh" < "$$tmp/jobs"; \
+	i=1; fails=0; \
+	while read -r f; do \
+	  printf '\n=== Running %s ===\n' "$$f"; \
+	  cat "$$tmp/out.$$i" 2>/dev/null || printf '(no output)\n'; \
+	  rc=$$(cat "$$tmp/rc.$$i" 2>/dev/null || printf '1'); \
+	  if [ "$$rc" != "0" ]; then fails=$$((fails+1)); fi; \
+	  i=$$((i+1)); \
+	done < "$$tmp/list"; \
+	printf '\n========================================\n'; \
+	printf 'Test suites: %s/%s passed, %s failed.\n' $$((total-fails)) "$$total" "$$fails"; \
+	if [ "$$fails" -gt 0 ]; then exit 1; fi
 
 # Full verification: self-hosted build fixpoint + full test suite
 test-all: build test

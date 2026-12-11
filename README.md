@@ -216,7 +216,7 @@ make bootstrap-ir
 
 # Run built-in Test/Assert blocks (required for test files without a main() function)
 ./verbose test tests/test_std_io.vb               # run a single test file
-./verbose test                                    # run all 37 tests/test_*.vb suites
+./verbose test                                    # run all 42 tests/test_*.vb suites (`make test` runs them in parallel)
 ./verbose test --bounds-check tests/test_bounds.vb # opt-in runtime bounds checking for debug/test builds
 
 # Enforce custom per-function stack frame budget (default: 64 KB hosted / 4 KB arm-m)
