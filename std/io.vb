@@ -369,3 +369,51 @@ Public Function IoFdWriteAll(fd As Integer, data As Pointer, length As Long) As 
   End While
   Return True
 End Function
+
+' =============================================================================
+' I/O multiplexing (poll) — the fd-wait seam for engine supervisors and
+' request loops: wait for readiness with a timeout instead of blocking a
+' pipe read forever. The pollfd layout {int fd; short events; short
+' revents} is 8 bytes on every hosted target; the POLL* values are
+' POSIX-uniform (unlike the O_* set above — no macOS note needed here).
+' =============================================================================
+
+Declare Function poll(fds As Pointer, nfds As Integer, timeoutMs As Integer) As Integer
+
+Public Static IoPollIn As Integer = 1      ' POLLIN
+Public Static IoPollOut As Integer = 4     ' POLLOUT
+Public Static IoPollErr As Integer = 8     ' POLLERR
+Public Static IoPollHup As Integer = 16    ' POLLHUP
+Public Static IoPollNval As Integer = 32   ' POLLNVAL
+
+' Writes one pollfd entry at buf[idx*8]: fd (i32 LE) at +0, events (i16
+' LE) at +4, revents zeroed at +6.
+Public Sub IoPollSet(buf As Pointer, idx As Integer, fd As Integer, events As Integer)
+  Dim b As Integer = idx * 8
+  buf(b) = Byte(fd And 255)
+  buf(b + 1) = Byte((fd Shr 8) And 255)
+  buf(b + 2) = Byte((fd Shr 16) And 255)
+  buf(b + 3) = Byte((fd Shr 24) And 255)
+  buf(b + 4) = Byte(events And 255)
+  buf(b + 5) = Byte((events Shr 8) And 255)
+  buf(b + 6) = 0
+  buf(b + 7) = 0
+End Sub
+
+' The revents field poll filled in for entry idx (what actually happened).
+Public Function IoPollEvents(buf As Pointer, idx As Integer) As Integer
+  Dim b As Integer = idx * 8 + 6
+  Return (Long(buf(b)) And 255) Or ((Long(buf(b + 1)) And 255) Shl 8)
+End Function
+
+' Waits up to timeoutMs for any of the nfds entries in buf to become ready:
+' the number of ready fds, 0 on timeout, -1 on error (C's contract).
+'
+' Quirk (verified against C ground truth, Linux): an invalid fd is NEVER an
+' error (-1/EBADF). A negative fd is silently skipped — neither ready nor
+' POLLNVAL, so the call just times out; a non-negative fd that cannot be
+' opened comes back ready with POLLNVAL (IoPollNval) set in its revents.
+' Read IoPollEvents per entry; never trust the ready count alone.
+Public Function IoPollWait(buf As Pointer, nfds As Integer, timeoutMs As Integer) As Integer
+  Return poll(buf, nfds, timeoutMs)
+End Function

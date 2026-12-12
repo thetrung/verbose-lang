@@ -129,3 +129,13 @@ Test "ProcAccess: F_OK / X_OK / invalid mode"
   Assert Not ProcAccess("/vb_no_such_file_xyz", PROC_F_OK)
   Assert Not ProcAccess("/bin/true", 999)  ' invalid mode -> access() = -1
 End Test
+Test "ProcGetPid, ProcChdir + ProcGetCwd round-trip"
+  Assert ProcGetPid() > 0
+  Dim cwd(512) As Byte
+  Assert ProcGetCwd(AddressOf(cwd(0)), 512), "getcwd fills the buffer"
+  Assert ProcChdir("/tmp"), "chdir to /tmp"
+  Dim cwd2(512) As Byte
+  Assert ProcGetCwd(AddressOf(cwd2(0)), 512)
+  Assert ProcChdir(AddressOf(cwd(0))), "chdir back to the original"
+  Assert Not ProcChdir("/vb_no_such_dir_xyz"), "a missing dir fails"
+End Test

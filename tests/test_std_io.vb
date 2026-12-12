@@ -1,6 +1,7 @@
 ' Pure-VerBose test suite for std/io.vb
 
 Include "../std/io.vb"
+Include "../std/process.vb"
 Include "harness.vb"
 
 Declare Function getpid() As Integer
@@ -309,5 +310,47 @@ Test "fd-level I/O: open, write-all, seek, read, close"
   Assert IoFdRead(fd, rb, 4) = 4
   Assert (rb(0) And 255) = 54, "the seeked six"
   Assert IoFdClose(fd) = 0
+  Assert IoRemoveFile(path)
+End Test
+
+Test "IoPoll: layout, a ready fd, a timeout and an error"
+  ' IoPollSet writes fd i32 LE + events i16 LE, revents zeroed
+  Dim pf(8) As Byte
+  IoPollSet(AddressOf(pf(0)), 0, 300, IoPollIn Or IoPollErr)
+  Assert (Long(pf(0)) And 255) = 44, "300 = 0x12C: low byte"
+  Assert (Long(pf(1)) And 255) = 1, "second byte"
+  Assert (Long(pf(4)) And 255) = 9, "IoPollIn | IoPollErr"
+  Assert (Long(pf(6)) And 255) = 0, "revents start zeroed"
+
+  ' a regular file is always readable: ready at once
+  Dim path(256) As Byte
+  MakeTmpPath(path, 256, "poll.txt")
+  IoRemoveFile(path)
+  Dim fd As Integer = IoFdOpen(path, IoO_RDWR Or IoO_CREAT, 420)
+  Assert fd >= 0
+  IoPollSet(AddressOf(pf(0)), 0, fd, IoPollIn)
+  Assert IoPollWait(AddressOf(pf(0)), 1, 10) = 1, "a regular file is ready"
+  Assert (IoPollEvents(AddressOf(pf(0)), 0) And IoPollIn) > 0
+  Assert IoFdClose(fd) = 0
+
+  ' an idle pipe read end times out (0 ready), does not block
+  Dim pfd(2) As Integer
+  Assert pipe(AddressOf(pfd(0))) = 0
+  IoPollSet(AddressOf(pf(0)), 0, pfd(0), IoPollIn)
+  Assert IoPollWait(AddressOf(pf(0)), 1, 10) = 0, "the idle pipe times out"
+  IoFdClose(pfd(0))
+  IoFdClose(pfd(1))
+
+  ' Quirk (verified against C ground truth, Linux 7.3.6): poll NEVER
+  ' reports a bad fd as an error (-1/EBADF). A negative fd is silently
+  ' skipped — not ready, revents untouched, the call just times out; a
+  ' non-negative fd that cannot be opened comes back "ready" with
+  ' POLLNVAL set. Trust IoPollEvents per entry, not the count alone.
+  IoPollSet(AddressOf(pf(0)), 0, -1, IoPollIn)
+  Assert IoPollWait(AddressOf(pf(0)), 1, 10) = 0, "a negative fd is skipped, not an error"
+  Assert (Long(IoPollEvents(AddressOf(pf(0)), 0)) And 255) = 0, "revents stay untouched"
+  IoPollSet(AddressOf(pf(0)), 0, 99999, IoPollIn)
+  Assert IoPollWait(AddressOf(pf(0)), 1, 10) = 1, "an unopenable fd counts as ready"
+  Assert (IoPollEvents(AddressOf(pf(0)), 0) And IoPollNval) = IoPollNval, "POLLNVAL flags it"
   Assert IoRemoveFile(path)
 End Test

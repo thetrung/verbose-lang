@@ -2,8 +2,8 @@
 '
 ' Thin, safe layer over the real libc process primitives (1:1 Declare names,
 ' no invented wrappers): fork, execvp, waitpid, kill, pipe, dup2, access,
-' _exit. On top: exit-status decoding (the POSIX W* macros), a convenience
-' synchronous runner (ProcRun), and a spawn helper (ProcSpawn).
+' _exit, chdir, getpid, getcwd. On top: exit-status decoding (the POSIX W*
+' macros), a convenience synchronous runner (ProcRun), and a spawn helper (ProcSpawn).
 '
 ' Hosted ONLY: not bare-metal arm-m safe (no OS to fork), and Windows is a
 ' later task (CreateProcess/Spawn behind this same API). Consumers that must
@@ -28,6 +28,9 @@ Declare Function pipe(fds As Pointer) As Integer
 Declare Function dup2(oldfd As Integer, newfd As Integer) As Integer
 Declare Function access(path As Pointer, mode As Integer) As Integer
 Declare Function _exit(code As Integer) As Integer
+Declare Function chdir(path As Pointer) As Integer
+Declare Function getpid() As Integer
+Declare Function getcwd(buf As Pointer, cap As Long) As Pointer
 
 ' --- constants (POSIX values; identical on Linux/macOS) ---
 Public Static PROC_SIGINT As Integer = 2
@@ -115,4 +118,36 @@ Public Function ProcRun(path As Pointer, argv As Pointer) As Integer
     Return 128 + ProcTermSig(status)
   End If
   Return -1
+End Function
+' =============================================================================
+' Working directory + process identity (the engine-supervisor seam: a
+' spawn chdirs before exec; test packs key temp paths off the pid).
+' =============================================================================
+
+' Changes the process working directory: True on success (0 rc).
+'
+' Quirks: the cwd is PROCESS-WIDE — every thread sees the change, and a
+' failed chdir (missing dir, no permission) leaves the previous cwd in
+' place, so a False here needs no rollback. Save the cwd with ProcGetCwd
+' and restore it around temporary switches.
+Public Function ProcChdir(path As Pointer) As Boolean
+  Return chdir(path) = 0
+End Function
+
+' The process id (pid_t is i32 on every hosted target — index tier).
+'
+' Quirk: pids are recycled by the kernel — a pid is never a permanent
+' identity; compare it only against the value just read, never across
+' time windows where the process could have exited and been reused.
+Public Function ProcGetPid() As Integer
+  Return getpid()
+End Function
+
+' The current working directory into buf (cap bytes; PATH_MAX 4096 is the
+' portable bound): True on success (getcwd answers the buffer, or NULL).
+'
+' Quirk: a cap below the real path length answers NULL (ERANGE) -> False;
+' size the buffer >= 4096 unless the bound is provably smaller.
+Public Function ProcGetCwd(buf As Pointer, cap As Long) As Boolean
+  Return Not IsNull(getcwd(buf, cap))
 End Function

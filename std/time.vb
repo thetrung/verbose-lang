@@ -1,8 +1,8 @@
-' std/time.vb — wall-clock time for hosted targets.
+' std/time.vb — wall-clock time, the monotonic clock and sleep (hosted).
 '
 ' A thin, safe layer over the real libc time symbols (1:1 Declare names):
-' time, localtime_r, gmtime_r, strftime. Nothing here reads struct tm's
-' internals: a caller gets a zeroed tm buffer (TimeBreakdown) and formats
+' time, localtime_r, gmtime_r, strftime, clock_gettime, usleep. Nothing
+' here reads struct tm's internals: a caller gets a zeroed tm buffer (TimeBreakdown) and formats
 ' it with strftime (StrfTime / TimeStamp), so the layout of the nine ints,
 ' the gmtoff offset and the zone pointer never matters to this module.
 ' The one assumption: time_t is pointer-wide on every hosted target we
@@ -17,6 +17,8 @@ Declare Function time(t As Pointer) As Long
 Declare Function localtime_r(t As Pointer, tmOut As Pointer) As Pointer
 Declare Function gmtime_r(t As Pointer, tmOut As Pointer) As Pointer
 Declare Function strftime(buf As Pointer, max As Long, fmt As Pointer, tm As Pointer) As Long
+Declare Function clock_gettime(clockId As Integer, ts As Pointer) As Integer
+Declare Function usleep(usec As Long) As Integer
 
 ' The current epoch second.
 Public Function TimeNow() As Long
@@ -72,4 +74,38 @@ End Function
 ' TimeStamp for the current second.
 Public Function TimeStampNow(buf As Pointer, cap As Long, localZone As Boolean) As Long
   Return TimeStamp(TimeNow(), buf, cap, localZone)
+End Function
+
+' =============================================================================
+' Monotonic clock + sleep (the engine-supervisor seam: heartbeats and
+' deadlines that wall-clock steps must not touch).
+' =============================================================================
+
+Public Static TIME_CLOCK_MONOTONIC As Integer = 1   ' clockid 1 on Linux/macOS
+
+' Milliseconds on the monotonic clock — never goes backward, immune to
+' wall steps (NTP, manual set). Wrap-immune: i64 seconds is ~292 million
+' years at 1 ms ticks. timespec = two i64 LE fields, read with the
+' compiler's PtrRead built-in (the shape an engine loop writes by hand).
+'
+' Quirk: NOT comparable with TimeNow — different epochs (seconds since
+' boot vs 1970) and different domains. Measure a span with one family or
+' the other; never subtract a TimeNow from a TimeMonoMs.
+Public Function TimeMonoMs() As Long
+  Dim ts(16) As Byte
+  clock_gettime(TIME_CLOCK_MONOTONIC, AddressOf(ts(0)))
+  Dim sec As Long = PtrRead(AddressOf(ts(0)), Long)
+  Dim nsec As Long = PtrRead(AddressOf(ts(8)), Long)
+  Return sec * Long(1000) + nsec / Long(1000000)
+End Function
+
+' Sleeps usec microseconds (usleep): True when the sleep completed (0 rc).
+'
+' Quirk: usleep can end EARLY with rc -1 when a signal arrives (EINTR) —
+' the Boolean tier carries that as False, and the remaining span is NOT
+' resumed (usleep has no restart semantics). A False here can therefore
+' mean "interrupted, slept less", not "failed"; callers that must cover
+' the full span loop until the deadline passes.
+Public Function TimeSleepUs(usec As Long) As Boolean
+  Return usleep(usec) = 0
 End Function

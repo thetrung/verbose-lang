@@ -57,3 +57,14 @@ Test "local stamp shape (zone-independent)"
     i = i + 1
   End While
 End Test
+
+Test "TimeMonoMs advances and never goes backward"
+  Dim a As Long = TimeMonoMs()
+  Assert a > 0, "the monotonic clock is past boot"
+  Dim b As Long = TimeMonoMs()
+  Assert b >= a, "the monotonic clock never goes backward"
+  Assert TimeSleepUs(20000), "the sleep completed (rc 0)"
+  Dim c As Long = TimeMonoMs()
+  Assert c >= a + 15, "20 ms of sleep advanced the monotonic clock"
+  Assert TimeSleepUs(1000), "a 1 ms sleep completes"
+End Test
