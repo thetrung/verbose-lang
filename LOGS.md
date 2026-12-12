@@ -17,6 +17,12 @@ Historical log of finished tasks and completed roadmap milestones for **VerBose-
 
 ---
 
+## Completed Tasks (`v0.16.0`)
+
+- [x] **Std: the engine-supervisor seams** (the verbose-basalt migration's prerequisites): `std/io.vb` — `IoPollWait` (1:1 poll) + `IoPollSet`/`IoPollEvents` (the 8-byte pollfd `{i32 fd, i16 events, i16 revents}` layout, LE) + `IoPollIn/Out/Err/Hup/Nval`; `std/time.vb` — `TimeMonoMs` (clock_gettime CLOCK_MONOTONIC=1, i64 LE timespec via PtrRead, wrap-immune) + `TimeSleepUs` (usleep, Boolean rc); `std/process.vb` — `ProcChdir`/`ProcGetPid`/`ProcGetCwd`. **Every quirk documented in-function per the standing rule** (verified against C ground truth where it matters): poll NEVER reports a bad fd as an error — negative fds are silently skipped (timeout, revents untouched), unopenable fds come back ready with POLLNVAL; usleep EINTR ends the sleep EARLY (False = interrupted, no restart semantics); TimeMonoMs is not comparable with wall TimeNow (boot epoch vs 1970); cwd is process-wide (a failed chdir leaves it in place); pids are recycled; getcwd answers NULL when cap < path length. Tests: poll layout/ready/pipe-timeout/POLLNVAL, mono advance + sleep, cwd round-trip + restore. Suite 44/44; fixpoint + `bootstrap-ir` refreshed.
+
+---
+
 ## Completed Tasks (`v0.15.6`)
 
 - [x] **Std: `time.vb` + `env.vb`, `io.vb` fd-level seams**: `std/time.vb` — `TimeNow`/`TimeBreakdown`/`StrfTime`/`TimeStamp`/`TimeStampNow` over `time`/`localtime_r`/`gmtime_r`/`strftime` (struct tm internals never exposed; hosted-only). `std/env.vb` — `GetEnv`/`HasEnv`/`SetEnv`/`UnsetEnv` over `getenv`/`setenv`/`unsetenv` (the Boolean tier carries the rc; glibc answers 0 for `unsetenv` of an absent name — the wrapper just carries it). `std/io.vb` additions for the engine-supervisor/log/journal consumers: `IoWriteAt` (offset write) and `IoFdOpen`/`IoFdClose`/`IoFdSeek`/`IoFdRead`/`IoFdWriteAll` + `IoO_*` constants (LINUX values; the macOS port is noted) — no consumer declares libc itself anymore. New suites `tests/test_std_time.vb` (exact UTC stamps incl. a leap day, zone-independent local shape) + `tests/test_std_env.vb` (round-trip), two new `test_std_io.vb` cases. Suite 44/44; fixpoint + `bootstrap-ir` refreshed.
