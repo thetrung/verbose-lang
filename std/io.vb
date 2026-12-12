@@ -270,3 +270,102 @@ Public Function IoReadLine(ByRef a As Arena, fp As Pointer) As IoBuf
   Dim res As IoBuf With ( data = curBuf, length = length, ok = True )
   Return res
 End Function
+
+' =============================================================================
+' Offset writes and fd-level I/O (the engine-supervisor and log seams).
+'
+' The path-level API above covers whole-file work; two shapes kept landing
+' as raw libc declarations at every consumer (verbose-basalt's engine
+' protocol loops, its serve journal, the test pack builders): writing at an
+' offset, and reading/writing a raw fd with the partial-transfer loops a
+' pipe demands. They live here now, so no consumer declares libc itself.
+'
+' The O_* constants are the LINUX values (x86_64/aarch64 agree). macOS
+' differs (O_CREAT 512, O_TRUNC 1024, O_APPEND 8) — a port task, the same
+' one the signal codes in std/process.vb carry.
+' =============================================================================
+
+Declare Function open(path As Pointer, flags As Integer, mode As Integer) As Integer
+Declare Function close(fd As Integer) As Integer
+Declare Function read(fd As Integer, buf As Pointer, count As Long) As Long
+Declare Function write(fd As Integer, buf As Pointer, count As Long) As Long
+Declare Function lseek(fd As Integer, offset As Long, whence As Integer) As Long
+
+Public Static IoO_RDONLY As Integer = 0
+Public Static IoO_WRONLY As Integer = 1
+Public Static IoO_RDWR As Integer = 2
+Public Static IoO_CREAT As Integer = 64
+Public Static IoO_EXCL As Integer = 128
+Public Static IoO_TRUNC As Integer = 512
+Public Static IoO_APPEND As Integer = 1024
+
+' Writes length bytes at offset in path (the file must exist for "r+b";
+' a missing file is created with "w+b" and zero-extended by the seek).
+' True on success.
+Public Function IoWriteAt(path As Pointer, offset As Long, data As Pointer, length As Long) As Boolean
+  If IsNull(path) Then
+    Return False
+  End If
+  If offset < 0 Then
+    Return False
+  End If
+  If (length < 0) Or ((length > 0) And IsNull(data)) Then
+    Return False
+  End If
+  Dim fp As Pointer = Fopen(path, "r+b")
+  If IsNull(fp) Then
+    fp = Fopen(path, "w+b")
+    If IsNull(fp) Then
+      Return False
+    End If
+  End If
+  If fseek(fp, offset, 0) <> 0 Then
+    fclose(fp)
+    Return False
+  End If
+  Dim ok As Boolean = True
+  If length > 0 Then
+    Dim w As Long = fwrite(data, 1, length, fp)
+    If w <> length Then
+      ok = False
+    End If
+  End If
+  fclose(fp)
+  Return ok
+End Function
+
+' Opens path with the O_* flags (mode for O_CREAT). The fd, or -1.
+Public Function IoFdOpen(path As Pointer, flags As Integer, mode As Integer) As Integer
+  Return open(path, flags, mode)
+End Function
+
+' Closes fd: 0 on success, -1 on failure.
+Public Function IoFdClose(fd As Integer) As Integer
+  Return close(fd)
+End Function
+
+' Moves the fd's offset (whence: 0 set, 1 cur, 2 end). The new offset, or
+' -1 on failure.
+Public Function IoFdSeek(fd As Integer, offset As Long, whence As Integer) As Long
+  Return lseek(fd, offset, whence)
+End Function
+
+' One read from fd: the bytes read, 0 at EOF, -1 on error. Pipe readers
+' loop on this (the engine supervisor's line reader is the shape).
+Public Function IoFdRead(fd As Integer, buf As Pointer, count As Long) As Long
+  Return read(fd, buf, count)
+End Function
+
+' Writes every byte (the partial-write loop a pipe demands): True when all
+' length bytes went out, False on any error.
+Public Function IoFdWriteAll(fd As Integer, data As Pointer, length As Long) As Boolean
+  Dim off As Long = 0
+  While off < length Do
+    Dim w As Long = write(fd, PtrAdd(data, off), length - off)
+    If w <= 0 Then
+      Return False
+    End If
+    off = off + w
+  End While
+  Return True
+End Function

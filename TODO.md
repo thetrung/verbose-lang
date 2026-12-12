@@ -13,6 +13,8 @@ Active roadmap and future extensions for **VerBose-Lang**. Completed tasks and m
 - Add Interactive Mode (REPL) — in-process interpreter; **design complete** (see `REPL_DESIGN.md`), implementation paused pending benchmarks + refactor.
 - Update `verbose.nvim` to latest verbose-lang version, also add above Description feature to it.
 - stdlib size-tier follow-up: `std/io.vb` file sizes are `Long` (64-bit) as of the 2026-12-12 tier patch; widen `StrLen`/`StrBuilder`/`collections` counts only if >2 GiB strings/collections ever become a real need — the `Integer` index tier is deliberate (arm-m compactness, 32-bit downgrade path).
+- **Resync all documents & the wiki** (user ask 2026-12-12): refresh every doc in verbose-lang (README, AGENTS, STATE, FEATURES, FLAGS, LAYOUT, TEST, CACHE, LESSON — std module list is now 12 with `time.vb`/`env.vb`, suite counts moved) AND the core ecosystem repos' docs (verbose-raylib, verbose.nvim, verbose-pkg, verbose-tui, verbose-openSKP, verbose-viewSKP, verbose-sqlite3, verbose-curl), plus the GitHub Wiki tutorial — syntax, std API and examples all caught up to current behaviour.
+- **Refactor local verbose projects onto the new std/ + improved syntax** (user ask 2026-12-12): walk every local verbose-based project (verbose-basalt, verbose-http, the ecosystem repos) and replace hand-rolled libc declares/loops with std modules (`io.vb` fd-level + `IoWriteAt`, `env.vb`, `time.vb`, `strings`, `result`, ...) and the newer syntax — goal: more concise, more robust, easier to read, shorter to write.
 - Move all finished tasks into **LOGS.md** as usual.
 
 Future roadmap items will be tracked here as they are scoped._

@@ -255,3 +255,59 @@ Test "64-bit size tier: Long lengths round-trip (IoBuf.length, IoWriteFile, IoRe
   ArenaDestroy(ByRef a)
   Assert IoRemoveFile(path)
 End Test
+
+Test "IoWriteAt offset writes (the pack-fixture shape)"
+  Dim path(256) As Byte
+  MakeTmpPath(path, 256, "writeat.bin")
+  IoRemoveFile(path)
+
+  Dim aa(4) As Byte
+  aa(0) = 65
+  aa(1) = 65
+  aa(2) = 65
+  aa(3) = 65
+  Assert IoWriteAt(path, 0, aa, 4), "the first write creates the file"
+
+  Dim bb(4) As Byte
+  bb(0) = 66
+  bb(1) = 66
+  bb(2) = 66
+  bb(3) = 66
+  Assert IoWriteAt(path, 8, bb, 4), "the offset write extends the file"
+  Assert IoWriteAt(path, 2, bb, 2), "the in-place overwrite"
+  Assert IoFileSize(path) = 12, "the sparse gap extends to 12"
+
+  Dim a As Arena = ArenaCreate(64)
+  Dim buf As IoBuf = IoReadFile(ByRef a, path)
+  Assert buf.ok
+  Assert buf.length = 12
+  Assert (buf.data(0) And 255) = 65
+  Assert (buf.data(2) And 255) = 66
+  Assert (buf.data(4) And 255) = 0, "the seek's gap reads back zero"
+  Assert (buf.data(8) And 255) = 66
+  ArenaDestroy(ByRef a)
+  Assert IoRemoveFile(path)
+End Test
+
+Test "fd-level I/O: open, write-all, seek, read, close"
+  Dim path(256) As Byte
+  MakeTmpPath(path, 256, "fdio.bin")
+  IoRemoveFile(path)
+
+  Dim fd As Integer = IoFdOpen(path, IoO_WRONLY Or IoO_CREAT Or IoO_TRUNC, 420)
+  Assert fd >= 0
+  Assert IoFdWriteAll(fd, "0123456789", 10)
+  Assert IoFdSeek(fd, 0, 0) = 0
+  Assert IoFdClose(fd) = 0
+
+  fd = IoFdOpen(path, IoO_RDWR, 420)
+  Assert fd >= 0
+  Dim rb(16) As Byte
+  Assert IoFdRead(fd, rb, 4) = 4
+  Assert (rb(0) And 255) = 48, "the first four"
+  Assert IoFdSeek(fd, 6, 0) = 6
+  Assert IoFdRead(fd, rb, 4) = 4
+  Assert (rb(0) And 255) = 54, "the seeked six"
+  Assert IoFdClose(fd) = 0
+  Assert IoRemoveFile(path)
+End Test
