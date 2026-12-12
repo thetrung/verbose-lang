@@ -23,7 +23,14 @@ Public Sub PSkipNewlines()
 End Sub
 Public Sub PExpect(k As Integer)
   If PPeekKind() <> k Then
-    Printf(MSG_PARSE_EXPECT, TokenKindName(k), TokenKindName(PPeekKind()), g_tokens(p_pos).line)
+    ' The Do miss is the repeat-offender grammar rule (While/For headers end
+    ' with Do) — name the rule and show the shape instead of a bare token
+    ' mismatch, so every failure teaches it. Only loop headers expect Do.
+    If k = TkDo Then
+      Printf(MSG_PARSE_EXPECT_DO, TokenKindName(PPeekKind()), g_tokens(p_pos).line)
+    Else
+      Printf(MSG_PARSE_EXPECT, TokenKindName(k), TokenKindName(PPeekKind()), g_tokens(p_pos).line)
+    End If
     p_errors = p_errors + 1
   End If
   PAdvance()

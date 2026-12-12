@@ -55,6 +55,7 @@ Public Static MSG_LEX_INC_NOT_FOUND = "Module Load Error: Included file not foun
 
 ' --- Parser Diagnostics ---
 Public Static MSG_PARSE_EXPECT = "verbose parse error: expected token %s, got %s at line %d\n",
+  MSG_PARSE_EXPECT_DO = "verbose parse error: expected Do - loop headers end with Do: While cond Do ... End While (For: For i = a To b Do ... End For), got %s at line %d\n",
   MSG_PARSE_EXPECT_TYPE = "verbose parse error: expected type, got token %s at line %d\n",
   MSG_PARSE_UNEXPECTED_PRIMARY = "verbose parse error: unexpected token %s in primary at line %d\n",
   MSG_PARSE_INVALID_ASSIGN = "verbose parse error: invalid assignment target at line %d\n" As Pointer
