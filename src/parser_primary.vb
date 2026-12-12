@@ -420,6 +420,8 @@ Public Function PParsePrimary() As Integer
   If k = TkIdent Then
     Dim namePos As Integer = g_tokens(p_pos).pos
     Dim nameLen As Integer = g_tokens(p_pos).len
+    Dim nameLine As Integer = g_tokens(p_pos).line
+    Dim nameMod As Integer = g_tokens(p_pos).modId
     PAdvance()
     Dim taStart = 0, taCount = 0 As Integer
     If (PPeekKind() = TkLParen) And (PPeekNextKind() = TkOf) Then
@@ -452,6 +454,8 @@ Public Function PParsePrimary() As Integer
       With g_nodes(callId)
         .intVal = namePos
         .lenVal = nameLen
+        .line = nameLine
+        .modId = nameMod
         .firstChild = g_kidCount
         .childCount = argCount
         .tyArgStart = taStart
@@ -465,6 +469,8 @@ Public Function PParsePrimary() As Integer
       Dim varId As Integer = NewNode(NdVar)
       g_nodes(varId).intVal = namePos
       g_nodes(varId).lenVal = nameLen
+      g_nodes(varId).line = nameLine
+      g_nodes(varId).modId = nameMod
       g_nodes(varId).tyArgStart = taStart
       g_nodes(varId).tyArgCount = taCount
       Return varId

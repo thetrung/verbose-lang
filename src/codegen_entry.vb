@@ -17,11 +17,16 @@ Public Function EmitProgramToFile(ByRef arena As Arena, progRoot As Integer, out
   cg_staticLocals = ArenaAlloc(ByRef arena, CgStaticLocal, 512)
   cg_dbgSubs = ArenaAlloc(ByRef arena, CgDbgSub, 1024)
   cg_dbgLocs = ArenaAlloc(ByRef arena, CgDbgLoc, 16384)
+  cg_arenaSites = ArenaAlloc(ByRef arena, CgArenaSite, 4096)
 
   cg_dbgSubCount = 0
   cg_dbgLocCount = 0
   cg_curDbgSub = -1
   cg_curDbgFnLoc = -1
+  cg_arenaSiteCount = 0
+  cg_curFuncIdx = -1
+  cg_curFuncTag = 0
+  cg_curFuncAux = -1
   Dim dbgFileCnt As Integer = LexerFileCount()
   If dbgFileCnt < 1 Then
     dbgFileCnt = 1

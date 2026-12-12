@@ -1,5 +1,8 @@
 Public Sub CgEmitAsyncFunc(fnNodeId As Integer, fnIdx As Integer)
   Dim fi As CgFuncInfo = cg_funcs(fnIdx)
+  cg_curFuncIdx = fnIdx
+  cg_curFuncTag = 1
+  cg_curFuncAux = -1
   Dim hasRes As Integer = 0
   If fi.bodyRetTy.kind <> TyNothing Then
     hasRes = 1
@@ -226,6 +229,9 @@ Public Sub CgEmitAsyncFunc(fnNodeId As Integer, fnIdx As Integer)
 End Sub
 Public Sub CgEmitFunc(fnNodeId As Integer, fnIdx As Integer)
   Dim fi As CgFuncInfo = cg_funcs(fnIdx)
+  cg_curFuncIdx = fnIdx
+  cg_curFuncTag = 1
+  cg_curFuncAux = -1
   If fi.isAsync = 1 Then
     CgEmitAsyncFunc(fnNodeId, fnIdx)
     Return
@@ -349,6 +355,9 @@ Public Sub CgEmitFunc(fnNodeId As Integer, fnIdx As Integer)
 End Sub
 Public Sub CgEmitOpDef(opNodeId As Integer, opIdx As Integer)
   Dim oi As CgOpInfo = cg_ops(opIdx)
+  cg_curFuncIdx = -1
+  cg_curFuncTag = 3
+  cg_curFuncAux = opIdx
   cg_reg = 1
   cg_localCount = 0
   cg_blockEnded = 0
@@ -453,6 +462,9 @@ Public Sub CgEmitOpDef(opNodeId As Integer, opIdx As Integer)
   fprintf(cg_out, "}\n\n")
 End Sub
 Public Sub CgEmitTestFn(tdNodeId As Integer, testIdx As Integer)
+  cg_curFuncIdx = -1
+  cg_curFuncTag = 2
+  cg_curFuncAux = testIdx
   cg_reg = 1
   cg_localCount = 0
   cg_blockEnded = 0

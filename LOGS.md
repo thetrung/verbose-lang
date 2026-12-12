@@ -17,6 +17,12 @@ Historical log of finished tasks and completed roadmap milestones for **VerBose-
 
 ---
 
+## Completed Tasks (`v0.15.5`)
+
+- [x] **Arena Accounting (`--arena-report`)**: the embedded-style memory map at the end of compiling — every `ArenaCreate` site recorded during codegen with its owner (function/test/operator/module), file, line (call and var nodes now carry their source line from the parser), the constant-folded cap (the type analyzer's const-int evaluator; `DYN` for computed caps), per-owner min/max/dyn aggregation, and the constant max-cap total with the dynamic-site count. Prints with `--arena-report`, or automatically when stdout is a terminal and no other output mode is on — `--ast`/`--ir`/`--ta`, `verbose test`, and any piped capture (including the test harness) stay silent. Recompiling reveals where a program hits its memory hardest, without re-reading files. `tests/test_cli.vb` pins the report shape and the piped silence. Suite 42/42; fixpoint + `bootstrap-ir` refreshed.
+
+---
+
 ## Completed Tasks (`v0.15.4`)
 
 - [x] **Parallel `make test`**: the test target now compiles+runs every suite in its own job (`xargs -P`, `JOBS ?= nproc`; 42 suites, ~8× wall-clock on a 16-core host: 31 s → 4 s), capturing per-suite output and replaying it in scan order — byte-for-byte identical to the sequential runner (verified by diff; the old path stays available as `make test-serial`). Zero compiler-code risk: the change is makefile-only (the compiler's directory runner is untouched; an in-compiler fork-based runner was rejected because it would reference fork/dup2/waitpid unconditionally and break the Windows cross-build — no conditional compilation exists). Docs: AGENTS/STATE/README counts refreshed (42 suites, 272 Test blocks); TODO.md records the dropped ElseIf experiment (user decision) and the multithreaded-compiling analysis (core-pipeline parallelism = redesign: flat pools + single deterministic Arena + fixpoint invariant).

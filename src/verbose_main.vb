@@ -32,6 +32,7 @@ Public Function main(argc As Integer, argv() As Pointer) As Integer
       Case "--ir" Then showIr = 1
       Case "--ta" Then showTa = 1
       Case "--no-ta" Then skipTa = 1
+      Case "--arena-report" Then cli_arenaReport = 1
       Case "--bounds-check" Then cli_boundsCheck = 1
       Case "-g", "--debug" Then cli_debugInfo = 1
       Case "--max-stack" Then

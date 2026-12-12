@@ -331,6 +331,7 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
   ' Builtin: ArenaCreate(cap)
   If SliceEqualsStr(nPos, nLen, "ArenaCreate", 11) Then
     cg_usesArena = 1
+    CgArenaRecordSite(id, g_nodes(g_kids(aStart)).left)
     Dim capTy As TypeInfo
     Dim capReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart)).left, ByRef capTy)
     Dim cap64 As Integer = CgWidenToI64(capReg, capTy)

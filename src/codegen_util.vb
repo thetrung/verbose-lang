@@ -51,4 +51,8 @@ Public Sub CgResetEmitCounters()
   cg_usesPutc = 0
   cg_inTestFn = 0
   cg_testCount = 0
+  cg_arenaSiteCount = 0
+  cg_curFuncIdx = -1
+  cg_curFuncTag = 0
+  cg_curFuncAux = -1
 End Sub

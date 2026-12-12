@@ -93,6 +93,10 @@ Public Sub CgSetTarget(targetId As Integer)
     cg_isFreestanding = 0
   End If
 End Sub
+Structure CgArenaSite
+  Dim tag, aux, modId, line, namePos, nameLen As Integer
+  Dim cap As Long
+End Structure
 Public Static cg_enums() As CgEnumInfo, cg_enumMems() As CgEnumMem
 Public Static cg_structs() As CgStructInfo, cg_fields() As CgFieldInfo
 Public Static cg_unions() As CgUnionInfo, cg_unionVars() As CgUnionVar
@@ -107,9 +111,205 @@ Public Static cg_defers(256) As CgDeferEntry
 Public Static cg_lblScopes(128) As CgLabelScope
 Public Static cg_scopeIdStack(64), cg_scopeDeferBase(64) As Integer
 Public Static cg_dbgSubs() As CgDbgSub, cg_dbgLocs() As CgDbgLoc
+Public Static cg_arenaSites() As CgArenaSite
+Public Static cg_arenaSiteCount = 0, cg_curFuncIdx = -1, cg_curFuncTag = 0, cg_curFuncAux = -1 As Integer
 Public Static cg_dbgNextId = 0, cg_dbgEmptyTupleId = 0, cg_dbgSubTypeId = 0, cg_dbgSubCount = 0, cg_dbgLocCount = 0, cg_curDbgSub = -1, cg_curDbgFnLoc = -1 As Integer
 Public Static cg_enumCount, cg_enumMemCount, cg_structCount, cg_fieldCount, cg_unionCount, cg_unionVarCount, cg_globalCount, cg_funcCount, cg_opCount, cg_paramCount, cg_fpSigCount, cg_fpParamCount, cg_localCount, cg_savedLocalSp, cg_strCount, cg_staticLocalCount, cg_withDepth, cg_loopDepth, cg_deferCount, cg_lblScopeCount, cg_scopeDepth, cg_nextScopeId, cg_inDeferEmit, cg_deferInnerBase As Integer = 0
 Public Static cg_deferOuterTop As Integer = -1
+
+' --- Arena accounting (--arena-report) ---
+' Every ArenaCreate site is recorded during codegen (owner, file, line,
+' constant-folded cap or DYN) and the summary prints at the end of
+' compiling: the embedded-style memory map - where the arenas are, their
+' min/max per owner, and the total max-cap of the constant sites.
+
+Public Sub CgArenaRecordSite(callId As Integer, capExprId As Integer)
+  If cg_arenaSiteCount >= 4096 Then
+    Return
+  End If
+  Dim capVal As Long = -1
+  Dim folded As Boolean = TaTryEvalConstInt(capExprId, ByRef capVal)
+  If (Not folded) Or (capVal < 0) Then
+    capVal = -1
+  End If
+  Dim namePos As Integer = 0, nameLen As Integer = 0
+  If (cg_curFuncTag = 1) And (cg_curFuncIdx >= 0) And (cg_curFuncIdx < cg_funcCount) Then
+    namePos = cg_funcs(cg_curFuncIdx).namePos
+    nameLen = cg_funcs(cg_curFuncIdx).nameLen
+  End If
+  cg_arenaSites(cg_arenaSiteCount) = CgArenaSite With (
+    tag = cg_curFuncTag,
+    aux = cg_curFuncAux,
+    modId = g_nodes(callId).modId,
+    line = g_nodes(callId).line,
+    namePos = namePos,
+    nameLen = nameLen,
+    cap = capVal
+  )
+  cg_arenaSiteCount = cg_arenaSiteCount + 1
+End Sub
+
+' The owner's display name: the function's slice, or a tag literal.
+' Fills nameBuf (NUL-terminated, truncated); returns the literal length
+' for the tag cases (0 for the slice case).
+Private Function CgArenaOwnerLit(tag As Integer) As Integer
+  If tag = 2 Then
+    Return 6
+  End If
+  If tag = 3 Then
+    Return 10
+  End If
+  Return 8
+End Function
+
+Public Sub CgArenaPrintReport()
+  Printf("--- arena report: %d ArenaCreate site(s) ---\n", cg_arenaSiteCount)
+  Dim si As Integer = 0
+  While si < cg_arenaSiteCount Do
+    Dim s As CgArenaSite = cg_arenaSites(si)
+    Dim pathBuf(256) As Byte
+    Dim fPos As Integer = 0, fLen As Integer = 0
+    If (s.modId >= 0) And (s.modId < lx_loadedCount) Then
+      fPos = lx_loaded(s.modId).pathPos
+      fLen = lx_loaded(s.modId).pathLen
+    End If
+    Dim pci As Integer = 0
+    While (pci < fLen) And (pci < 255) Do
+      pathBuf(pci) = g_srcPool(fPos + pci)
+      pci = pci + 1
+    End While
+    pathBuf(pci) = 0
+    Dim nameBuf(128) As Byte
+    If s.tag = 1 Then
+      Dim nci As Integer = 0
+      While (nci < s.nameLen) And (nci < 127) Do
+        nameBuf(nci) = g_srcPool(s.namePos + nci)
+        nci = nci + 1
+      End While
+      nameBuf(nci) = 0
+    Else
+      Dim lit As Pointer = "(module)"
+      If s.tag = 2 Then
+        lit = "<test>"
+      End If
+      If s.tag = 3 Then
+        lit = "<operator>"
+      End If
+      Dim llen As Integer = CgArenaOwnerLit(s.tag)
+      Dim lci As Integer = 0
+      While lci < llen Do
+        nameBuf(lci) = lit(lci)
+        lci = lci + 1
+      End While
+      nameBuf(llen) = 0
+    End If
+    If s.cap >= 0 Then
+      Printf("  %s:%d  %-28s %lld\n", pathBuf, s.line, nameBuf, s.cap)
+    Else
+      Printf("  %s:%d  %-28s DYN\n", pathBuf, s.line, nameBuf)
+    End If
+    si = si + 1
+  End While
+  ' per-owner aggregation: min/max over the constant caps
+  Dim aggTag(64), aggAux(64), aggSites(64), aggDyn(64) As Integer
+  Dim aggNamePos(64), aggNameLen(64) As Integer
+  Dim aggMin(64), aggMax(64) As Long
+  Dim aggCount As Integer = 0
+  Dim ai2 As Integer = 0
+  While ai2 < cg_arenaSiteCount Do
+    Dim s2 As CgArenaSite = cg_arenaSites(ai2)
+    Dim gi As Integer = -1
+    Dim gi2 As Integer = 0
+    While (gi2 < aggCount) And (gi < 0) Do
+      If (aggTag(gi2) = s2.tag) And (aggAux(gi2) = s2.aux) Then
+        If s2.tag <> 1 Then
+          gi = gi2
+        Else
+          If SlicesEqual(aggNamePos(gi2), aggNameLen(gi2), s2.namePos, s2.nameLen) Then
+            gi = gi2
+          End If
+        End If
+      End If
+      gi2 = gi2 + 1
+    End While
+    If (gi < 0) And (aggCount < 64) Then
+      gi = aggCount
+      aggCount = aggCount + 1
+      aggTag(gi) = s2.tag
+      aggAux(gi) = s2.aux
+      aggNamePos(gi) = s2.namePos
+      aggNameLen(gi) = s2.nameLen
+      aggSites(gi) = 0
+      aggMin(gi) = -1
+      aggMax(gi) = -1
+      aggDyn(gi) = 0
+    End If
+    If gi >= 0 Then
+      aggSites(gi) = aggSites(gi) + 1
+      If s2.cap >= 0 Then
+        If (aggMin(gi) < 0) Or (s2.cap < aggMin(gi)) Then
+          aggMin(gi) = s2.cap
+        End If
+        If (aggMax(gi) < 0) Or (s2.cap > aggMax(gi)) Then
+          aggMax(gi) = s2.cap
+        End If
+      Else
+        aggDyn(gi) = aggDyn(gi) + 1
+      End If
+    End If
+    ai2 = ai2 + 1
+  End While
+  Printf("--- per owner (constant caps) ---\n")
+  Dim oi2 As Integer = 0
+  While oi2 < aggCount Do
+    Dim nameBuf2(128) As Byte
+    If aggTag(oi2) = 1 Then
+      Dim nci2 As Integer = 0
+      While (nci2 < aggNameLen(oi2)) And (nci2 < 127) Do
+        nameBuf2(nci2) = g_srcPool(aggNamePos(oi2) + nci2)
+        nci2 = nci2 + 1
+      End While
+      nameBuf2(nci2) = 0
+    Else
+      Dim lit2 As Pointer = "(module)"
+      If aggTag(oi2) = 2 Then
+        lit2 = "<test>"
+      End If
+      If aggTag(oi2) = 3 Then
+        lit2 = "<operator>"
+      End If
+      Dim llen2 As Integer = CgArenaOwnerLit(aggTag(oi2))
+      Dim lci2 As Integer = 0
+      While lci2 < llen2 Do
+        nameBuf2(lci2) = lit2(lci2)
+        lci2 = lci2 + 1
+      End While
+      nameBuf2(llen2) = 0
+    End If
+    If aggMin(oi2) >= 0 Then
+      Printf("  %-28s sites=%d min=%lld max=%lld dyn=%d\n", nameBuf2, aggSites(oi2), aggMin(oi2), aggMax(oi2), aggDyn(oi2))
+    Else
+      Printf("  %-28s sites=%d min=- max=- dyn=%d\n", nameBuf2, aggSites(oi2), aggDyn(oi2))
+    End If
+    oi2 = oi2 + 1
+  End While
+  ' totals: the constant sites' caps summed (the program's arena ceiling
+  ' estimate); the dynamic ones counted apart
+  Dim totSum As Long = 0, totConst As Integer = 0, totDyn As Integer = 0
+  Dim ti2 As Integer = 0
+  While ti2 < cg_arenaSiteCount Do
+    If cg_arenaSites(ti2).cap >= 0 Then
+      totSum = totSum + cg_arenaSites(ti2).cap
+      totConst = totConst + 1
+    Else
+      totDyn = totDyn + 1
+    End If
+    ti2 = ti2 + 1
+  End While
+  Printf("--- totals ---\n")
+  Printf("  constant sites: %d, max-cap sum: %lld bytes\n", totConst, totSum)
+  Printf("  dynamic sites: %d (cap computed at run time)\n", totDyn)
+End Sub
 Public Function CgNextReg() As Integer
   Dim r As Integer = cg_reg
   cg_reg = cg_reg + 1
@@ -362,6 +562,9 @@ Public Sub CgCopyBodyWithDbg(srcFp, dstFp As Pointer, nBytes As Long, initLocId 
   End If
 End Sub
 Public Sub CgEndFuncBody()
+  cg_curFuncIdx = -1
+  cg_curFuncTag = 0
+  cg_curFuncAux = -1
   If IsNull(cg_saved_out) Then
     Return
   End If

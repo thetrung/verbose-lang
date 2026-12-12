@@ -87,3 +87,50 @@ Test "cli: --ast, --ir, --no-run, --emit-only, --ta, bad-code rejection, --help,
   snprintf(mkCmd, 512, "rm -rf '%s'", tmpDir)
   system(mkCmd)
 End Test
+
+Test "cli: --arena-report prints the accounting; plain compiles stay quiet"
+  Dim comp(768), tmpDir(256), samplePath(300) As Byte
+  GetCompilerAbs(comp, 768)
+  Dim pid As Integer = getpid()
+  snprintf(tmpDir, 256, "/tmp/vb_cli_arena_%d", pid)
+  snprintf(samplePath, 300, "%s/arena_sample.vb", tmpDir)
+
+  Dim mkCmd(512) As Byte
+  snprintf(mkCmd, 512, "mkdir -p '%s'", tmpDir)
+  system(mkCmd)
+  WriteTextFile(samplePath, "Public Function main() As Integer\n" &
+    "  Dim a As Arena = ArenaCreate(65536)\n" &
+    "  Dim n As Integer = 7\n" &
+    "  Dim b As Arena = ArenaCreate(Long(n) * 4096)\n" &
+    "  Dim p As Pointer = ArenaAllocBytes(ByRef a, 16)\n" &
+    "  If IsNull(p) Then\n" &
+    "    Return 1\n" &
+    "  End If\n" &
+    "  p(0) = 0\n" &
+    "  ArenaDestroy(ByRef a)\n" &
+    "  ArenaDestroy(ByRef b)\n" &
+    "  Return 0\n" &
+    "End Function\n")
+
+  ' the flag: every site, per-owner min/max, the constant total, and DYN
+  ' for the computed cap
+  Dim cmd(1536) As Byte
+  snprintf(cmd, 1536, "cd '%s' && '%s' arena_sample.vb --arena-report --no-run", tmpDir, comp)
+  Assert RunShell(cmd) = 0
+  Assert OutHas("arena report: 2 ArenaCreate site(s)")
+  Assert OutHas("main")
+  Assert OutHas("65536")
+  Assert OutHas("DYN")
+  Assert OutHas("constant sites: 1, max-cap sum: 65536 bytes")
+  Assert OutHas("dynamic sites: 1")
+  Assert OutHas("sites=2 min=65536 max=65536 dyn=1")
+
+  ' no flag, piped stdout: the report never rides along (the harness and
+  ' every capture merges 2>&1)
+  snprintf(cmd, 1536, "cd '%s' && '%s' arena_sample.vb --no-run", tmpDir, comp)
+  Assert RunShell(cmd) = 0
+  Assert Not OutHas("arena report")
+
+  snprintf(mkCmd, 512, "rm -rf '%s'", tmpDir)
+  system(mkCmd)
+End Test
