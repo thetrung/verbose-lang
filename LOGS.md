@@ -17,6 +17,14 @@ Historical log of finished tasks and completed roadmap milestones for **VerBose-
 
 ---
 
+## Completed Tasks (`v0.15.6`)
+
+- [x] **Std: `time.vb` + `env.vb`, `io.vb` fd-level seams**: `std/time.vb` — `TimeNow`/`TimeBreakdown`/`StrfTime`/`TimeStamp`/`TimeStampNow` over `time`/`localtime_r`/`gmtime_r`/`strftime` (struct tm internals never exposed; hosted-only). `std/env.vb` — `GetEnv`/`HasEnv`/`SetEnv`/`UnsetEnv` over `getenv`/`setenv`/`unsetenv` (the Boolean tier carries the rc; glibc answers 0 for `unsetenv` of an absent name — the wrapper just carries it). `std/io.vb` additions for the engine-supervisor/log/journal consumers: `IoWriteAt` (offset write) and `IoFdOpen`/`IoFdClose`/`IoFdSeek`/`IoFdRead`/`IoFdWriteAll` + `IoO_*` constants (LINUX values; the macOS port is noted) — no consumer declares libc itself anymore. New suites `tests/test_std_time.vb` (exact UTC stamps incl. a leap day, zone-independent local shape) + `tests/test_std_env.vb` (round-trip), two new `test_std_io.vb` cases. Suite 44/44; fixpoint + `bootstrap-ir` refreshed.
+- [x] **Parser: names the Do rule on loop-header misses**: `MSG_PARSE_EXPECT_DO` — `PExpect(TkDo)` (the only Do-expecter: the While/For headers in `parser_stmt.vb`) now emits "expected Do - loop headers end with Do: While cond Do ... End While (For: For i = a To b Do ... End For), got %s at line %d" instead of a bare token mismatch. Design (user-approved): the lint is built into the compiler — the parser IS the grammar lint, it runs before generics/type-analyzer and already aggregates errors (both miss sites in one pass). A style-level lint pass (findings on code the parser ACCEPTS) stays a possible future rule set. Probe-verified; suite 44/44.
+- [x] **TODO.md**: two new user asks — resync all documents + ecosystem repos + the wiki tutorial, and refactor the local verbose-based projects onto the new std/ + improved syntax.
+
+---
+
 ## Completed Tasks (`v0.15.5`)
 
 - [x] **Arena Accounting (`--arena-report`)**: the embedded-style memory map at the end of compiling — every `ArenaCreate` site recorded during codegen with its owner (function/test/operator/module), file, line (call and var nodes now carry their source line from the parser), the constant-folded cap (the type analyzer's const-int evaluator; `DYN` for computed caps), per-owner min/max/dyn aggregation, and the constant max-cap total with the dynamic-site count. Prints with `--arena-report`, or automatically when stdout is a terminal and no other output mode is on — `--ast`/`--ir`/`--ta`, `verbose test`, and any piped capture (including the test harness) stay silent. Recompiling reveals where a program hits its memory hardest, without re-reading files. `tests/test_cli.vb` pins the report shape and the piped silence. Suite 42/42; fixpoint + `bootstrap-ir` refreshed.
