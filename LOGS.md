@@ -17,10 +17,15 @@ Historical log of finished tasks and completed roadmap milestones for **VerBose-
 
 ---
 
+## Completed Tasks (`v0.16.1`)
+
+- [x] **Std: `StrToDouble` string-to-double parser (`std/strings_core.vb`)**: the missing counterpart to `StrToInt` - leading whitespace, sign, integer digits, optional `.fraction`, optional `e/E` exponent, accumulated as a mantissa then scaled by `10^(exp - fracScale)` through a private `StrPow10` (fast exponentiation, kept local so `std/strings.vb` stays self-contained - no json dependency). Lenient like `StrToInt`: null / no-digits yield `0.0`, trailing junk is ignored (`"12abc"` -> `12.0`), leading zeros are accepted (`"007"` -> `7.0`, unlike the strict JSON scanner); fraction digits are capped at 300 and the exponent at 10000 so pathological input cannot spin. `DoubleToStr` already covered the reverse direction, so no separate `DoubleToString` was added. New `test_std_strings.vb` case (14 asserts incl. the repetition-penalty `1.01` shape). Suite 44/44; v0.16.1 version bump, fixpoint + `bootstrap-ir` refreshed.
+
+---
+
 ## Completed Tasks (`v0.16.0`)
 
 - [x] **Std: the engine-supervisor seams** (the verbose-basalt migration's prerequisites): `std/io.vb` — `IoPollWait` (1:1 poll) + `IoPollSet`/`IoPollEvents` (the 8-byte pollfd `{i32 fd, i16 events, i16 revents}` layout, LE) + `IoPollIn/Out/Err/Hup/Nval`; `std/time.vb` — `TimeMonoMs` (clock_gettime CLOCK_MONOTONIC=1, i64 LE timespec via PtrRead, wrap-immune) + `TimeSleepUs` (usleep, Boolean rc); `std/process.vb` — `ProcChdir`/`ProcGetPid`/`ProcGetCwd`. **Every quirk documented in-function per the standing rule** (verified against C ground truth where it matters): poll NEVER reports a bad fd as an error — negative fds are silently skipped (timeout, revents untouched), unopenable fds come back ready with POLLNVAL; usleep EINTR ends the sleep EARLY (False = interrupted, no restart semantics); TimeMonoMs is not comparable with wall TimeNow (boot epoch vs 1970); cwd is process-wide (a failed chdir leaves it in place); pids are recycled; getcwd answers NULL when cap < path length. Tests: poll layout/ready/pipe-timeout/POLLNVAL, mono advance + sleep, cwd round-trip + restore. Suite 44/44; fixpoint + `bootstrap-ir` refreshed.
-- [x] **Std: `StrToDouble` string-to-double parser (`std/strings_core.vb`)**: the missing counterpart to `StrToInt` - leading whitespace, sign, integer digits, optional `.fraction`, optional `e/E` exponent, accumulated as a mantissa then scaled by `10^(exp - fracScale)` through a private `StrPow10` (fast exponentiation, kept local so `std/strings.vb` stays self-contained - no json dependency). Lenient like `StrToInt`: null / no-digits yield `0.0`, trailing junk is ignored (`"12abc"` -> `12.0`), leading zeros are accepted (`"007"` -> `7.0`, unlike the strict JSON scanner); fraction digits are capped at 300 and the exponent at 10000 so pathological input cannot spin. `DoubleToStr` already covered the reverse direction, so no separate `DoubleToString` was added. New `test_std_strings.vb` case (14 asserts incl. the repetition-penalty `1.01` shape). Suite 44/44; std-only change, compiler fixpoint untouched.
 
 ---
 
