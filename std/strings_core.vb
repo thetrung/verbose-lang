@@ -683,22 +683,60 @@ Public Sub SbAppendDouble(ByRef sb As StrBuilder, v As Double, decimals As Integ
     SbAppendChar(ByRef sb, 45)
     val = 0.0 - val
   End If
-  Dim scale As Long = 1
-  For pi = 0 To prec - 1 Do
-    scale = scale * 10
-  End For
-  Dim rounded As Long = Long(val * Double(scale) + 0.5)
-  Dim intPart As Long = rounded / scale
-  Dim fracPart As Long = rounded Mod scale
-  SbAppendLong(ByRef sb, intPart)
-  If prec > 0 Then
-    SbAppendChar(ByRef sb, 46)
-    Dim div As Long = scale / 10
-    While div > 0 Do
-      Dim d As Long = (fracPart / div) Mod 10
-      SbAppendChar(ByRef sb, 48 + Integer(d))
-      div = div / 10
+  If val > 0.0 And val * 2.0 = val Then
+    SbAppend(ByRef sb, "Infinity")' sign already written for -inf
+    Return
+  End If
+  If val < Double(9223372036854775807) Then
+    ' Long range: split BEFORE scaling. Scaling the whole value (val * 10^prec)
+    ' overflows Long past ~9.2e16 at decimals=2 (fptosi wraps -> garbage), and
+    ' even in range the product loses the fraction once ulp > 1 (ulp grows with
+    ' magnitude). Splitting first keeps frac < 1, so frac * 10^prec stays exact.
+    Dim intPart As Long = Long(val)
+    Dim frac As Double = val - Double(intPart)
+    Dim scale As Long = 1
+    For pi = 0 To prec - 1 Do
+      scale = scale * 10
+    End For
+    Dim fracDigits As Long = Long(frac * Double(scale) + 0.5)
+    If fracDigits >= scale Then
+      intPart = intPart + 1' carry (e.g. 9.999 -> 10.00)
+      fracDigits = fracDigits - scale
+    End If
+    SbAppendLong(ByRef sb, intPart)
+    If prec > 0 Then
+      SbAppendChar(ByRef sb, 46)
+      Dim div As Long = scale / 10
+      While div > 0 Do
+        Dim d As Long = (fracDigits / div) Mod 10
+        SbAppendChar(ByRef sb, 48 + Integer(d))
+        div = div / 10
+      End While
+    End If
+  Else
+    ' Beyond Long range: Double spacing here is >= 2048, so val is an integer
+    ' and the fraction is always zero; extract integer digits by repeated
+    ' power-of-10 division (exact for <= 15 significant digits, which is all
+    ' a Double carries anyway).
+    Dim pow As Double = 1.0
+    While pow * 10.0 <= val Do
+      pow = pow * 10.0
     End While
+    While pow >= 1.0 Do
+      Dim dg As Integer = Integer(val / pow)
+      If dg > 9 Then
+        dg = 9
+      End If
+      SbAppendChar(ByRef sb, 48 + dg)
+      val = val - Double(dg) * pow
+      pow = pow / 10.0
+    End While
+    If prec > 0 Then
+      SbAppendChar(ByRef sb, 46)
+      For fi = 0 To prec - 1 Do
+        SbAppendChar(ByRef sb, 48)
+      End For
+    End If
   End If
 End Sub
 Public Function BoolToStr(b As Boolean) As Pointer
@@ -719,7 +757,29 @@ Public Function HexToStr(ByRef a As Arena, n As Long) As Pointer
   Return SbFinish(ByRef sb)
 End Function
 Public Function DoubleToStr(ByRef a As Arena, v As Double, decimals As Integer) As Pointer
-  Dim sb As StrBuilder = SbNew(ByRef a, 48)
+  Dim prec As Integer = decimals
+  If prec < 0 Then
+    prec = 0
+  End If
+  If prec > 9 Then
+    prec = 9
+  End If
+  Dim av As Double = v
+  If av < 0.0 Then
+    av = 0.0 - av
+  End If
+  Dim cap As Integer = 48' sign + 19 digits + '.' + 9 frac + NUL fits with room
+  If av >= Double(9223372036854775807) And av * 2.0 <> av Then
+    ' Beyond Long range: count integer digits (up to 309) so the builder fits.
+    Dim digits As Integer = 1
+    Dim p As Double = 10.0
+    While p <= av Do
+      digits = digits + 1
+      p = p * 10.0
+    End While
+    cap = digits + prec + 4
+  End If
+  Dim sb As StrBuilder = SbNew(ByRef a, cap)
   SbAppendDouble(ByRef sb, v, decimals)
   Return SbFinish(ByRef sb)
 End Function

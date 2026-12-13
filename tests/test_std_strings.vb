@@ -200,6 +200,13 @@ Test "Arena-backed formatting, Long/Hex/Double/Bool conversions, Join, Repeat, a
   Assert StrEq(DoubleToStr(ByRef a, 3.14159, 2), "3.14")
   Assert StrEq(DoubleToStr(ByRef a, -0.05, 2), "-0.05")
   Assert StrEq(DoubleToStr(ByRef a, 42.0, 0), "42")
+  Assert StrEq(DoubleToStr(ByRef a, 9.999, 2), "10.00")' carry into int part
+  Assert StrEq(DoubleToStr(ByRef a, 1234567890123456.10, 2), "1234567890123456.00")
+  Assert StrEq(DoubleToStr(ByRef a, 12345678901234567.10, 2), "12345678901234568.00")' literal rounds at 2^53
+  Assert StrEq(DoubleToStr(ByRef a, 123456789012345678.90, 2), "123456789012345680.00")' 18+2: old code overflowed Long
+  Assert StrEq(DoubleToStr(ByRef a, -123456789012345678.90, 2), "-123456789012345680.00")
+  Assert StrEq(DoubleToStr(ByRef a, 1234567890123456789.10, 2), "1234567890123456768.00")' 19+2
+  Assert StrEq(DoubleToStr(ByRef a, 100000000000000000000.0, 2), "100000000000000000000.00")' beyond Long: digit extraction
 
   Assert StrEq(StrConcat3(ByRef a, "a", "-", "b"), "a-b")
   Assert StrEq(StrConcat4(ByRef a, "v", "0.", "11.", "0"), "v0.11.0")
