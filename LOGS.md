@@ -17,6 +17,12 @@ Historical log of finished tasks and completed roadmap milestones for **VerBose-
 
 ---
 
+## Completed Tasks (`v0.16.2`)
+
+- [x] **Std: `DoubleToStr`/`SbAppendDouble` large-magnitude fix (`std/strings_core.vb`)**: the old algorithm scaled the whole value into a Long (`rounded = Long(val * 10^prec + 0.5)`) with two failure modes: (1) `val * 10^prec` overflows Long past ~9.2e16 at decimals=2 — fptosi wraps, so any 18+ digit input printed garbage (`-92233720368547758.0`); (2) even in range the scaled product loses the fraction once ulp > 1 (`12345678901234567.10` printed `.68` instead of `.00`). Fix: split BEFORE scaling — `intPart = Long(val)`, `frac = val - Double(intPart)`, scale only the fraction (frac < 1 keeps `frac * 10^prec` exact), with carry handling (9.999 -> 10.00). Beyond Long range (|v| >= 2^63) Double spacing is >= 2048 so the fraction is always zero; integer digits are extracted by repeated power-of-10 division (up to 309 digits). `DoubleToStr` now sizes the builder from the value (digit count for the beyond-Long path) instead of a fixed 48. Also added +/-Infinity handling (old code printed garbage; the digit loop would spin on inf). Note: a Double carries ~15.95 significant decimal digits, so `12345678901234567.10` is stored as `...568.0` — the formatter now faithfully prints the stored value. 7 new test cases (16+2 through 1e20, carry, negative). Suite 44/44; v0.16.2 version bump, fixpoint + `bootstrap-ir` refreshed.
+
+---
+
 ## Completed Tasks (`v0.16.1`)
 
 - [x] **Std: `StrToDouble` string-to-double parser (`std/strings_core.vb`)**: the missing counterpart to `StrToInt` - leading whitespace, sign, integer digits, optional `.fraction`, optional `e/E` exponent, accumulated as a mantissa then scaled by `10^(exp - fracScale)` through a private `StrPow10` (fast exponentiation, kept local so `std/strings.vb` stays self-contained - no json dependency). Lenient like `StrToInt`: null / no-digits yield `0.0`, trailing junk is ignored (`"12abc"` -> `12.0`), leading zeros are accepted (`"007"` -> `7.0`, unlike the strict JSON scanner); fraction digits are capped at 300 and the exponent at 10000 so pathological input cannot spin. `DoubleToStr` already covered the reverse direction, so no separate `DoubleToString` was added. New `test_std_strings.vb` case (14 asserts incl. the repetition-penalty `1.01` shape). Suite 44/44; v0.16.1 version bump, fixpoint + `bootstrap-ir` refreshed.
