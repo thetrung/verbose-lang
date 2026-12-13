@@ -125,8 +125,8 @@ Test "cli: --arena-report prints the accounting; plain compiles stay quiet"
   Assert OutHas("dynamic sites: 1")
   Assert OutHas("sites=2 min=65536 max=65536 dyn=1")
 
-  ' no flag, piped stdout: the report never rides along (the harness and
-  ' every capture merges 2>&1)
+  ' no flag: the report never rides along, terminal or piped (v0.16.3 made
+  ' this unconditional — the old auto-on-TTY print was removed)
   snprintf(cmd, 1536, "cd '%s' && '%s' arena_sample.vb --no-run", tmpDir, comp)
   Assert RunShell(cmd) = 0
   Assert Not OutHas("arena report")

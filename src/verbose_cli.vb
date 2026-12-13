@@ -10,7 +10,6 @@ Declare Function fflush(fp As Pointer) As Integer
 Declare Function snprintf(buf As Pointer, sz As Long, fmt As Pointer, ...) As Integer
 Declare Function getenv(name As Pointer) As Pointer
 Declare Function strstr(haystack, needle As Pointer) As Pointer
-Declare Function isatty(fd As Integer) As Integer
 Public Static cli_hostTarget As Integer = -1
 Public Static cli_maxStackOverride As Long = -1
 Public Static cli_boundsCheck As Integer = 0
@@ -319,14 +318,10 @@ Public Function RunSingleTarget(inPath As Pointer, testMode, showAst, showIr, sh
   End If
 
   Dim rc As Integer = EmitProgramToFile(ByRef arena, progRoot, llPathBuf)
-  ' the arena report: explicit flag, or automatically on a terminal when no
-  ' other output mode is on — test runs and captures (pipes) never see it
+  ' the arena report: explicit --arena-report flag only (v0.16.3 removed the
+  ' automatic on-terminal print — it was noise for ordinary compiles)
   If cli_arenaReport = 1 Then
     CgArenaPrintReport()
-  Else
-    If (testMode = 0) And (showAst = 0) And (showIr = 0) And (showTa = 0) And (cg_arenaSiteCount > 0) And (isatty(1) <> 0) Then
-      CgArenaPrintReport()
-    End If
   End If
   ArenaDestroy(ByRef arena)
   If rc <> 0 Then
