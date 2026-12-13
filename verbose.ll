@@ -414,7 +414,7 @@
 @__vb_static_0 = internal global [4096 x i8] zeroinitializer, align 8
 @__vb_static_1 = internal global i32 0, align 8
 
-@.str_0 = private unnamed_addr constant [52 x i8] c"verbose 0.16.2 (VerBose-Lang Self-Hosted Compiler)\0A\00", align 1
+@.str_0 = private unnamed_addr constant [52 x i8] c"verbose 0.16.3 (VerBose-Lang Self-Hosted Compiler)\0A\00", align 1
 @.str_1 = private unnamed_addr constant [1447 x i8] c"Usage: verbose <filename>.vb [options]\0A       verbose test [file.vb | dir] [options]\0A  test         Run built-in Test/Assert blocks in a .vb file or directory (default: tests)\0A  --test       Alias for 'verbose test'\0A  --ast        Show parsed AST\0A  --ir         Show generated LLVM-IR\0A  --ta         Verbose type-analyzer pass (runs automatically before codegen)\0A  --no-ta      Skip semantic type-analyzer pass\0A  --arena-report Print the ArenaCreate accounting (sites, per-owner min/max, total max-cap)\0A  --bounds-check Enable runtime bounds checks on fixed-size arrays (default: off)\0A  --max-stack <N> Max stack frame bytes per function (default: 65536 hosted, 4096 arm-m; 0 disables)\0A  -g, --debug  Emit LLVM DWARF debug info (file names & line numbers) and compile with clang -O0 -g\0A  --emit-only  Emit .ll only (skip clang & execution)\0A  -c, --emit-obj Compile to object file (.o) via clang -c (skip linking & run)\0A  --target <t> Target: linux-x86_64, linux-arm64, macos-arm64, windows-x86_64, arm-m\0A  --no-run     Compile binary with clang without executing it\0A  -I <dir>     Add module Include search directory\0A  -o <path>    Specify output binary path (or .ll path with --emit-only)\0A  -l<lib>      Link external C library (e.g. -lm, -lraylib)\0A  -L<dir>      Add library search path for clang\0A  <file.c/.o>  Additional C/object files to compile and link with clang\0A  -h, --help   Show this help message\0A  --version    Show compiler version\0A\00", align 1
 @.str_2 = private unnamed_addr constant [44 x i8] c"verbose: aborting due to %d parse error(s)\0A\00", align 1
 @.str_3 = private unnamed_addr constant [42 x i8] c"\0A --------- Parsed Source Code ---------\0A\00", align 1
@@ -1446,7 +1446,6 @@ declare i32 @fflush(ptr)
 declare i32 @snprintf(ptr, i64, ptr, ...)
 declare ptr @getenv(ptr)
 declare ptr @strstr(ptr, ptr)
-declare i32 @isatty(i32)
 declare void @llvm.memcpy.p0.p0.i64(ptr nocapture writeonly, ptr nocapture readonly, i64, i1 immarg)
 
 declare void @llvm.memset.p0.i64(ptr nocapture writeonly, i8, i64, i1 immarg)
@@ -111402,19 +111401,19 @@ entry:
   %r131 = alloca i32, align 8
   %r133 = alloca i32, align 8
   %r161 = alloca i32, align 8
-  %r211 = alloca [512 x i8], align 8
-  %r212 = alloca i32, align 8
-  %r257 = alloca [4096 x i8], align 8
-  %r258 = alloca i32, align 8
-  %r293 = alloca i32, align 4
-  %r313 = alloca i32, align 4
-  %r350 = alloca i32, align 8
-  %r376 = alloca [1024 x i8], align 8
-  %r377 = alloca i32, align 8
-  %r381 = alloca [520 x i8], align 8
+  %r186 = alloca [512 x i8], align 8
+  %r187 = alloca i32, align 8
+  %r232 = alloca [4096 x i8], align 8
+  %r233 = alloca i32, align 8
+  %r268 = alloca i32, align 4
+  %r288 = alloca i32, align 4
+  %r325 = alloca i32, align 8
+  %r351 = alloca [1024 x i8], align 8
+  %r352 = alloca i32, align 8
+  %r356 = alloca [520 x i8], align 8
+  %r357 = alloca i32, align 8
+  %r369 = alloca i32, align 8
   %r382 = alloca i32, align 8
-  %r394 = alloca i32, align 8
-  %r407 = alloca i32, align 8
   %r1 = alloca ptr, align 8
   store ptr %p0, ptr %r1, align 8
   %r2 = alloca i32, align 8
@@ -111727,557 +111726,485 @@ L10916:
   call void @CgArenaPrintReport()
   br label %L10918
 L10917:
-  %r168 = load i32, ptr %r2, align 4
-  %r169 = add i32 0, 0
-  %r170 = icmp eq i32 %r168, %r169
-  br i1 %r170, label %sc_rhs_10919, label %sc_short_10919
-sc_short_10919:
-  br label %sc_end_10919
-sc_rhs_10919:
-  %r171 = load i32, ptr %r3, align 4
-  %r172 = add i32 0, 0
-  %r173 = icmp eq i32 %r171, %r172
-  br label %sc_rhs_end_10919
-sc_rhs_end_10919:
-  br label %sc_end_10919
-sc_end_10919:
-  %r174 = phi i1 [ false, %sc_short_10919 ], [ %r173, %sc_rhs_end_10919 ]
-  br i1 %r174, label %sc_rhs_10920, label %sc_short_10920
-sc_short_10920:
-  br label %sc_end_10920
-sc_rhs_10920:
-  %r175 = load i32, ptr %r4, align 4
-  %r176 = add i32 0, 0
-  %r177 = icmp eq i32 %r175, %r176
-  br label %sc_rhs_end_10920
-sc_rhs_end_10920:
-  br label %sc_end_10920
-sc_end_10920:
-  %r178 = phi i1 [ false, %sc_short_10920 ], [ %r177, %sc_rhs_end_10920 ]
-  br i1 %r178, label %sc_rhs_10921, label %sc_short_10921
-sc_short_10921:
-  br label %sc_end_10921
-sc_rhs_10921:
-  %r179 = load i32, ptr %r5, align 4
-  %r180 = add i32 0, 0
-  %r181 = icmp eq i32 %r179, %r180
-  br label %sc_rhs_end_10921
-sc_rhs_end_10921:
-  br label %sc_end_10921
-sc_end_10921:
-  %r182 = phi i1 [ false, %sc_short_10921 ], [ %r181, %sc_rhs_end_10921 ]
-  br i1 %r182, label %sc_rhs_10922, label %sc_short_10922
-sc_short_10922:
-  br label %sc_end_10922
-sc_rhs_10922:
-  %r183 = getelementptr i8, ptr @cg_arenaSiteCount, i64 0
-  %r184 = load i32, ptr %r183, align 4
-  %r185 = add i32 0, 0
-  %r186 = icmp sgt i32 %r184, %r185
-  br label %sc_rhs_end_10922
-sc_rhs_end_10922:
-  br label %sc_end_10922
-sc_end_10922:
-  %r187 = phi i1 [ false, %sc_short_10922 ], [ %r186, %sc_rhs_end_10922 ]
-  br i1 %r187, label %sc_rhs_10923, label %sc_short_10923
-sc_short_10923:
-  br label %sc_end_10923
-sc_rhs_10923:
-  %r188 = add i32 0, 1
-  %r189 = call i32 @isatty(i32 %r188)
-  %r190 = add i32 0, 0
-  %r191 = icmp ne i32 %r189, %r190
-  br label %sc_rhs_end_10923
-sc_rhs_end_10923:
-  br label %sc_end_10923
-sc_end_10923:
-  %r192 = phi i1 [ false, %sc_short_10923 ], [ %r191, %sc_rhs_end_10923 ]
-  br i1 %r192, label %L10924, label %L10925
-L10924:
-  call void @CgArenaPrintReport()
-  br label %L10926
-L10925:
-  br label %L10926
-L10926:
   br label %L10918
 L10918:
   call void @__vb_arena_destroy(ptr %r14)
-  %r193 = load i32, ptr %r161, align 4
-  %r194 = add i32 0, 0
-  %r195 = icmp ne i32 %r193, %r194
-  br i1 %r195, label %L10927, label %L10928
-L10927:
-  %r196 = load i32, ptr %r129, align 4
-  %r197 = add i32 0, 1
-  %r198 = icmp eq i32 %r196, %r197
-  br i1 %r198, label %L10930, label %L10931
-L10930:
-  %r199 = call i32 @unlink(ptr %r124)
-  br label %L10932
-L10931:
-  br label %L10932
-L10932:
-  %r200 = add i32 0, 1
-  ret i32 %r200
-L10928:
-  br label %L10929
-L10929:
-  %r201 = load i32, ptr %r4, align 4
-  %r202 = add i32 0, 1
-  %r203 = icmp eq i32 %r201, %r202
-  br i1 %r203, label %L10933, label %L10934
-L10933:
-  %r204 = getelementptr i8, ptr @MSG_CLI_IR_HEADER, i64 0
-  %r205 = load ptr, ptr %r204, align 8
-  %r206 = call i32 (ptr, ...) @printf(ptr %r205)
+  %r168 = load i32, ptr %r161, align 4
+  %r169 = add i32 0, 0
+  %r170 = icmp ne i32 %r168, %r169
+  br i1 %r170, label %L10919, label %L10920
+L10919:
+  %r171 = load i32, ptr %r129, align 4
+  %r172 = add i32 0, 1
+  %r173 = icmp eq i32 %r171, %r172
+  br i1 %r173, label %L10922, label %L10923
+L10922:
+  %r174 = call i32 @unlink(ptr %r124)
+  br label %L10924
+L10923:
+  br label %L10924
+L10924:
+  %r175 = add i32 0, 1
+  ret i32 %r175
+L10920:
+  br label %L10921
+L10921:
+  %r176 = load i32, ptr %r4, align 4
+  %r177 = add i32 0, 1
+  %r178 = icmp eq i32 %r176, %r177
+  br i1 %r178, label %L10925, label %L10926
+L10925:
+  %r179 = getelementptr i8, ptr @MSG_CLI_IR_HEADER, i64 0
+  %r180 = load ptr, ptr %r179, align 8
+  %r181 = call i32 (ptr, ...) @printf(ptr %r180)
   call void @CliPrintFile(ptr %r124)
-  br label %L10935
+  br label %L10927
+L10926:
+  br label %L10927
+L10927:
+  %r182 = load i32, ptr %r7, align 4
+  %r183 = add i32 0, 1
+  %r184 = icmp eq i32 %r182, %r183
+  br i1 %r184, label %L10928, label %L10929
+L10928:
+  %r185 = add i32 0, 0
+  ret i32 %r185
+L10929:
+  br label %L10930
+L10930:
+  store [512 x i8] zeroinitializer, ptr %r186, align 1
+  %r188 = add i32 0, 0
+  store i32 %r188, ptr %r187, align 4
+  %r189 = load ptr, ptr %r11, align 8
+  %r190 = icmp eq ptr %r189, null
+  %r191 = xor i1 %r190, -1
+  br i1 %r191, label %L10931, label %L10932
+L10931:
+  %r192 = add i32 0, 512
+  %r193 = load ptr, ptr %r11, align 8
+  call void @CliAppendStr(ptr %r186, ptr %r187, i32 %r192, ptr %r193)
+  br label %L10933
+L10932:
+  %r194 = load i32, ptr %r107, align 4
+  %r195 = add i32 0, 1
+  %r196 = icmp eq i32 %r194, %r195
+  br i1 %r196, label %L10934, label %L10935
 L10934:
-  br label %L10935
+  %r197 = add i32 0, 512
+  call void @CliAppendStr(ptr %r186, ptr %r187, i32 %r197, ptr %r123)
+  %r198 = add i32 0, 512
+  %r199 = getelementptr inbounds [3 x i8], ptr @.str_953, i64 0, i64 0
+  call void @CliAppendStr(ptr %r186, ptr %r187, i32 %r198, ptr %r199)
+  br label %L10936
 L10935:
-  %r207 = load i32, ptr %r7, align 4
-  %r208 = add i32 0, 1
-  %r209 = icmp eq i32 %r207, %r208
-  br i1 %r209, label %L10936, label %L10937
-L10936:
-  %r210 = add i32 0, 0
-  ret i32 %r210
+  %r200 = load i32, ptr %r2, align 4
+  %r201 = add i32 0, 1
+  %r202 = icmp eq i32 %r200, %r201
+  br i1 %r202, label %L10937, label %L10938
 L10937:
-  br label %L10938
-L10938:
-  store [512 x i8] zeroinitializer, ptr %r211, align 1
-  %r213 = add i32 0, 0
-  store i32 %r213, ptr %r212, align 4
-  %r214 = load ptr, ptr %r11, align 8
-  %r215 = icmp eq ptr %r214, null
-  %r216 = xor i1 %r215, -1
-  br i1 %r216, label %L10939, label %L10940
-L10939:
-  %r217 = add i32 0, 512
-  %r218 = load ptr, ptr %r11, align 8
-  call void @CliAppendStr(ptr %r211, ptr %r212, i32 %r217, ptr %r218)
-  br label %L10941
+  %r203 = load i32, ptr %r10, align 4
+  %r204 = add i32 0, 4
+  %r205 = icmp eq i32 %r203, %r204
+  br i1 %r205, label %L10940, label %L10941
 L10940:
-  %r219 = load i32, ptr %r107, align 4
-  %r220 = add i32 0, 1
-  %r221 = icmp eq i32 %r219, %r220
-  br i1 %r221, label %L10942, label %L10943
-L10942:
-  %r222 = add i32 0, 512
-  call void @CliAppendStr(ptr %r211, ptr %r212, i32 %r222, ptr %r123)
-  %r223 = add i32 0, 512
-  %r224 = getelementptr inbounds [3 x i8], ptr @.str_953, i64 0, i64 0
-  call void @CliAppendStr(ptr %r211, ptr %r212, i32 %r223, ptr %r224)
-  br label %L10944
-L10943:
-  %r225 = load i32, ptr %r2, align 4
-  %r226 = add i32 0, 1
-  %r227 = icmp eq i32 %r225, %r226
-  br i1 %r227, label %L10945, label %L10946
-L10945:
-  %r228 = load i32, ptr %r10, align 4
-  %r229 = add i32 0, 4
-  %r230 = icmp eq i32 %r228, %r229
-  br i1 %r230, label %L10948, label %L10949
-L10948:
-  %r231 = add i32 0, 512
-  %r232 = sext i32 %r231 to i64
-  %r233 = getelementptr inbounds [18 x i8], ptr @.str_954, i64 0, i64 0
-  %r234 = call ptr @CliTempDir()
-  %r235 = load i32, ptr %r133, align 4
-  %r236 = call i32 (ptr, i64, ptr, ...) @snprintf(ptr %r211, i64 %r232, ptr %r233, ptr %r234, i32 %r235)
-  br label %L10950
-L10949:
-  %r237 = add i32 0, 512
-  %r238 = sext i32 %r237 to i64
-  %r239 = getelementptr inbounds [14 x i8], ptr @.str_955, i64 0, i64 0
-  %r240 = call ptr @CliTempDir()
-  %r241 = load i32, ptr %r133, align 4
-  %r242 = call i32 (ptr, i64, ptr, ...) @snprintf(ptr %r211, i64 %r238, ptr %r239, ptr %r240, i32 %r241)
-  br label %L10950
-L10950:
-  %r243 = load i32, ptr %r109, align 4
-  %r244 = add i32 0, 0
-  %r245 = icmp eq i32 %r243, %r244
-  br i1 %r245, label %L10951, label %L10952
-L10951:
-  %r246 = add i32 0, 1
-  store i32 %r246, ptr %r131, align 4
-  br label %L10953
-L10952:
-  br label %L10953
-L10953:
-  br label %L10947
-L10946:
-  %r247 = add i32 0, 512
-  call void @CliAppendStr(ptr %r211, ptr %r212, i32 %r247, ptr %r123)
-  %r248 = load i32, ptr %r10, align 4
-  %r249 = add i32 0, 4
-  %r250 = icmp eq i32 %r248, %r249
-  br i1 %r250, label %sc_rhs_10954, label %sc_short_10954
-sc_short_10954:
-  br label %sc_end_10954
-sc_rhs_10954:
-  %r251 = getelementptr inbounds [5 x i8], ptr @.str_956, i64 0, i64 0
-  %r252 = call i1 @CliHasSuffix(ptr %r211, ptr %r251)
-  %r253 = xor i1 %r252, -1
-  br label %sc_rhs_end_10954
-sc_rhs_end_10954:
-  br label %sc_end_10954
-sc_end_10954:
-  %r254 = phi i1 [ false, %sc_short_10954 ], [ %r253, %sc_rhs_end_10954 ]
-  br i1 %r254, label %L10955, label %L10956
-L10955:
-  %r255 = add i32 0, 512
-  %r256 = getelementptr inbounds [5 x i8], ptr @.str_956, i64 0, i64 0
-  call void @CliAppendStr(ptr %r211, ptr %r212, i32 %r255, ptr %r256)
-  br label %L10957
-L10956:
-  br label %L10957
-L10957:
-  br label %L10947
-L10947:
-  br label %L10944
-L10944:
-  br label %L10941
+  %r206 = add i32 0, 512
+  %r207 = sext i32 %r206 to i64
+  %r208 = getelementptr inbounds [18 x i8], ptr @.str_954, i64 0, i64 0
+  %r209 = call ptr @CliTempDir()
+  %r210 = load i32, ptr %r133, align 4
+  %r211 = call i32 (ptr, i64, ptr, ...) @snprintf(ptr %r186, i64 %r207, ptr %r208, ptr %r209, i32 %r210)
+  br label %L10942
 L10941:
-  store [4096 x i8] zeroinitializer, ptr %r257, align 1
-  %r259 = add i32 0, 0
-  store i32 %r259, ptr %r258, align 4
-  %r260 = getelementptr i8, ptr @cli_debugInfo, i64 0
-  %r261 = load i32, ptr %r260, align 4
-  %r262 = add i32 0, 1
-  %r263 = icmp eq i32 %r261, %r262
-  br i1 %r263, label %L10958, label %L10959
+  %r212 = add i32 0, 512
+  %r213 = sext i32 %r212 to i64
+  %r214 = getelementptr inbounds [14 x i8], ptr @.str_955, i64 0, i64 0
+  %r215 = call ptr @CliTempDir()
+  %r216 = load i32, ptr %r133, align 4
+  %r217 = call i32 (ptr, i64, ptr, ...) @snprintf(ptr %r186, i64 %r213, ptr %r214, ptr %r215, i32 %r216)
+  br label %L10942
+L10942:
+  %r218 = load i32, ptr %r109, align 4
+  %r219 = add i32 0, 0
+  %r220 = icmp eq i32 %r218, %r219
+  br i1 %r220, label %L10943, label %L10944
+L10943:
+  %r221 = add i32 0, 1
+  store i32 %r221, ptr %r131, align 4
+  br label %L10945
+L10944:
+  br label %L10945
+L10945:
+  br label %L10939
+L10938:
+  %r222 = add i32 0, 512
+  call void @CliAppendStr(ptr %r186, ptr %r187, i32 %r222, ptr %r123)
+  %r223 = load i32, ptr %r10, align 4
+  %r224 = add i32 0, 4
+  %r225 = icmp eq i32 %r223, %r224
+  br i1 %r225, label %sc_rhs_10946, label %sc_short_10946
+sc_short_10946:
+  br label %sc_end_10946
+sc_rhs_10946:
+  %r226 = getelementptr inbounds [5 x i8], ptr @.str_956, i64 0, i64 0
+  %r227 = call i1 @CliHasSuffix(ptr %r186, ptr %r226)
+  %r228 = xor i1 %r227, -1
+  br label %sc_rhs_end_10946
+sc_rhs_end_10946:
+  br label %sc_end_10946
+sc_end_10946:
+  %r229 = phi i1 [ false, %sc_short_10946 ], [ %r228, %sc_rhs_end_10946 ]
+  br i1 %r229, label %L10947, label %L10948
+L10947:
+  %r230 = add i32 0, 512
+  %r231 = getelementptr inbounds [5 x i8], ptr @.str_956, i64 0, i64 0
+  call void @CliAppendStr(ptr %r186, ptr %r187, i32 %r230, ptr %r231)
+  br label %L10949
+L10948:
+  br label %L10949
+L10949:
+  br label %L10939
+L10939:
+  br label %L10936
+L10936:
+  br label %L10933
+L10933:
+  store [4096 x i8] zeroinitializer, ptr %r232, align 1
+  %r234 = add i32 0, 0
+  store i32 %r234, ptr %r233, align 4
+  %r235 = getelementptr i8, ptr @cli_debugInfo, i64 0
+  %r236 = load i32, ptr %r235, align 4
+  %r237 = add i32 0, 1
+  %r238 = icmp eq i32 %r236, %r237
+  br i1 %r238, label %L10950, label %L10951
+L10950:
+  %r239 = add i32 0, 4096
+  %r240 = getelementptr inbounds [14 x i8], ptr @.str_957, i64 0, i64 0
+  call void @CliAppendStr(ptr %r232, ptr %r233, i32 %r239, ptr %r240)
+  br label %L10952
+L10951:
+  %r241 = add i32 0, 4096
+  %r242 = getelementptr inbounds [11 x i8], ptr @.str_958, i64 0, i64 0
+  call void @CliAppendStr(ptr %r232, ptr %r233, i32 %r241, ptr %r242)
+  br label %L10952
+L10952:
+  %r243 = load i32, ptr %r10, align 4
+  %r244 = load i32, ptr %r105, align 4
+  %r245 = icmp ne i32 %r243, %r244
+  br i1 %r245, label %L10953, label %L10954
+L10953:
+  %r246 = add i32 0, 4096
+  %r247 = getelementptr inbounds [9 x i8], ptr @.str_959, i64 0, i64 0
+  call void @CliAppendStr(ptr %r232, ptr %r233, i32 %r246, ptr %r247)
+  %r248 = add i32 0, 4096
+  %r249 = load i32, ptr %r10, align 4
+  %r250 = call ptr @CliTargetTriple(i32 %r249)
+  call void @CliAppendStr(ptr %r232, ptr %r233, i32 %r248, ptr %r250)
+  %r251 = add i32 0, 4096
+  %r252 = add i32 0, 32
+  call void @CliAppendChar(ptr %r232, ptr %r233, i32 %r251, i32 %r252)
+  br label %L10955
+L10954:
+  %r253 = load i32, ptr %r10, align 4
+  %r254 = add i32 0, 1
+  %r255 = icmp eq i32 %r253, %r254
+  br i1 %r255, label %L10956, label %L10957
+L10956:
+  %r256 = add i32 0, 4096
+  %r257 = getelementptr inbounds [22 x i8], ptr @.str_960, i64 0, i64 0
+  call void @CliAppendStr(ptr %r232, ptr %r233, i32 %r256, ptr %r257)
+  br label %L10958
+L10957:
+  br label %L10958
 L10958:
-  %r264 = add i32 0, 4096
-  %r265 = getelementptr inbounds [14 x i8], ptr @.str_957, i64 0, i64 0
-  call void @CliAppendStr(ptr %r257, ptr %r258, i32 %r264, ptr %r265)
-  br label %L10960
+  br label %L10955
+L10955:
+  %r258 = load i32, ptr %r107, align 4
+  %r259 = add i32 0, 1
+  %r260 = icmp eq i32 %r258, %r259
+  br i1 %r260, label %L10959, label %L10960
 L10959:
-  %r266 = add i32 0, 4096
-  %r267 = getelementptr inbounds [11 x i8], ptr @.str_958, i64 0, i64 0
-  call void @CliAppendStr(ptr %r257, ptr %r258, i32 %r266, ptr %r267)
-  br label %L10960
+  %r261 = add i32 0, 4096
+  %r262 = getelementptr inbounds [4 x i8], ptr @.str_961, i64 0, i64 0
+  call void @CliAppendStr(ptr %r232, ptr %r233, i32 %r261, ptr %r262)
+  br label %L10961
 L10960:
-  %r268 = load i32, ptr %r10, align 4
-  %r269 = load i32, ptr %r105, align 4
-  %r270 = icmp ne i32 %r268, %r269
-  br i1 %r270, label %L10961, label %L10962
+  br label %L10961
 L10961:
-  %r271 = add i32 0, 4096
-  %r272 = getelementptr inbounds [9 x i8], ptr @.str_959, i64 0, i64 0
-  call void @CliAppendStr(ptr %r257, ptr %r258, i32 %r271, ptr %r272)
-  %r273 = add i32 0, 4096
-  %r274 = load i32, ptr %r10, align 4
-  %r275 = call ptr @CliTargetTriple(i32 %r274)
-  call void @CliAppendStr(ptr %r257, ptr %r258, i32 %r273, ptr %r275)
-  %r276 = add i32 0, 4096
-  %r277 = add i32 0, 32
-  call void @CliAppendChar(ptr %r257, ptr %r258, i32 %r276, i32 %r277)
-  br label %L10963
+  %r263 = add i32 0, 4096
+  call void @CliAppendQuoted(ptr %r232, ptr %r233, i32 %r263, ptr %r124)
+  %r264 = load i32, ptr %r107, align 4
+  %r265 = add i32 0, 0
+  %r266 = icmp eq i32 %r264, %r265
+  br i1 %r266, label %L10962, label %L10963
 L10962:
-  %r278 = load i32, ptr %r10, align 4
-  %r279 = add i32 0, 1
-  %r280 = icmp eq i32 %r278, %r279
-  br i1 %r280, label %L10964, label %L10965
-L10964:
-  %r281 = add i32 0, 4096
-  %r282 = getelementptr inbounds [22 x i8], ptr @.str_960, i64 0, i64 0
-  call void @CliAppendStr(ptr %r257, ptr %r258, i32 %r281, ptr %r282)
-  br label %L10966
+  %r267 = add i32 0, 0
+  store i32 %r267, ptr %r268, align 4
+  br label %L10965
 L10965:
-  br label %L10966
+  %r269 = load i32, ptr %r268, align 4
+  %r270 = load i32, ptr %r12, align 4
+  %r271 = add i32 0, 1
+  %r272 = sub nsw i32 %r270, %r271
+  %r273 = icmp sle i32 %r269, %r272
+  br i1 %r273, label %L10966, label %L10968
 L10966:
-  br label %L10963
-L10963:
-  %r283 = load i32, ptr %r107, align 4
-  %r284 = add i32 0, 1
-  %r285 = icmp eq i32 %r283, %r284
-  br i1 %r285, label %L10967, label %L10968
+  %r274 = add i32 0, 4096
+  %r275 = add i32 0, 32
+  call void @CliAppendChar(ptr %r232, ptr %r233, i32 %r274, i32 %r275)
+  %r276 = add i32 0, 4096
+  %r277 = load i32, ptr %r268, align 4
+  %r278 = sext i32 %r277 to i64
+  %r279 = getelementptr i8, ptr %p11, i64 0
+  %r280 = getelementptr inbounds ptr, ptr %r279, i64 %r278
+  %r281 = load ptr, ptr %r280, align 8
+  call void @CliAppendQuoted(ptr %r232, ptr %r233, i32 %r276, ptr %r281)
+  br label %L10967
 L10967:
-  %r286 = add i32 0, 4096
-  %r287 = getelementptr inbounds [4 x i8], ptr @.str_961, i64 0, i64 0
-  call void @CliAppendStr(ptr %r257, ptr %r258, i32 %r286, ptr %r287)
-  br label %L10969
+  %r282 = load i32, ptr %r268, align 4
+  %r283 = add nsw i32 %r282, 1
+  store i32 %r283, ptr %r268, align 4
+  br label %L10965
 L10968:
+  br label %L10964
+L10963:
+  br label %L10964
+L10964:
+  %r284 = add i32 0, 4096
+  %r285 = getelementptr inbounds [5 x i8], ptr @.str_962, i64 0, i64 0
+  call void @CliAppendStr(ptr %r232, ptr %r233, i32 %r284, ptr %r285)
+  %r286 = add i32 0, 4096
+  call void @CliAppendQuoted(ptr %r232, ptr %r233, i32 %r286, ptr %r186)
+  %r287 = add i32 0, 0
+  store i32 %r287, ptr %r288, align 4
   br label %L10969
 L10969:
-  %r288 = add i32 0, 4096
-  call void @CliAppendQuoted(ptr %r257, ptr %r258, i32 %r288, ptr %r124)
-  %r289 = load i32, ptr %r107, align 4
-  %r290 = add i32 0, 0
-  %r291 = icmp eq i32 %r289, %r290
-  br i1 %r291, label %L10970, label %L10971
+  %r289 = load i32, ptr %r288, align 4
+  %r290 = load i32, ptr %r13, align 4
+  %r291 = add i32 0, 1
+  %r292 = sub nsw i32 %r290, %r291
+  %r293 = icmp sle i32 %r289, %r292
+  br i1 %r293, label %L10970, label %L10972
 L10970:
-  %r292 = add i32 0, 0
-  store i32 %r292, ptr %r293, align 4
-  br label %L10973
-L10973:
-  %r294 = load i32, ptr %r293, align 4
-  %r295 = load i32, ptr %r12, align 4
-  %r296 = add i32 0, 1
-  %r297 = sub nsw i32 %r295, %r296
-  %r298 = icmp sle i32 %r294, %r297
-  br i1 %r298, label %L10974, label %L10976
-L10974:
-  %r299 = add i32 0, 4096
-  %r300 = add i32 0, 32
-  call void @CliAppendChar(ptr %r257, ptr %r258, i32 %r299, i32 %r300)
-  %r301 = add i32 0, 4096
-  %r302 = load i32, ptr %r293, align 4
-  %r303 = sext i32 %r302 to i64
-  %r304 = getelementptr i8, ptr %p11, i64 0
-  %r305 = getelementptr inbounds ptr, ptr %r304, i64 %r303
-  %r306 = load ptr, ptr %r305, align 8
-  call void @CliAppendQuoted(ptr %r257, ptr %r258, i32 %r301, ptr %r306)
-  br label %L10975
-L10975:
-  %r307 = load i32, ptr %r293, align 4
-  %r308 = add nsw i32 %r307, 1
-  store i32 %r308, ptr %r293, align 4
-  br label %L10973
-L10976:
-  br label %L10972
+  %r294 = add i32 0, 4096
+  %r295 = add i32 0, 32
+  call void @CliAppendChar(ptr %r232, ptr %r233, i32 %r294, i32 %r295)
+  %r296 = add i32 0, 4096
+  %r297 = load i32, ptr %r288, align 4
+  %r298 = sext i32 %r297 to i64
+  %r299 = getelementptr i8, ptr %p13, i64 0
+  %r300 = getelementptr inbounds ptr, ptr %r299, i64 %r298
+  %r301 = load ptr, ptr %r300, align 8
+  call void @CliAppendQuoted(ptr %r232, ptr %r233, i32 %r296, ptr %r301)
+  br label %L10971
 L10971:
-  br label %L10972
+  %r302 = load i32, ptr %r288, align 4
+  %r303 = add nsw i32 %r302, 1
+  store i32 %r303, ptr %r288, align 4
+  br label %L10969
 L10972:
-  %r309 = add i32 0, 4096
-  %r310 = getelementptr inbounds [5 x i8], ptr @.str_962, i64 0, i64 0
-  call void @CliAppendStr(ptr %r257, ptr %r258, i32 %r309, ptr %r310)
-  %r311 = add i32 0, 4096
-  call void @CliAppendQuoted(ptr %r257, ptr %r258, i32 %r311, ptr %r211)
-  %r312 = add i32 0, 0
-  store i32 %r312, ptr %r313, align 4
-  br label %L10977
+  %r304 = load i32, ptr %r107, align 4
+  %r305 = add i32 0, 0
+  %r306 = icmp eq i32 %r304, %r305
+  br i1 %r306, label %sc_rhs_10973, label %sc_short_10973
+sc_short_10973:
+  br label %sc_end_10973
+sc_rhs_10973:
+  %r307 = load i32, ptr %r10, align 4
+  %r308 = add i32 0, 0
+  %r309 = icmp eq i32 %r307, %r308
+  br i1 %r309, label %sc_short_10974, label %sc_rhs_10974
+sc_short_10974:
+  br label %sc_end_10974
+sc_rhs_10974:
+  %r310 = load i32, ptr %r10, align 4
+  %r311 = add i32 0, 3
+  %r312 = icmp eq i32 %r310, %r311
+  br label %sc_rhs_end_10974
+sc_rhs_end_10974:
+  br label %sc_end_10974
+sc_end_10974:
+  %r313 = phi i1 [ true, %sc_short_10974 ], [ %r312, %sc_rhs_end_10974 ]
+  br i1 %r313, label %sc_short_10975, label %sc_rhs_10975
+sc_short_10975:
+  br label %sc_end_10975
+sc_rhs_10975:
+  %r314 = load i32, ptr %r10, align 4
+  %r315 = add i32 0, 4
+  %r316 = icmp eq i32 %r314, %r315
+  br label %sc_rhs_end_10975
+sc_rhs_end_10975:
+  br label %sc_end_10975
+sc_end_10975:
+  %r317 = phi i1 [ true, %sc_short_10975 ], [ %r316, %sc_rhs_end_10975 ]
+  br label %sc_rhs_end_10973
+sc_rhs_end_10973:
+  br label %sc_end_10973
+sc_end_10973:
+  %r318 = phi i1 [ false, %sc_short_10973 ], [ %r317, %sc_rhs_end_10973 ]
+  br i1 %r318, label %sc_rhs_10976, label %sc_short_10976
+sc_short_10976:
+  br label %sc_end_10976
+sc_rhs_10976:
+  %r319 = call i32 @CgUsesAsync()
+  %r320 = add i32 0, 1
+  %r321 = icmp eq i32 %r319, %r320
+  br label %sc_rhs_end_10976
+sc_rhs_end_10976:
+  br label %sc_end_10976
+sc_end_10976:
+  %r322 = phi i1 [ false, %sc_short_10976 ], [ %r321, %sc_rhs_end_10976 ]
+  br i1 %r322, label %L10977, label %L10978
 L10977:
-  %r314 = load i32, ptr %r313, align 4
-  %r315 = load i32, ptr %r13, align 4
-  %r316 = add i32 0, 1
-  %r317 = sub nsw i32 %r315, %r316
-  %r318 = icmp sle i32 %r314, %r317
-  br i1 %r318, label %L10978, label %L10980
+  %r323 = add i32 0, 4096
+  %r324 = getelementptr inbounds [11 x i8], ptr @.str_963, i64 0, i64 0
+  call void @CliAppendStr(ptr %r232, ptr %r233, i32 %r323, ptr %r324)
+  br label %L10979
 L10978:
-  %r319 = add i32 0, 4096
-  %r320 = add i32 0, 32
-  call void @CliAppendChar(ptr %r257, ptr %r258, i32 %r319, i32 %r320)
-  %r321 = add i32 0, 4096
-  %r322 = load i32, ptr %r313, align 4
-  %r323 = sext i32 %r322 to i64
-  %r324 = getelementptr i8, ptr %p13, i64 0
-  %r325 = getelementptr inbounds ptr, ptr %r324, i64 %r323
-  %r326 = load ptr, ptr %r325, align 8
-  call void @CliAppendQuoted(ptr %r257, ptr %r258, i32 %r321, ptr %r326)
   br label %L10979
 L10979:
-  %r327 = load i32, ptr %r313, align 4
-  %r328 = add nsw i32 %r327, 1
-  store i32 %r328, ptr %r313, align 4
-  br label %L10977
+  %r326 = call i32 @system(ptr %r232)
+  store i32 %r326, ptr %r325, align 4
+  %r327 = load i32, ptr %r129, align 4
+  %r328 = add i32 0, 1
+  %r329 = icmp eq i32 %r327, %r328
+  br i1 %r329, label %L10980, label %L10981
 L10980:
-  %r329 = load i32, ptr %r107, align 4
-  %r330 = add i32 0, 0
-  %r331 = icmp eq i32 %r329, %r330
-  br i1 %r331, label %sc_rhs_10981, label %sc_short_10981
-sc_short_10981:
-  br label %sc_end_10981
-sc_rhs_10981:
-  %r332 = load i32, ptr %r10, align 4
-  %r333 = add i32 0, 0
-  %r334 = icmp eq i32 %r332, %r333
-  br i1 %r334, label %sc_short_10982, label %sc_rhs_10982
-sc_short_10982:
-  br label %sc_end_10982
-sc_rhs_10982:
-  %r335 = load i32, ptr %r10, align 4
-  %r336 = add i32 0, 3
-  %r337 = icmp eq i32 %r335, %r336
-  br label %sc_rhs_end_10982
-sc_rhs_end_10982:
-  br label %sc_end_10982
-sc_end_10982:
-  %r338 = phi i1 [ true, %sc_short_10982 ], [ %r337, %sc_rhs_end_10982 ]
-  br i1 %r338, label %sc_short_10983, label %sc_rhs_10983
-sc_short_10983:
-  br label %sc_end_10983
-sc_rhs_10983:
-  %r339 = load i32, ptr %r10, align 4
-  %r340 = add i32 0, 4
-  %r341 = icmp eq i32 %r339, %r340
-  br label %sc_rhs_end_10983
-sc_rhs_end_10983:
-  br label %sc_end_10983
-sc_end_10983:
-  %r342 = phi i1 [ true, %sc_short_10983 ], [ %r341, %sc_rhs_end_10983 ]
-  br label %sc_rhs_end_10981
-sc_rhs_end_10981:
-  br label %sc_end_10981
-sc_end_10981:
-  %r343 = phi i1 [ false, %sc_short_10981 ], [ %r342, %sc_rhs_end_10981 ]
-  br i1 %r343, label %sc_rhs_10984, label %sc_short_10984
-sc_short_10984:
-  br label %sc_end_10984
-sc_rhs_10984:
-  %r344 = call i32 @CgUsesAsync()
-  %r345 = add i32 0, 1
-  %r346 = icmp eq i32 %r344, %r345
-  br label %sc_rhs_end_10984
-sc_rhs_end_10984:
-  br label %sc_end_10984
-sc_end_10984:
-  %r347 = phi i1 [ false, %sc_short_10984 ], [ %r346, %sc_rhs_end_10984 ]
-  br i1 %r347, label %L10985, label %L10986
-L10985:
-  %r348 = add i32 0, 4096
-  %r349 = getelementptr inbounds [11 x i8], ptr @.str_963, i64 0, i64 0
-  call void @CliAppendStr(ptr %r257, ptr %r258, i32 %r348, ptr %r349)
-  br label %L10987
+  %r330 = call i32 @unlink(ptr %r124)
+  br label %L10982
+L10981:
+  br label %L10982
+L10982:
+  %r331 = load i32, ptr %r325, align 4
+  %r332 = add i32 0, 0
+  %r333 = icmp ne i32 %r331, %r332
+  br i1 %r333, label %L10983, label %L10984
+L10983:
+  %r334 = load i32, ptr %r131, align 4
+  %r335 = add i32 0, 1
+  %r336 = icmp eq i32 %r334, %r335
+  br i1 %r336, label %L10986, label %L10987
 L10986:
-  br label %L10987
+  %r337 = call i32 @unlink(ptr %r186)
+  br label %L10988
 L10987:
-  %r351 = call i32 @system(ptr %r257)
-  store i32 %r351, ptr %r350, align 4
-  %r352 = load i32, ptr %r129, align 4
-  %r353 = add i32 0, 1
-  %r354 = icmp eq i32 %r352, %r353
-  br i1 %r354, label %L10988, label %L10989
+  br label %L10988
 L10988:
-  %r355 = call i32 @unlink(ptr %r124)
-  br label %L10990
-L10989:
-  br label %L10990
+  %r338 = getelementptr i8, ptr @MSG_CLI_CLANG_STATUS, i64 0
+  %r339 = load ptr, ptr %r338, align 8
+  %r340 = load i32, ptr %r325, align 4
+  %r341 = call i32 (ptr, ...) @printf(ptr %r339, i32 %r340)
+  %r342 = add i32 0, 1
+  ret i32 %r342
+L10984:
+  br label %L10985
+L10985:
+  %r343 = load i32, ptr %r107, align 4
+  %r344 = add i32 0, 1
+  %r345 = icmp eq i32 %r343, %r344
+  br i1 %r345, label %sc_short_10989, label %sc_rhs_10989
+sc_short_10989:
+  br label %sc_end_10989
+sc_rhs_10989:
+  %r346 = load i32, ptr %r109, align 4
+  %r347 = add i32 0, 1
+  %r348 = icmp eq i32 %r346, %r347
+  br label %sc_rhs_end_10989
+sc_rhs_end_10989:
+  br label %sc_end_10989
+sc_end_10989:
+  %r349 = phi i1 [ true, %sc_short_10989 ], [ %r348, %sc_rhs_end_10989 ]
+  br i1 %r349, label %L10990, label %L10991
 L10990:
-  %r356 = load i32, ptr %r350, align 4
-  %r357 = add i32 0, 0
-  %r358 = icmp ne i32 %r356, %r357
-  br i1 %r358, label %L10991, label %L10992
+  %r350 = add i32 0, 0
+  ret i32 %r350
 L10991:
-  %r359 = load i32, ptr %r131, align 4
-  %r360 = add i32 0, 1
-  %r361 = icmp eq i32 %r359, %r360
-  br i1 %r361, label %L10994, label %L10995
-L10994:
-  %r362 = call i32 @unlink(ptr %r211)
-  br label %L10996
-L10995:
-  br label %L10996
-L10996:
-  %r363 = getelementptr i8, ptr @MSG_CLI_CLANG_STATUS, i64 0
-  %r364 = load ptr, ptr %r363, align 8
-  %r365 = load i32, ptr %r350, align 4
-  %r366 = call i32 (ptr, ...) @printf(ptr %r364, i32 %r365)
-  %r367 = add i32 0, 1
-  ret i32 %r367
+  br label %L10992
 L10992:
-  br label %L10993
+  store [1024 x i8] zeroinitializer, ptr %r351, align 1
+  %r353 = add i32 0, 0
+  store i32 %r353, ptr %r352, align 4
+  %r354 = call i1 @CliHasSlash(ptr %r186)
+  %r355 = xor i1 %r354, -1
+  br i1 %r355, label %L10993, label %L10994
 L10993:
-  %r368 = load i32, ptr %r107, align 4
-  %r369 = add i32 0, 1
-  %r370 = icmp eq i32 %r368, %r369
-  br i1 %r370, label %sc_short_10997, label %sc_rhs_10997
-sc_short_10997:
-  br label %sc_end_10997
-sc_rhs_10997:
-  %r371 = load i32, ptr %r109, align 4
+  store [520 x i8] zeroinitializer, ptr %r356, align 1
+  %r358 = add i32 0, 0
+  store i32 %r358, ptr %r357, align 4
+  %r359 = load i32, ptr %r105, align 4
+  %r360 = add i32 0, 4
+  %r361 = icmp eq i32 %r359, %r360
+  br i1 %r361, label %L10996, label %L10997
+L10996:
+  %r362 = add i32 0, 520
+  %r363 = getelementptr inbounds [3 x i8], ptr @.str_964, i64 0, i64 0
+  call void @CliAppendStr(ptr %r356, ptr %r357, i32 %r362, ptr %r363)
+  br label %L10998
+L10997:
+  %r364 = add i32 0, 520
+  %r365 = getelementptr inbounds [3 x i8], ptr @.str_965, i64 0, i64 0
+  call void @CliAppendStr(ptr %r356, ptr %r357, i32 %r364, ptr %r365)
+  br label %L10998
+L10998:
+  %r366 = add i32 0, 520
+  call void @CliAppendStr(ptr %r356, ptr %r357, i32 %r366, ptr %r186)
+  %r367 = add i32 0, 1024
+  call void @CliAppendQuoted(ptr %r351, ptr %r352, i32 %r367, ptr %r356)
+  br label %L10995
+L10994:
+  %r368 = add i32 0, 1024
+  call void @CliAppendQuoted(ptr %r351, ptr %r352, i32 %r368, ptr %r186)
+  br label %L10995
+L10995:
+  %r370 = call i32 @system(ptr %r351)
+  store i32 %r370, ptr %r369, align 4
+  %r371 = load i32, ptr %r131, align 4
   %r372 = add i32 0, 1
   %r373 = icmp eq i32 %r371, %r372
-  br label %sc_rhs_end_10997
-sc_rhs_end_10997:
-  br label %sc_end_10997
-sc_end_10997:
-  %r374 = phi i1 [ true, %sc_short_10997 ], [ %r373, %sc_rhs_end_10997 ]
-  br i1 %r374, label %L10998, label %L10999
-L10998:
-  %r375 = add i32 0, 0
-  ret i32 %r375
+  br i1 %r373, label %L10999, label %L11000
 L10999:
-  br label %L11000
+  %r374 = call i32 @unlink(ptr %r186)
+  br label %L11001
 L11000:
-  store [1024 x i8] zeroinitializer, ptr %r376, align 1
-  %r378 = add i32 0, 0
-  store i32 %r378, ptr %r377, align 4
-  %r379 = call i1 @CliHasSlash(ptr %r211)
-  %r380 = xor i1 %r379, -1
-  br i1 %r380, label %L11001, label %L11002
+  br label %L11001
 L11001:
-  store [520 x i8] zeroinitializer, ptr %r381, align 1
-  %r383 = add i32 0, 0
-  store i32 %r383, ptr %r382, align 4
-  %r384 = load i32, ptr %r105, align 4
-  %r385 = add i32 0, 4
-  %r386 = icmp eq i32 %r384, %r385
-  br i1 %r386, label %L11004, label %L11005
-L11004:
-  %r387 = add i32 0, 520
-  %r388 = getelementptr inbounds [3 x i8], ptr @.str_964, i64 0, i64 0
-  call void @CliAppendStr(ptr %r381, ptr %r382, i32 %r387, ptr %r388)
-  br label %L11006
-L11005:
-  %r389 = add i32 0, 520
-  %r390 = getelementptr inbounds [3 x i8], ptr @.str_965, i64 0, i64 0
-  call void @CliAppendStr(ptr %r381, ptr %r382, i32 %r389, ptr %r390)
-  br label %L11006
-L11006:
-  %r391 = add i32 0, 520
-  call void @CliAppendStr(ptr %r381, ptr %r382, i32 %r391, ptr %r211)
-  %r392 = add i32 0, 1024
-  call void @CliAppendQuoted(ptr %r376, ptr %r377, i32 %r392, ptr %r381)
-  br label %L11003
+  %r375 = load i32, ptr %r369, align 4
+  %r376 = add i32 0, 0
+  %r377 = icmp ne i32 %r375, %r376
+  br i1 %r377, label %L11002, label %L11003
 L11002:
-  %r393 = add i32 0, 1024
-  call void @CliAppendQuoted(ptr %r376, ptr %r377, i32 %r393, ptr %r211)
-  br label %L11003
-L11003:
-  %r395 = call i32 @system(ptr %r376)
-  store i32 %r395, ptr %r394, align 4
-  %r396 = load i32, ptr %r131, align 4
-  %r397 = add i32 0, 1
-  %r398 = icmp eq i32 %r396, %r397
-  br i1 %r398, label %L11007, label %L11008
+  %r378 = load i32, ptr %r105, align 4
+  %r379 = add i32 0, 4
+  %r380 = icmp eq i32 %r378, %r379
+  br i1 %r380, label %L11005, label %L11006
+L11005:
+  %r381 = load i32, ptr %r369, align 4
+  ret i32 %r381
+L11006:
+  br label %L11007
 L11007:
-  %r399 = call i32 @unlink(ptr %r211)
-  br label %L11009
+  %r383 = load i32, ptr %r369, align 4
+  %r384 = add i32 0, 8
+  %r385 = lshr i32 %r383, %r384
+  %r386 = add i32 0, 255
+  %r387 = and i32 %r385, %r386
+  store i32 %r387, ptr %r382, align 4
+  %r388 = load i32, ptr %r382, align 4
+  %r389 = add i32 0, 0
+  %r390 = icmp eq i32 %r388, %r389
+  br i1 %r390, label %L11008, label %L11009
 L11008:
-  br label %L11009
+  %r391 = add i32 0, 1
+  ret i32 %r391
 L11009:
-  %r400 = load i32, ptr %r394, align 4
-  %r401 = add i32 0, 0
-  %r402 = icmp ne i32 %r400, %r401
-  br i1 %r402, label %L11010, label %L11011
+  br label %L11010
 L11010:
-  %r403 = load i32, ptr %r105, align 4
-  %r404 = add i32 0, 4
-  %r405 = icmp eq i32 %r403, %r404
-  br i1 %r405, label %L11013, label %L11014
-L11013:
-  %r406 = load i32, ptr %r394, align 4
-  ret i32 %r406
-L11014:
-  br label %L11015
-L11015:
-  %r408 = load i32, ptr %r394, align 4
-  %r409 = add i32 0, 8
-  %r410 = lshr i32 %r408, %r409
-  %r411 = add i32 0, 255
-  %r412 = and i32 %r410, %r411
-  store i32 %r412, ptr %r407, align 4
-  %r413 = load i32, ptr %r407, align 4
-  %r414 = add i32 0, 0
-  %r415 = icmp eq i32 %r413, %r414
-  br i1 %r415, label %L11016, label %L11017
-L11016:
-  %r416 = add i32 0, 1
-  ret i32 %r416
-L11017:
-  br label %L11018
-L11018:
-  %r417 = load i32, ptr %r407, align 4
-  ret i32 %r417
-L11011:
-  br label %L11012
-L11012:
-  %r418 = add i32 0, 0
-  ret i32 %r418
+  %r392 = load i32, ptr %r382, align 4
+  ret i32 %r392
+L11003:
+  br label %L11004
+L11004:
+  %r393 = add i32 0, 0
+  ret i32 %r393
 }
 
 define i32 @RunTestDirectory(ptr %p0, i32 %p1, i32 %p2, i32 %p3, i32 %p4, i32 %p5, i32 %p6, i32 %p7, i32 %p8, ptr %p9, i32 %p10, ptr %p11, i32 %p12) {
@@ -112328,15 +112255,15 @@ entry:
   %r15 = call i64 @strlen(ptr %r14)
   %r16 = trunc i64 %r15 to i32
   store i32 %r16, ptr %r13, align 4
-  br label %L11019
-L11019:
+  br label %L11011
+L11011:
   %r17 = load i32, ptr %r13, align 4
   %r18 = add i32 0, 1
   %r19 = icmp sgt i32 %r17, %r18
-  br i1 %r19, label %sc_rhs_11022, label %sc_short_11022
-sc_short_11022:
-  br label %sc_end_11022
-sc_rhs_11022:
+  br i1 %r19, label %sc_rhs_11014, label %sc_short_11014
+sc_short_11014:
+  br label %sc_end_11014
+sc_rhs_11014:
   %r20 = load i32, ptr %r13, align 4
   %r21 = add i32 0, 1
   %r22 = sub nsw i32 %r20, %r21
@@ -112347,10 +112274,10 @@ sc_rhs_11022:
   %r27 = add i32 0, 47
   %r28 = trunc i32 %r27 to i8
   %r29 = icmp eq i8 %r26, %r28
-  br i1 %r29, label %sc_short_11023, label %sc_rhs_11023
-sc_short_11023:
-  br label %sc_end_11023
-sc_rhs_11023:
+  br i1 %r29, label %sc_short_11015, label %sc_rhs_11015
+sc_short_11015:
+  br label %sc_end_11015
+sc_rhs_11015:
   %r30 = load i32, ptr %r13, align 4
   %r31 = add i32 0, 1
   %r32 = sub nsw i32 %r30, %r31
@@ -112361,45 +112288,45 @@ sc_rhs_11023:
   %r37 = add i32 0, 92
   %r38 = trunc i32 %r37 to i8
   %r39 = icmp eq i8 %r36, %r38
-  br label %sc_rhs_end_11023
-sc_rhs_end_11023:
-  br label %sc_end_11023
-sc_end_11023:
-  %r40 = phi i1 [ true, %sc_short_11023 ], [ %r39, %sc_rhs_end_11023 ]
-  br label %sc_rhs_end_11022
-sc_rhs_end_11022:
-  br label %sc_end_11022
-sc_end_11022:
-  %r41 = phi i1 [ false, %sc_short_11022 ], [ %r40, %sc_rhs_end_11022 ]
-  br i1 %r41, label %L11020, label %L11021
-L11020:
+  br label %sc_rhs_end_11015
+sc_rhs_end_11015:
+  br label %sc_end_11015
+sc_end_11015:
+  %r40 = phi i1 [ true, %sc_short_11015 ], [ %r39, %sc_rhs_end_11015 ]
+  br label %sc_rhs_end_11014
+sc_rhs_end_11014:
+  br label %sc_end_11014
+sc_end_11014:
+  %r41 = phi i1 [ false, %sc_short_11014 ], [ %r40, %sc_rhs_end_11014 ]
+  br i1 %r41, label %L11012, label %L11013
+L11012:
   %r42 = load i32, ptr %r13, align 4
   %r43 = add i32 0, 1
   %r44 = sub nsw i32 %r42, %r43
   store i32 %r44, ptr %r13, align 4
-  br label %L11019
-L11021:
+  br label %L11011
+L11013:
   %r46 = add i32 0, 0
   store i32 %r46, ptr %r45, align 4
-  br label %L11024
-L11024:
+  br label %L11016
+L11016:
   %r47 = load i32, ptr %r45, align 4
   %r48 = load i32, ptr %r13, align 4
   %r49 = icmp slt i32 %r47, %r48
-  br i1 %r49, label %sc_rhs_11027, label %sc_short_11027
-sc_short_11027:
-  br label %sc_end_11027
-sc_rhs_11027:
+  br i1 %r49, label %sc_rhs_11019, label %sc_short_11019
+sc_short_11019:
+  br label %sc_end_11019
+sc_rhs_11019:
   %r50 = load i32, ptr %r45, align 4
   %r51 = add i32 0, 511
   %r52 = icmp slt i32 %r50, %r51
-  br label %sc_rhs_end_11027
-sc_rhs_end_11027:
-  br label %sc_end_11027
-sc_end_11027:
-  %r53 = phi i1 [ false, %sc_short_11027 ], [ %r52, %sc_rhs_end_11027 ]
-  br i1 %r53, label %L11025, label %L11026
-L11025:
+  br label %sc_rhs_end_11019
+sc_rhs_end_11019:
+  br label %sc_end_11019
+sc_end_11019:
+  %r53 = phi i1 [ false, %sc_short_11019 ], [ %r52, %sc_rhs_end_11019 ]
+  br i1 %r53, label %L11017, label %L11018
+L11017:
   %r54 = load i32, ptr %r45, align 4
   %r55 = sext i32 %r54 to i64
   %r56 = load ptr, ptr %r1, align 8
@@ -112413,8 +112340,8 @@ L11025:
   %r63 = add i32 0, 1
   %r64 = add nsw i32 %r62, %r63
   store i32 %r64, ptr %r45, align 4
-  br label %L11024
-L11026:
+  br label %L11016
+L11018:
   %r65 = add i32 0, 0
   %r66 = load i32, ptr %r45, align 4
   %r67 = sext i32 %r66 to i64
@@ -112429,14 +112356,14 @@ L11026:
   %r76 = add i32 0, 0
   store i32 %r76, ptr %r75, align 4
   %r77 = load i1, ptr %r70, align 1
-  br i1 %r77, label %L11028, label %L11029
-L11028:
+  br i1 %r77, label %L11020, label %L11021
+L11020:
   %r78 = add i32 0, 1024
   %r79 = sext i32 %r78 to i64
   %r80 = getelementptr inbounds [48 x i8], ptr @.str_966, i64 0, i64 0
   %r81 = call i32 (ptr, i64, ptr, ...) @snprintf(ptr %r74, i64 %r79, ptr %r80, ptr %r12, ptr %r12)
-  br label %L11030
-L11029:
+  br label %L11022
+L11021:
   %r82 = add i32 0, 1024
   %r83 = getelementptr inbounds [6 x i8], ptr @.str_967, i64 0, i64 0
   call void @CliAppendStr(ptr %r74, ptr %r75, i32 %r82, ptr %r83)
@@ -112445,48 +112372,48 @@ L11029:
   %r85 = add i32 0, 1024
   %r86 = getelementptr inbounds [73 x i8], ptr @.str_968, i64 0, i64 0
   call void @CliAppendStr(ptr %r74, ptr %r75, i32 %r85, ptr %r86)
-  br label %L11030
-L11030:
+  br label %L11022
+L11022:
   %r88 = getelementptr inbounds [2 x i8], ptr @.str_936, i64 0, i64 0
   %r89 = call ptr @popen(ptr %r74, ptr %r88)
   store ptr %r89, ptr %r87, align 8
   %r90 = load ptr, ptr %r87, align 8
   %r91 = icmp eq ptr %r90, null
-  br i1 %r91, label %L11031, label %L11032
-L11031:
+  br i1 %r91, label %L11023, label %L11024
+L11023:
   %r92 = getelementptr i8, ptr @MSG_CLI_TEST_SCAN_FAIL, i64 0
   %r93 = load ptr, ptr %r92, align 8
   %r94 = call i32 (ptr, ...) @printf(ptr %r93, ptr %r12)
   %r95 = add i32 0, 1
   ret i32 %r95
-L11032:
-  br label %L11033
-L11033:
+L11024:
+  br label %L11025
+L11025:
   store [32768 x i8] zeroinitializer, ptr %r96, align 1
   %r98 = add i32 0, 0
   store i32 %r98, ptr %r97, align 4
   %r100 = load ptr, ptr %r87, align 8
   %r101 = call i32 @getc(ptr %r100)
   store i32 %r101, ptr %r99, align 4
-  br label %L11034
-L11034:
+  br label %L11026
+L11026:
   %r102 = load i32, ptr %r99, align 4
   %r103 = add i32 0, 0
   %r104 = icmp sge i32 %r102, %r103
-  br i1 %r104, label %sc_rhs_11037, label %sc_short_11037
-sc_short_11037:
-  br label %sc_end_11037
-sc_rhs_11037:
+  br i1 %r104, label %sc_rhs_11029, label %sc_short_11029
+sc_short_11029:
+  br label %sc_end_11029
+sc_rhs_11029:
   %r105 = load i32, ptr %r97, align 4
   %r106 = add i32 0, 32766
   %r107 = icmp slt i32 %r105, %r106
-  br label %sc_rhs_end_11037
-sc_rhs_end_11037:
-  br label %sc_end_11037
-sc_end_11037:
-  %r108 = phi i1 [ false, %sc_short_11037 ], [ %r107, %sc_rhs_end_11037 ]
-  br i1 %r108, label %L11035, label %L11036
-L11035:
+  br label %sc_rhs_end_11029
+sc_rhs_end_11029:
+  br label %sc_end_11029
+sc_end_11029:
+  %r108 = phi i1 [ false, %sc_short_11029 ], [ %r107, %sc_rhs_end_11029 ]
+  br i1 %r108, label %L11027, label %L11028
+L11027:
   %r109 = load i32, ptr %r99, align 4
   %r110 = load i32, ptr %r97, align 4
   %r111 = sext i32 %r110 to i64
@@ -112500,8 +112427,8 @@ L11035:
   %r117 = load ptr, ptr %r87, align 8
   %r118 = call i32 @getc(ptr %r117)
   store i32 %r118, ptr %r99, align 4
-  br label %L11034
-L11036:
+  br label %L11026
+L11028:
   %r119 = add i32 0, 0
   %r120 = load i32, ptr %r97, align 4
   %r121 = sext i32 %r120 to i64
@@ -112519,26 +112446,26 @@ L11036:
   store ptr %r132, ptr %r130, align 8
   %r134 = add i32 0, 0
   store i32 %r134, ptr %r133, align 4
-  br label %L11038
-L11038:
+  br label %L11030
+L11030:
   %r135 = load i32, ptr %r133, align 4
   %r136 = load i32, ptr %r97, align 4
   %r137 = icmp slt i32 %r135, %r136
-  br i1 %r137, label %L11039, label %L11040
-L11039:
+  br i1 %r137, label %L11031, label %L11032
+L11031:
   store [512 x i8] zeroinitializer, ptr %r138, align 1
   store [512 x i8] zeroinitializer, ptr %r139, align 1
   %r141 = add i32 0, 0
   store i32 %r141, ptr %r140, align 4
-  br label %L11041
-L11041:
+  br label %L11033
+L11033:
   %r142 = load i32, ptr %r133, align 4
   %r143 = load i32, ptr %r97, align 4
   %r144 = icmp slt i32 %r142, %r143
-  br i1 %r144, label %sc_rhs_11044, label %sc_short_11044
-sc_short_11044:
-  br label %sc_end_11044
-sc_rhs_11044:
+  br i1 %r144, label %sc_rhs_11036, label %sc_short_11036
+sc_short_11036:
+  br label %sc_end_11036
+sc_rhs_11036:
   %r145 = load i32, ptr %r133, align 4
   %r146 = sext i32 %r145 to i64
   %r147 = getelementptr inbounds [32768 x i8], ptr %r96, i64 0, i64 %r146
@@ -112546,13 +112473,13 @@ sc_rhs_11044:
   %r149 = add i32 0, 10
   %r150 = trunc i32 %r149 to i8
   %r151 = icmp ne i8 %r148, %r150
-  br label %sc_rhs_end_11044
-sc_rhs_end_11044:
-  br label %sc_end_11044
-sc_end_11044:
-  %r152 = phi i1 [ false, %sc_short_11044 ], [ %r151, %sc_rhs_end_11044 ]
-  br i1 %r152, label %L11042, label %L11043
-L11042:
+  br label %sc_rhs_end_11036
+sc_rhs_end_11036:
+  br label %sc_end_11036
+sc_end_11036:
+  %r152 = phi i1 [ false, %sc_short_11036 ], [ %r151, %sc_rhs_end_11036 ]
+  br i1 %r152, label %L11034, label %L11035
+L11034:
   %r153 = load i32, ptr %r133, align 4
   %r154 = sext i32 %r153 to i64
   %r155 = getelementptr inbounds [32768 x i8], ptr %r96, i64 0, i64 %r154
@@ -112560,20 +112487,20 @@ L11042:
   %r157 = add i32 0, 13
   %r158 = trunc i32 %r157 to i8
   %r159 = icmp ne i8 %r156, %r158
-  br i1 %r159, label %sc_rhs_11045, label %sc_short_11045
-sc_short_11045:
-  br label %sc_end_11045
-sc_rhs_11045:
+  br i1 %r159, label %sc_rhs_11037, label %sc_short_11037
+sc_short_11037:
+  br label %sc_end_11037
+sc_rhs_11037:
   %r160 = load i32, ptr %r140, align 4
   %r161 = add i32 0, 511
   %r162 = icmp slt i32 %r160, %r161
-  br label %sc_rhs_end_11045
-sc_rhs_end_11045:
-  br label %sc_end_11045
-sc_end_11045:
-  %r163 = phi i1 [ false, %sc_short_11045 ], [ %r162, %sc_rhs_end_11045 ]
-  br i1 %r163, label %L11046, label %L11047
-L11046:
+  br label %sc_rhs_end_11037
+sc_rhs_end_11037:
+  br label %sc_end_11037
+sc_end_11037:
+  %r163 = phi i1 [ false, %sc_short_11037 ], [ %r162, %sc_rhs_end_11037 ]
+  br i1 %r163, label %L11038, label %L11039
+L11038:
   %r164 = load i32, ptr %r133, align 4
   %r165 = sext i32 %r164 to i64
   %r166 = getelementptr inbounds [32768 x i8], ptr %r96, i64 0, i64 %r165
@@ -112586,23 +112513,23 @@ L11046:
   %r172 = add i32 0, 1
   %r173 = add nsw i32 %r171, %r172
   store i32 %r173, ptr %r140, align 4
-  br label %L11048
-L11047:
-  br label %L11048
-L11048:
+  br label %L11040
+L11039:
+  br label %L11040
+L11040:
   %r174 = load i32, ptr %r133, align 4
   %r175 = add i32 0, 1
   %r176 = add nsw i32 %r174, %r175
   store i32 %r176, ptr %r133, align 4
-  br label %L11041
-L11043:
+  br label %L11033
+L11035:
   %r177 = load i32, ptr %r133, align 4
   %r178 = load i32, ptr %r97, align 4
   %r179 = icmp slt i32 %r177, %r178
-  br i1 %r179, label %sc_rhs_11049, label %sc_short_11049
-sc_short_11049:
-  br label %sc_end_11049
-sc_rhs_11049:
+  br i1 %r179, label %sc_rhs_11041, label %sc_short_11041
+sc_short_11041:
+  br label %sc_end_11041
+sc_rhs_11041:
   %r180 = load i32, ptr %r133, align 4
   %r181 = sext i32 %r180 to i64
   %r182 = getelementptr inbounds [32768 x i8], ptr %r96, i64 0, i64 %r181
@@ -112610,21 +112537,21 @@ sc_rhs_11049:
   %r184 = add i32 0, 10
   %r185 = trunc i32 %r184 to i8
   %r186 = icmp eq i8 %r183, %r185
-  br label %sc_rhs_end_11049
-sc_rhs_end_11049:
-  br label %sc_end_11049
-sc_end_11049:
-  %r187 = phi i1 [ false, %sc_short_11049 ], [ %r186, %sc_rhs_end_11049 ]
-  br i1 %r187, label %L11050, label %L11051
-L11050:
+  br label %sc_rhs_end_11041
+sc_rhs_end_11041:
+  br label %sc_end_11041
+sc_end_11041:
+  %r187 = phi i1 [ false, %sc_short_11041 ], [ %r186, %sc_rhs_end_11041 ]
+  br i1 %r187, label %L11042, label %L11043
+L11042:
   %r188 = load i32, ptr %r133, align 4
   %r189 = add i32 0, 1
   %r190 = add nsw i32 %r188, %r189
   store i32 %r190, ptr %r133, align 4
-  br label %L11052
-L11051:
-  br label %L11052
-L11052:
+  br label %L11044
+L11043:
+  br label %L11044
+L11044:
   %r191 = add i32 0, 0
   %r192 = load i32, ptr %r140, align 4
   %r193 = sext i32 %r192 to i64
@@ -112634,34 +112561,34 @@ L11052:
   %r196 = load i32, ptr %r140, align 4
   %r197 = add i32 0, 0
   %r198 = icmp sgt i32 %r196, %r197
-  br i1 %r198, label %L11053, label %L11054
-L11053:
+  br i1 %r198, label %L11045, label %L11046
+L11045:
   %r199 = load i1, ptr %r70, align 1
-  br i1 %r199, label %sc_rhs_11056, label %sc_short_11056
-sc_short_11056:
-  br label %sc_end_11056
-sc_rhs_11056:
+  br i1 %r199, label %sc_rhs_11048, label %sc_short_11048
+sc_short_11048:
+  br label %sc_end_11048
+sc_rhs_11048:
   %r200 = call i1 @CliHasSlash(ptr %r138)
   %r201 = xor i1 %r200, -1
-  br label %sc_rhs_end_11056
-sc_rhs_end_11056:
-  br label %sc_end_11056
-sc_end_11056:
-  %r202 = phi i1 [ false, %sc_short_11056 ], [ %r201, %sc_rhs_end_11056 ]
-  br i1 %r202, label %L11057, label %L11058
-L11057:
+  br label %sc_rhs_end_11048
+sc_rhs_end_11048:
+  br label %sc_end_11048
+sc_end_11048:
+  %r202 = phi i1 [ false, %sc_short_11048 ], [ %r201, %sc_rhs_end_11048 ]
+  br i1 %r202, label %L11049, label %L11050
+L11049:
   %r203 = add i32 0, 512
   %r204 = sext i32 %r203 to i64
   %r205 = getelementptr inbounds [6 x i8], ptr @.str_969, i64 0, i64 0
   %r206 = call i32 (ptr, i64, ptr, ...) @snprintf(ptr %r139, i64 %r204, ptr %r205, ptr %r12, ptr %r138)
-  br label %L11059
-L11058:
+  br label %L11051
+L11050:
   %r207 = add i32 0, 512
   %r208 = sext i32 %r207 to i64
   %r209 = getelementptr inbounds [3 x i8], ptr @.str_689, i64 0, i64 0
   %r210 = call i32 (ptr, i64, ptr, ...) @snprintf(ptr %r139, i64 %r208, ptr %r209, ptr %r138)
-  br label %L11059
-L11059:
+  br label %L11051
+L11051:
   %r211 = getelementptr i8, ptr @MSG_CLI_TEST_RUNNING, i64 0
   %r212 = load ptr, ptr %r211, align 8
   %r213 = call i32 (ptr, ...) @printf(ptr %r212, ptr %r139)
@@ -112687,26 +112614,26 @@ L11059:
   %r233 = load i32, ptr %r217, align 4
   %r234 = add i32 0, 0
   %r235 = icmp eq i32 %r233, %r234
-  br i1 %r235, label %L11060, label %L11061
-L11060:
+  br i1 %r235, label %L11052, label %L11053
+L11052:
   %r236 = load i32, ptr %r126, align 4
   %r237 = add i32 0, 1
   %r238 = add nsw i32 %r236, %r237
   store i32 %r238, ptr %r126, align 4
-  br label %L11062
-L11061:
+  br label %L11054
+L11053:
   %r239 = load i32, ptr %r128, align 4
   %r240 = add i32 0, 1
   %r241 = add nsw i32 %r239, %r240
   store i32 %r241, ptr %r128, align 4
-  br label %L11062
-L11062:
-  br label %L11055
+  br label %L11054
 L11054:
-  br label %L11055
-L11055:
-  br label %L11038
-L11040:
+  br label %L11047
+L11046:
+  br label %L11047
+L11047:
+  br label %L11030
+L11032:
   %r243 = load i32, ptr %r126, align 4
   %r244 = load i32, ptr %r128, align 4
   %r245 = add nsw i32 %r243, %r244
@@ -112714,16 +112641,16 @@ L11040:
   %r246 = load i32, ptr %r242, align 4
   %r247 = add i32 0, 0
   %r248 = icmp eq i32 %r246, %r247
-  br i1 %r248, label %L11063, label %L11064
-L11063:
+  br i1 %r248, label %L11055, label %L11056
+L11055:
   %r249 = getelementptr i8, ptr @MSG_CLI_TEST_NO_FILES, i64 0
   %r250 = load ptr, ptr %r249, align 8
   %r251 = call i32 (ptr, ...) @printf(ptr %r250, ptr %r12)
   %r252 = add i32 0, 1
   ret i32 %r252
-L11064:
-  br label %L11065
-L11065:
+L11056:
+  br label %L11057
+L11057:
   %r253 = getelementptr i8, ptr @MSG_CLI_TEST_SEP, i64 0
   %r254 = load ptr, ptr %r253, align 8
   %r255 = call i32 (ptr, ...) @printf(ptr %r254)
@@ -112739,13 +112666,13 @@ L11065:
   %r265 = load i32, ptr %r128, align 4
   %r266 = add i32 0, 0
   %r267 = icmp sgt i32 %r265, %r266
-  br i1 %r267, label %L11066, label %L11067
-L11066:
+  br i1 %r267, label %L11058, label %L11059
+L11058:
   %r268 = add i32 0, 1
   ret i32 %r268
-L11067:
-  br label %L11068
-L11068:
+L11059:
+  br label %L11060
+L11060:
   %r269 = add i32 0, 0
   ret i32 %r269
 }
@@ -112792,14 +112719,14 @@ entry:
   %r2 = load i32, ptr %r1, align 4
   %r3 = add i32 0, 2
   %r4 = icmp slt i32 %r2, %r3
-  br i1 %r4, label %L11069, label %L11070
-L11069:
+  br i1 %r4, label %L11061, label %L11062
+L11061:
   call void @PrintUsage()
   %r5 = add i32 0, 0
   ret i32 %r5
-L11070:
-  br label %L11071
-L11071:
+L11062:
+  br label %L11063
+L11063:
   %r7 = add i32 0, 0
   store i32 %r7, ptr %r6, align 4
   %r9 = add i32 0, 0
@@ -112842,23 +112769,23 @@ L11071:
   %r44 = call i32 @strcmp(ptr %r42, ptr %r43)
   %r45 = add i32 0, 0
   %r46 = icmp eq i32 %r44, %r45
-  br i1 %r46, label %L11072, label %L11073
-L11072:
+  br i1 %r46, label %L11064, label %L11065
+L11064:
   %r47 = add i32 0, 1
   store i32 %r47, ptr %r6, align 4
   %r48 = add i32 0, 2
   store i32 %r48, ptr %r36, align 4
-  br label %L11074
-L11073:
-  br label %L11074
-L11074:
-  br label %L11075
-L11075:
+  br label %L11066
+L11065:
+  br label %L11066
+L11066:
+  br label %L11067
+L11067:
   %r49 = load i32, ptr %r36, align 4
   %r50 = load i32, ptr %r1, align 4
   %r51 = icmp slt i32 %r49, %r50
-  br i1 %r51, label %L11076, label %L11077
-L11076:
+  br i1 %r51, label %L11068, label %L11069
+L11068:
   %r53 = load i32, ptr %r36, align 4
   %r54 = sext i32 %r53 to i64
   %r55 = getelementptr i8, ptr %p1, i64 0
@@ -112868,117 +112795,117 @@ L11076:
   %r58 = load ptr, ptr %r52, align 8
   %r59 = getelementptr inbounds [3 x i8], ptr @.str_971, i64 0, i64 0
   %r60 = call i1 @__vb_str_eq(ptr %r58, ptr %r59)
-  br i1 %r60, label %L11079, label %L11081
-L11081:
+  br i1 %r60, label %L11071, label %L11073
+L11073:
   %r61 = getelementptr inbounds [7 x i8], ptr @.str_972, i64 0, i64 0
   %r62 = call i1 @__vb_str_eq(ptr %r58, ptr %r61)
-  br i1 %r62, label %L11079, label %L11080
-L11079:
+  br i1 %r62, label %L11071, label %L11072
+L11071:
   call void @PrintUsage()
   %r63 = add i32 0, 0
   ret i32 %r63
-L11080:
+L11072:
   %r64 = getelementptr inbounds [10 x i8], ptr @.str_973, i64 0, i64 0
   %r65 = call i1 @__vb_str_eq(ptr %r58, ptr %r64)
-  br i1 %r65, label %L11082, label %L11083
-L11082:
+  br i1 %r65, label %L11074, label %L11075
+L11074:
   %r66 = getelementptr i8, ptr @MSG_CLI_VERSION, i64 0
   %r67 = load ptr, ptr %r66, align 8
   %r68 = call i32 (ptr, ...) @printf(ptr %r67)
   %r69 = add i32 0, 0
   ret i32 %r69
-L11083:
+L11075:
   %r70 = getelementptr inbounds [7 x i8], ptr @.str_974, i64 0, i64 0
   %r71 = call i1 @__vb_str_eq(ptr %r58, ptr %r70)
-  br i1 %r71, label %L11084, label %L11085
-L11084:
+  br i1 %r71, label %L11076, label %L11077
+L11076:
   %r72 = add i32 0, 1
   store i32 %r72, ptr %r6, align 4
-  br label %L11078
-L11085:
+  br label %L11070
+L11077:
   %r73 = getelementptr inbounds [6 x i8], ptr @.str_975, i64 0, i64 0
   %r74 = call i1 @__vb_str_eq(ptr %r58, ptr %r73)
-  br i1 %r74, label %L11086, label %L11087
-L11086:
+  br i1 %r74, label %L11078, label %L11079
+L11078:
   %r75 = add i32 0, 1
   store i32 %r75, ptr %r8, align 4
-  br label %L11078
-L11087:
+  br label %L11070
+L11079:
   %r76 = getelementptr inbounds [5 x i8], ptr @.str_976, i64 0, i64 0
   %r77 = call i1 @__vb_str_eq(ptr %r58, ptr %r76)
-  br i1 %r77, label %L11088, label %L11089
-L11088:
+  br i1 %r77, label %L11080, label %L11081
+L11080:
   %r78 = add i32 0, 1
   store i32 %r78, ptr %r10, align 4
-  br label %L11078
-L11089:
+  br label %L11070
+L11081:
   %r79 = getelementptr inbounds [5 x i8], ptr @.str_977, i64 0, i64 0
   %r80 = call i1 @__vb_str_eq(ptr %r58, ptr %r79)
-  br i1 %r80, label %L11090, label %L11091
-L11090:
+  br i1 %r80, label %L11082, label %L11083
+L11082:
   %r81 = add i32 0, 1
   store i32 %r81, ptr %r12, align 4
-  br label %L11078
-L11091:
+  br label %L11070
+L11083:
   %r82 = getelementptr inbounds [8 x i8], ptr @.str_978, i64 0, i64 0
   %r83 = call i1 @__vb_str_eq(ptr %r58, ptr %r82)
-  br i1 %r83, label %L11092, label %L11093
-L11092:
+  br i1 %r83, label %L11084, label %L11085
+L11084:
   %r84 = add i32 0, 1
   store i32 %r84, ptr %r14, align 4
-  br label %L11078
-L11093:
+  br label %L11070
+L11085:
   %r85 = getelementptr inbounds [15 x i8], ptr @.str_979, i64 0, i64 0
   %r86 = call i1 @__vb_str_eq(ptr %r58, ptr %r85)
-  br i1 %r86, label %L11094, label %L11095
-L11094:
+  br i1 %r86, label %L11086, label %L11087
+L11086:
   %r87 = getelementptr i8, ptr @cli_arenaReport, i64 0
   %r88 = add i32 0, 1
   store i32 %r88, ptr %r87, align 4
-  br label %L11078
-L11095:
+  br label %L11070
+L11087:
   %r89 = getelementptr inbounds [15 x i8], ptr @.str_980, i64 0, i64 0
   %r90 = call i1 @__vb_str_eq(ptr %r58, ptr %r89)
-  br i1 %r90, label %L11096, label %L11097
-L11096:
+  br i1 %r90, label %L11088, label %L11089
+L11088:
   %r91 = getelementptr i8, ptr @cli_boundsCheck, i64 0
   %r92 = add i32 0, 1
   store i32 %r92, ptr %r91, align 4
-  br label %L11078
-L11097:
+  br label %L11070
+L11089:
   %r93 = getelementptr inbounds [3 x i8], ptr @.str_981, i64 0, i64 0
   %r94 = call i1 @__vb_str_eq(ptr %r58, ptr %r93)
-  br i1 %r94, label %L11098, label %L11100
-L11100:
+  br i1 %r94, label %L11090, label %L11092
+L11092:
   %r95 = getelementptr inbounds [8 x i8], ptr @.str_982, i64 0, i64 0
   %r96 = call i1 @__vb_str_eq(ptr %r58, ptr %r95)
-  br i1 %r96, label %L11098, label %L11099
-L11098:
+  br i1 %r96, label %L11090, label %L11091
+L11090:
   %r97 = getelementptr i8, ptr @cli_debugInfo, i64 0
   %r98 = add i32 0, 1
   store i32 %r98, ptr %r97, align 4
-  br label %L11078
-L11099:
+  br label %L11070
+L11091:
   %r99 = getelementptr inbounds [12 x i8], ptr @.str_983, i64 0, i64 0
   %r100 = call i1 @__vb_str_eq(ptr %r58, ptr %r99)
-  br i1 %r100, label %L11101, label %L11102
-L11101:
+  br i1 %r100, label %L11093, label %L11094
+L11093:
   %r101 = load i32, ptr %r36, align 4
   %r102 = add i32 0, 1
   %r103 = add nsw i32 %r101, %r102
   %r104 = load i32, ptr %r1, align 4
   %r105 = icmp sge i32 %r103, %r104
-  br i1 %r105, label %L11103, label %L11104
-L11103:
+  br i1 %r105, label %L11095, label %L11096
+L11095:
   %r106 = getelementptr i8, ptr @MSG_CLI_ERR_STACK_ARG, i64 0
   %r107 = load ptr, ptr %r106, align 8
   %r108 = call i32 (ptr, ...) @printf(ptr %r107)
   call void @PrintUsage()
   %r109 = add i32 0, 1
   ret i32 %r109
-L11104:
-  br label %L11105
-L11105:
+L11096:
+  br label %L11097
+L11097:
   %r110 = load i32, ptr %r36, align 4
   %r111 = add i32 0, 1
   %r112 = add nsw i32 %r110, %r111
@@ -112994,21 +112921,21 @@ L11105:
   %r121 = add i32 0, 0
   %r122 = sext i32 %r121 to i64
   %r123 = icmp slt i64 %r120, %r122
-  br i1 %r123, label %L11106, label %L11107
-L11106:
+  br i1 %r123, label %L11098, label %L11099
+L11098:
   %r124 = getelementptr i8, ptr @MSG_CLI_ERR_STACK_ARG, i64 0
   %r125 = load ptr, ptr %r124, align 8
   %r126 = call i32 (ptr, ...) @printf(ptr %r125)
   %r127 = add i32 0, 1
   ret i32 %r127
-L11107:
-  br label %L11108
-L11108:
+L11099:
+  br label %L11100
+L11100:
   %r128 = getelementptr i8, ptr @cli_maxStackOverride, i64 0
   %r129 = load i64, ptr %r113, align 8
   store i64 %r129, ptr %r128, align 8
-  br label %L11078
-L11102:
+  br label %L11070
+L11094:
   %r130 = load ptr, ptr %r52, align 8
   %r131 = getelementptr inbounds [13 x i8], ptr @.str_984, i64 0, i64 0
   %r132 = add i32 0, 12
@@ -113016,8 +112943,8 @@ L11102:
   %r134 = call i32 @strncmp(ptr %r130, ptr %r131, i64 %r133)
   %r135 = add i32 0, 0
   %r136 = icmp eq i32 %r134, %r135
-  br i1 %r136, label %L11109, label %L11110
-L11109:
+  br i1 %r136, label %L11101, label %L11102
+L11101:
   %r138 = load ptr, ptr %r52, align 8
   %r139 = add i32 0, 12
   %r140 = sext i32 %r139 to i64
@@ -113028,69 +112955,69 @@ L11109:
   %r144 = add i32 0, 0
   %r145 = sext i32 %r144 to i64
   %r146 = icmp slt i64 %r143, %r145
-  br i1 %r146, label %L11111, label %L11112
-L11111:
+  br i1 %r146, label %L11103, label %L11104
+L11103:
   %r147 = getelementptr i8, ptr @MSG_CLI_ERR_STACK_ARG, i64 0
   %r148 = load ptr, ptr %r147, align 8
   %r149 = call i32 (ptr, ...) @printf(ptr %r148)
   %r150 = add i32 0, 1
   ret i32 %r150
-L11112:
-  br label %L11113
-L11113:
+L11104:
+  br label %L11105
+L11105:
   %r151 = getelementptr i8, ptr @cli_maxStackOverride, i64 0
   %r152 = load i64, ptr %r137, align 8
   store i64 %r152, ptr %r151, align 8
-  br label %L11078
-L11110:
+  br label %L11070
+L11102:
   %r153 = getelementptr inbounds [12 x i8], ptr @.str_985, i64 0, i64 0
   %r154 = call i1 @__vb_str_eq(ptr %r58, ptr %r153)
-  br i1 %r154, label %L11114, label %L11115
-L11114:
+  br i1 %r154, label %L11106, label %L11107
+L11106:
   %r155 = add i32 0, 1
   store i32 %r155, ptr %r16, align 4
-  br label %L11078
-L11115:
+  br label %L11070
+L11107:
   %r156 = getelementptr inbounds [3 x i8], ptr @.str_986, i64 0, i64 0
   %r157 = call i1 @__vb_str_eq(ptr %r58, ptr %r156)
-  br i1 %r157, label %L11116, label %L11118
-L11118:
+  br i1 %r157, label %L11108, label %L11110
+L11110:
   %r158 = getelementptr inbounds [11 x i8], ptr @.str_987, i64 0, i64 0
   %r159 = call i1 @__vb_str_eq(ptr %r58, ptr %r158)
-  br i1 %r159, label %L11116, label %L11117
-L11116:
+  br i1 %r159, label %L11108, label %L11109
+L11108:
   %r160 = add i32 0, 1
   store i32 %r160, ptr %r18, align 4
-  br label %L11078
-L11117:
+  br label %L11070
+L11109:
   %r161 = getelementptr inbounds [9 x i8], ptr @.str_988, i64 0, i64 0
   %r162 = call i1 @__vb_str_eq(ptr %r58, ptr %r161)
-  br i1 %r162, label %L11119, label %L11120
-L11119:
+  br i1 %r162, label %L11111, label %L11112
+L11111:
   %r163 = add i32 0, 1
   store i32 %r163, ptr %r20, align 4
-  br label %L11078
-L11120:
+  br label %L11070
+L11112:
   %r164 = getelementptr inbounds [9 x i8], ptr @.str_989, i64 0, i64 0
   %r165 = call i1 @__vb_str_eq(ptr %r58, ptr %r164)
-  br i1 %r165, label %L11121, label %L11122
-L11121:
+  br i1 %r165, label %L11113, label %L11114
+L11113:
   %r166 = load i32, ptr %r36, align 4
   %r167 = add i32 0, 1
   %r168 = add nsw i32 %r166, %r167
   %r169 = load i32, ptr %r1, align 4
   %r170 = icmp sge i32 %r168, %r169
-  br i1 %r170, label %L11123, label %L11124
-L11123:
+  br i1 %r170, label %L11115, label %L11116
+L11115:
   %r171 = getelementptr i8, ptr @MSG_CLI_ERR_TARGET_ARG, i64 0
   %r172 = load ptr, ptr %r171, align 8
   %r173 = call i32 (ptr, ...) @printf(ptr %r172)
   call void @PrintUsage()
   %r174 = add i32 0, 1
   ret i32 %r174
-L11124:
-  br label %L11125
-L11125:
+L11116:
+  br label %L11117
+L11117:
   %r175 = load i32, ptr %r36, align 4
   %r176 = add i32 0, 1
   %r177 = add nsw i32 %r175, %r176
@@ -113105,8 +113032,8 @@ L11125:
   %r185 = load i32, ptr %r178, align 4
   %r186 = add i32 0, 0
   %r187 = icmp slt i32 %r185, %r186
-  br i1 %r187, label %L11126, label %L11127
-L11126:
+  br i1 %r187, label %L11118, label %L11119
+L11118:
   %r188 = getelementptr i8, ptr @MSG_CLI_ERR_UNKNOWN_TARGET, i64 0
   %r189 = load ptr, ptr %r188, align 8
   %r190 = load i32, ptr %r36, align 4
@@ -113117,13 +113044,13 @@ L11126:
   %r195 = call i32 (ptr, ...) @printf(ptr %r189, ptr %r194)
   %r196 = add i32 0, 1
   ret i32 %r196
-L11127:
-  br label %L11128
-L11128:
+L11119:
+  br label %L11120
+L11120:
   %r197 = load i32, ptr %r178, align 4
   store i32 %r197, ptr %r22, align 4
-  br label %L11078
-L11122:
+  br label %L11070
+L11114:
   %r198 = load ptr, ptr %r52, align 8
   %r199 = getelementptr inbounds [10 x i8], ptr @.str_990, i64 0, i64 0
   %r200 = add i32 0, 9
@@ -113131,8 +113058,8 @@ L11122:
   %r202 = call i32 @strncmp(ptr %r198, ptr %r199, i64 %r201)
   %r203 = add i32 0, 0
   %r204 = icmp eq i32 %r202, %r203
-  br i1 %r204, label %L11129, label %L11130
-L11129:
+  br i1 %r204, label %L11121, label %L11122
+L11121:
   store [128 x i8] zeroinitializer, ptr %r205, align 1
   %r207 = load ptr, ptr %r52, align 8
   %r208 = call i64 @strlen(ptr %r207)
@@ -113142,25 +113069,25 @@ L11129:
   store i32 %r211, ptr %r210, align 4
   %r213 = add i32 0, 0
   store i32 %r213, ptr %r212, align 4
-  br label %L11131
-L11131:
+  br label %L11123
+L11123:
   %r214 = load i32, ptr %r210, align 4
   %r215 = load i32, ptr %r206, align 4
   %r216 = icmp slt i32 %r214, %r215
-  br i1 %r216, label %sc_rhs_11134, label %sc_short_11134
-sc_short_11134:
-  br label %sc_end_11134
-sc_rhs_11134:
+  br i1 %r216, label %sc_rhs_11126, label %sc_short_11126
+sc_short_11126:
+  br label %sc_end_11126
+sc_rhs_11126:
   %r217 = load i32, ptr %r212, align 4
   %r218 = add i32 0, 127
   %r219 = icmp slt i32 %r217, %r218
-  br label %sc_rhs_end_11134
-sc_rhs_end_11134:
-  br label %sc_end_11134
-sc_end_11134:
-  %r220 = phi i1 [ false, %sc_short_11134 ], [ %r219, %sc_rhs_end_11134 ]
-  br i1 %r220, label %L11132, label %L11133
-L11132:
+  br label %sc_rhs_end_11126
+sc_rhs_end_11126:
+  br label %sc_end_11126
+sc_end_11126:
+  %r220 = phi i1 [ false, %sc_short_11126 ], [ %r219, %sc_rhs_end_11126 ]
+  br i1 %r220, label %L11124, label %L11125
+L11124:
   %r221 = load i32, ptr %r210, align 4
   %r222 = sext i32 %r221 to i64
   %r223 = load ptr, ptr %r52, align 8
@@ -113178,8 +113105,8 @@ L11132:
   %r233 = add i32 0, 1
   %r234 = add nsw i32 %r232, %r233
   store i32 %r234, ptr %r210, align 4
-  br label %L11131
-L11133:
+  br label %L11123
+L11125:
   %r235 = add i32 0, 0
   %r236 = load i32, ptr %r212, align 4
   %r237 = sext i32 %r236 to i64
@@ -113191,40 +113118,40 @@ L11133:
   %r242 = load i32, ptr %r240, align 4
   %r243 = add i32 0, 0
   %r244 = icmp slt i32 %r242, %r243
-  br i1 %r244, label %L11135, label %L11136
-L11135:
+  br i1 %r244, label %L11127, label %L11128
+L11127:
   %r245 = getelementptr i8, ptr @MSG_CLI_ERR_UNKNOWN_TARGET, i64 0
   %r246 = load ptr, ptr %r245, align 8
   %r247 = call i32 (ptr, ...) @printf(ptr %r246, ptr %r205)
   %r248 = add i32 0, 1
   ret i32 %r248
-L11136:
-  br label %L11137
-L11137:
+L11128:
+  br label %L11129
+L11129:
   %r249 = load i32, ptr %r240, align 4
   store i32 %r249, ptr %r22, align 4
-  br label %L11078
-L11130:
+  br label %L11070
+L11122:
   %r250 = getelementptr inbounds [3 x i8], ptr @.str_991, i64 0, i64 0
   %r251 = call i1 @__vb_str_eq(ptr %r58, ptr %r250)
-  br i1 %r251, label %L11138, label %L11139
-L11138:
+  br i1 %r251, label %L11130, label %L11131
+L11130:
   %r252 = load i32, ptr %r36, align 4
   %r253 = add i32 0, 1
   %r254 = add nsw i32 %r252, %r253
   %r255 = load i32, ptr %r1, align 4
   %r256 = icmp sge i32 %r254, %r255
-  br i1 %r256, label %L11140, label %L11141
-L11140:
+  br i1 %r256, label %L11132, label %L11133
+L11132:
   %r257 = getelementptr i8, ptr @MSG_CLI_ERR_O_ARG, i64 0
   %r258 = load ptr, ptr %r257, align 8
   %r259 = call i32 (ptr, ...) @printf(ptr %r258)
   call void @PrintUsage()
   %r260 = add i32 0, 1
   ret i32 %r260
-L11141:
-  br label %L11142
-L11142:
+L11133:
+  br label %L11134
+L11134:
   %r261 = load i32, ptr %r36, align 4
   %r262 = add i32 0, 1
   %r263 = add nsw i32 %r261, %r262
@@ -113235,28 +113162,28 @@ L11142:
   %r267 = getelementptr inbounds ptr, ptr %r266, i64 %r265
   %r268 = load ptr, ptr %r267, align 8
   store ptr %r268, ptr %r33, align 8
-  br label %L11078
-L11139:
+  br label %L11070
+L11131:
   %r269 = getelementptr inbounds [3 x i8], ptr @.str_992, i64 0, i64 0
   %r270 = call i1 @__vb_str_eq(ptr %r58, ptr %r269)
-  br i1 %r270, label %L11143, label %L11144
-L11143:
+  br i1 %r270, label %L11135, label %L11136
+L11135:
   %r271 = load i32, ptr %r36, align 4
   %r272 = add i32 0, 1
   %r273 = add nsw i32 %r271, %r272
   %r274 = load i32, ptr %r1, align 4
   %r275 = icmp sge i32 %r273, %r274
-  br i1 %r275, label %L11145, label %L11146
-L11145:
+  br i1 %r275, label %L11137, label %L11138
+L11137:
   %r276 = getelementptr i8, ptr @MSG_CLI_ERR_I_ARG, i64 0
   %r277 = load ptr, ptr %r276, align 8
   %r278 = call i32 (ptr, ...) @printf(ptr %r277)
   call void @PrintUsage()
   %r279 = add i32 0, 1
   ret i32 %r279
-L11146:
-  br label %L11147
-L11147:
+L11138:
+  br label %L11139
+L11139:
   %r280 = load i32, ptr %r36, align 4
   %r281 = add i32 0, 1
   %r282 = add nsw i32 %r280, %r281
@@ -113267,8 +113194,8 @@ L11147:
   %r286 = getelementptr inbounds ptr, ptr %r285, i64 %r284
   %r287 = load ptr, ptr %r286, align 8
   call void @LexerAddIncludeDir(ptr %r287)
-  br label %L11078
-L11144:
+  br label %L11070
+L11136:
   %r288 = load ptr, ptr %r52, align 8
   %r289 = getelementptr inbounds [3 x i8], ptr @.str_992, i64 0, i64 0
   %r290 = add i32 0, 2
@@ -113276,22 +113203,22 @@ L11144:
   %r292 = call i32 @strncmp(ptr %r288, ptr %r289, i64 %r291)
   %r293 = add i32 0, 0
   %r294 = icmp eq i32 %r292, %r293
-  br i1 %r294, label %sc_rhs_11150, label %sc_short_11150
-sc_short_11150:
-  br label %sc_end_11150
-sc_rhs_11150:
+  br i1 %r294, label %sc_rhs_11142, label %sc_short_11142
+sc_short_11142:
+  br label %sc_end_11142
+sc_rhs_11142:
   %r295 = load ptr, ptr %r52, align 8
   %r296 = call i64 @strlen(ptr %r295)
   %r297 = add i32 0, 2
   %r298 = sext i32 %r297 to i64
   %r299 = icmp sgt i64 %r296, %r298
-  br label %sc_rhs_end_11150
-sc_rhs_end_11150:
-  br label %sc_end_11150
-sc_end_11150:
-  %r300 = phi i1 [ false, %sc_short_11150 ], [ %r299, %sc_rhs_end_11150 ]
-  br i1 %r300, label %L11148, label %L11149
-L11148:
+  br label %sc_rhs_end_11142
+sc_rhs_end_11142:
+  br label %sc_end_11142
+sc_end_11142:
+  %r300 = phi i1 [ false, %sc_short_11142 ], [ %r299, %sc_rhs_end_11142 ]
+  br i1 %r300, label %L11140, label %L11141
+L11140:
   %r302 = getelementptr i8, ptr @__vb_static_1, i64 0
   %r303 = load i32, ptr %r302, align 4
   store i32 %r303, ptr %r301, align 4
@@ -113301,26 +113228,26 @@ L11148:
   store i32 %r307, ptr %r304, align 4
   %r309 = add i32 0, 2
   store i32 %r309, ptr %r308, align 4
-  br label %L11151
-L11151:
+  br label %L11143
+L11143:
   %r310 = load i32, ptr %r308, align 4
   %r311 = load i32, ptr %r304, align 4
   %r312 = icmp slt i32 %r310, %r311
-  br i1 %r312, label %sc_rhs_11154, label %sc_short_11154
-sc_short_11154:
-  br label %sc_end_11154
-sc_rhs_11154:
+  br i1 %r312, label %sc_rhs_11146, label %sc_short_11146
+sc_short_11146:
+  br label %sc_end_11146
+sc_rhs_11146:
   %r313 = getelementptr i8, ptr @__vb_static_1, i64 0
   %r314 = load i32, ptr %r313, align 4
   %r315 = add i32 0, 4094
   %r316 = icmp slt i32 %r314, %r315
-  br label %sc_rhs_end_11154
-sc_rhs_end_11154:
-  br label %sc_end_11154
-sc_end_11154:
-  %r317 = phi i1 [ false, %sc_short_11154 ], [ %r316, %sc_rhs_end_11154 ]
-  br i1 %r317, label %L11152, label %L11153
-L11152:
+  br label %sc_rhs_end_11146
+sc_rhs_end_11146:
+  br label %sc_end_11146
+sc_end_11146:
+  %r317 = phi i1 [ false, %sc_short_11146 ], [ %r316, %sc_rhs_end_11146 ]
+  br i1 %r317, label %L11144, label %L11145
+L11144:
   %r318 = load i32, ptr %r308, align 4
   %r319 = sext i32 %r318 to i64
   %r320 = load ptr, ptr %r52, align 8
@@ -113342,8 +113269,8 @@ L11152:
   %r334 = add i32 0, 1
   %r335 = add nsw i32 %r333, %r334
   store i32 %r335, ptr %r308, align 4
-  br label %L11151
-L11153:
+  br label %L11143
+L11145:
   %r336 = add i32 0, 0
   %r337 = getelementptr i8, ptr @__vb_static_1, i64 0
   %r338 = load i32, ptr %r337, align 4
@@ -113363,16 +113290,16 @@ L11153:
   store ptr %r350, ptr %r348, align 8
   %r352 = add i32 0, 0
   store i32 %r352, ptr %r351, align 4
-  br label %L11155
-L11155:
+  br label %L11147
+L11147:
   %r353 = load i32, ptr %r301, align 4
   %r354 = load i32, ptr %r351, align 4
   %r355 = add nsw i32 %r353, %r354
   %r356 = getelementptr i8, ptr @__vb_static_1, i64 0
   %r357 = load i32, ptr %r356, align 4
   %r358 = icmp slt i32 %r355, %r357
-  br i1 %r358, label %L11156, label %L11157
-L11156:
+  br i1 %r358, label %L11148, label %L11149
+L11148:
   %r359 = load i32, ptr %r301, align 4
   %r360 = load i32, ptr %r351, align 4
   %r361 = add nsw i32 %r359, %r360
@@ -113389,12 +113316,12 @@ L11156:
   %r371 = add i32 0, 1
   %r372 = add nsw i32 %r370, %r371
   store i32 %r372, ptr %r351, align 4
-  br label %L11155
-L11157:
+  br label %L11147
+L11149:
   %r373 = load ptr, ptr %r348, align 8
   call void @LexerAddIncludeDir(ptr %r373)
-  br label %L11078
-L11149:
+  br label %L11070
+L11141:
   %r374 = load ptr, ptr %r52, align 8
   %r375 = getelementptr inbounds [3 x i8], ptr @.str_993, i64 0, i64 0
   %r376 = add i32 0, 2
@@ -113402,10 +113329,10 @@ L11149:
   %r378 = call i32 @strncmp(ptr %r374, ptr %r375, i64 %r377)
   %r379 = add i32 0, 0
   %r380 = icmp eq i32 %r378, %r379
-  br i1 %r380, label %sc_short_11160, label %sc_rhs_11160
-sc_short_11160:
-  br label %sc_end_11160
-sc_rhs_11160:
+  br i1 %r380, label %sc_short_11152, label %sc_rhs_11152
+sc_short_11152:
+  br label %sc_end_11152
+sc_rhs_11152:
   %r381 = load ptr, ptr %r52, align 8
   %r382 = getelementptr inbounds [3 x i8], ptr @.str_994, i64 0, i64 0
   %r383 = add i32 0, 2
@@ -113413,15 +113340,15 @@ sc_rhs_11160:
   %r385 = call i32 @strncmp(ptr %r381, ptr %r382, i64 %r384)
   %r386 = add i32 0, 0
   %r387 = icmp eq i32 %r385, %r386
-  br label %sc_rhs_end_11160
-sc_rhs_end_11160:
-  br label %sc_end_11160
-sc_end_11160:
-  %r388 = phi i1 [ true, %sc_short_11160 ], [ %r387, %sc_rhs_end_11160 ]
-  br i1 %r388, label %sc_short_11161, label %sc_rhs_11161
-sc_short_11161:
-  br label %sc_end_11161
-sc_rhs_11161:
+  br label %sc_rhs_end_11152
+sc_rhs_end_11152:
+  br label %sc_end_11152
+sc_end_11152:
+  %r388 = phi i1 [ true, %sc_short_11152 ], [ %r387, %sc_rhs_end_11152 ]
+  br i1 %r388, label %sc_short_11153, label %sc_rhs_11153
+sc_short_11153:
+  br label %sc_end_11153
+sc_rhs_11153:
   %r389 = load ptr, ptr %r52, align 8
   %r390 = getelementptr inbounds [3 x i8], ptr @.str_995, i64 0, i64 0
   %r391 = add i32 0, 2
@@ -113429,18 +113356,18 @@ sc_rhs_11161:
   %r393 = call i32 @strncmp(ptr %r389, ptr %r390, i64 %r392)
   %r394 = add i32 0, 0
   %r395 = icmp eq i32 %r393, %r394
-  br label %sc_rhs_end_11161
-sc_rhs_end_11161:
-  br label %sc_end_11161
-sc_end_11161:
-  %r396 = phi i1 [ true, %sc_short_11161 ], [ %r395, %sc_rhs_end_11161 ]
-  br i1 %r396, label %L11158, label %L11159
-L11158:
+  br label %sc_rhs_end_11153
+sc_rhs_end_11153:
+  br label %sc_end_11153
+sc_end_11153:
+  %r396 = phi i1 [ true, %sc_short_11153 ], [ %r395, %sc_rhs_end_11153 ]
+  br i1 %r396, label %L11150, label %L11151
+L11150:
   %r397 = load i32, ptr %r31, align 4
   %r398 = add i32 0, 32
   %r399 = icmp slt i32 %r397, %r398
-  br i1 %r399, label %L11162, label %L11163
-L11162:
+  br i1 %r399, label %L11154, label %L11155
+L11154:
   %r400 = load ptr, ptr %r52, align 8
   %r401 = load i32, ptr %r31, align 4
   %r402 = sext i32 %r401 to i64
@@ -113450,12 +113377,12 @@ L11162:
   %r405 = add i32 0, 1
   %r406 = add nsw i32 %r404, %r405
   store i32 %r406, ptr %r31, align 4
-  br label %L11164
-L11163:
-  br label %L11164
-L11164:
-  br label %L11078
-L11159:
+  br label %L11156
+L11155:
+  br label %L11156
+L11156:
+  br label %L11070
+L11151:
   %r407 = add i32 0, 0
   %r408 = sext i32 %r407 to i64
   %r409 = load ptr, ptr %r52, align 8
@@ -113464,8 +113391,8 @@ L11159:
   %r412 = add i32 0, 45
   %r413 = trunc i32 %r412 to i8
   %r414 = icmp eq i8 %r411, %r413
-  br i1 %r414, label %L11165, label %L11166
-L11165:
+  br i1 %r414, label %L11157, label %L11158
+L11157:
   %r415 = getelementptr i8, ptr @MSG_CLI_ERR_UNKNOWN_OPT, i64 0
   %r416 = load ptr, ptr %r415, align 8
   %r417 = load ptr, ptr %r52, align 8
@@ -113473,41 +113400,41 @@ L11165:
   call void @PrintUsage()
   %r419 = add i32 0, 1
   ret i32 %r419
-L11166:
+L11158:
   %r420 = load ptr, ptr %r52, align 8
   %r421 = getelementptr inbounds [3 x i8], ptr @.str_996, i64 0, i64 0
   %r422 = call i1 @CliHasSuffix(ptr %r420, ptr %r421)
-  br i1 %r422, label %sc_short_11169, label %sc_rhs_11169
-sc_short_11169:
-  br label %sc_end_11169
-sc_rhs_11169:
+  br i1 %r422, label %sc_short_11161, label %sc_rhs_11161
+sc_short_11161:
+  br label %sc_end_11161
+sc_rhs_11161:
   %r423 = load ptr, ptr %r52, align 8
   %r424 = getelementptr inbounds [3 x i8], ptr @.str_953, i64 0, i64 0
   %r425 = call i1 @CliHasSuffix(ptr %r423, ptr %r424)
-  br label %sc_rhs_end_11169
-sc_rhs_end_11169:
-  br label %sc_end_11169
-sc_end_11169:
-  %r426 = phi i1 [ true, %sc_short_11169 ], [ %r425, %sc_rhs_end_11169 ]
-  br i1 %r426, label %sc_short_11170, label %sc_rhs_11170
-sc_short_11170:
-  br label %sc_end_11170
-sc_rhs_11170:
+  br label %sc_rhs_end_11161
+sc_rhs_end_11161:
+  br label %sc_end_11161
+sc_end_11161:
+  %r426 = phi i1 [ true, %sc_short_11161 ], [ %r425, %sc_rhs_end_11161 ]
+  br i1 %r426, label %sc_short_11162, label %sc_rhs_11162
+sc_short_11162:
+  br label %sc_end_11162
+sc_rhs_11162:
   %r427 = load ptr, ptr %r52, align 8
   %r428 = getelementptr inbounds [3 x i8], ptr @.str_997, i64 0, i64 0
   %r429 = call i1 @CliHasSuffix(ptr %r427, ptr %r428)
-  br label %sc_rhs_end_11170
-sc_rhs_end_11170:
-  br label %sc_end_11170
-sc_end_11170:
-  %r430 = phi i1 [ true, %sc_short_11170 ], [ %r429, %sc_rhs_end_11170 ]
-  br i1 %r430, label %L11167, label %L11168
-L11167:
+  br label %sc_rhs_end_11162
+sc_rhs_end_11162:
+  br label %sc_end_11162
+sc_end_11162:
+  %r430 = phi i1 [ true, %sc_short_11162 ], [ %r429, %sc_rhs_end_11162 ]
+  br i1 %r430, label %L11159, label %L11160
+L11159:
   %r431 = load i32, ptr %r29, align 4
   %r432 = add i32 0, 32
   %r433 = icmp slt i32 %r431, %r432
-  br i1 %r433, label %L11171, label %L11172
-L11171:
+  br i1 %r433, label %L11163, label %L11164
+L11163:
   %r434 = load ptr, ptr %r52, align 8
   %r435 = load i32, ptr %r29, align 4
   %r436 = sext i32 %r435 to i64
@@ -113517,80 +113444,80 @@ L11171:
   %r439 = add i32 0, 1
   %r440 = add nsw i32 %r438, %r439
   store i32 %r440, ptr %r29, align 4
-  br label %L11173
-L11172:
-  br label %L11173
-L11173:
-  br label %L11078
-L11168:
+  br label %L11165
+L11164:
+  br label %L11165
+L11165:
+  br label %L11070
+L11160:
   %r441 = load i32, ptr %r27, align 4
   %r442 = add i32 0, 0
   %r443 = icmp sgt i32 %r441, %r442
-  br i1 %r443, label %sc_rhs_11176, label %sc_short_11176
-sc_short_11176:
-  br label %sc_end_11176
-sc_rhs_11176:
+  br i1 %r443, label %sc_rhs_11168, label %sc_short_11168
+sc_short_11168:
+  br label %sc_end_11168
+sc_rhs_11168:
   %r444 = load i32, ptr %r6, align 4
   %r445 = add i32 0, 0
   %r446 = icmp eq i32 %r444, %r445
-  br label %sc_rhs_end_11176
-sc_rhs_end_11176:
-  br label %sc_end_11176
-sc_end_11176:
-  %r447 = phi i1 [ false, %sc_short_11176 ], [ %r446, %sc_rhs_end_11176 ]
-  br i1 %r447, label %sc_rhs_11177, label %sc_short_11177
-sc_short_11177:
-  br label %sc_end_11177
-sc_rhs_11177:
+  br label %sc_rhs_end_11168
+sc_rhs_end_11168:
+  br label %sc_end_11168
+sc_end_11168:
+  %r447 = phi i1 [ false, %sc_short_11168 ], [ %r446, %sc_rhs_end_11168 ]
+  br i1 %r447, label %sc_rhs_11169, label %sc_short_11169
+sc_short_11169:
+  br label %sc_end_11169
+sc_rhs_11169:
   %r448 = load ptr, ptr %r52, align 8
   %r449 = getelementptr inbounds [4 x i8], ptr @.str_952, i64 0, i64 0
   %r450 = call i1 @CliHasSuffix(ptr %r448, ptr %r449)
-  br label %sc_rhs_end_11177
-sc_rhs_end_11177:
-  br label %sc_end_11177
-sc_end_11177:
-  %r451 = phi i1 [ false, %sc_short_11177 ], [ %r450, %sc_rhs_end_11177 ]
-  br i1 %r451, label %sc_rhs_11178, label %sc_short_11178
-sc_short_11178:
-  br label %sc_end_11178
-sc_rhs_11178:
+  br label %sc_rhs_end_11169
+sc_rhs_end_11169:
+  br label %sc_end_11169
+sc_end_11169:
+  %r451 = phi i1 [ false, %sc_short_11169 ], [ %r450, %sc_rhs_end_11169 ]
+  br i1 %r451, label %sc_rhs_11170, label %sc_short_11170
+sc_short_11170:
+  br label %sc_end_11170
+sc_rhs_11170:
   %r452 = load ptr, ptr %r33, align 8
   %r453 = icmp eq ptr %r452, null
-  br label %sc_rhs_end_11178
-sc_rhs_end_11178:
-  br label %sc_end_11178
-sc_end_11178:
-  %r454 = phi i1 [ false, %sc_short_11178 ], [ %r453, %sc_rhs_end_11178 ]
-  br i1 %r454, label %L11174, label %L11175
-L11174:
+  br label %sc_rhs_end_11170
+sc_rhs_end_11170:
+  br label %sc_end_11170
+sc_end_11170:
+  %r454 = phi i1 [ false, %sc_short_11170 ], [ %r453, %sc_rhs_end_11170 ]
+  br i1 %r454, label %L11166, label %L11167
+L11166:
   %r455 = add i32 0, 1
   store i32 %r455, ptr %r16, align 4
   %r456 = load ptr, ptr %r52, align 8
   store ptr %r456, ptr %r33, align 8
-  br label %L11078
-L11175:
+  br label %L11070
+L11167:
   %r457 = load i32, ptr %r27, align 4
   %r458 = add i32 0, 0
   %r459 = icmp eq i32 %r457, %r458
-  br i1 %r459, label %sc_short_11181, label %sc_rhs_11181
-sc_short_11181:
-  br label %sc_end_11181
-sc_rhs_11181:
+  br i1 %r459, label %sc_short_11173, label %sc_rhs_11173
+sc_short_11173:
+  br label %sc_end_11173
+sc_rhs_11173:
   %r460 = load i32, ptr %r6, align 4
   %r461 = add i32 0, 1
   %r462 = icmp eq i32 %r460, %r461
-  br label %sc_rhs_end_11181
-sc_rhs_end_11181:
-  br label %sc_end_11181
-sc_end_11181:
-  %r463 = phi i1 [ true, %sc_short_11181 ], [ %r462, %sc_rhs_end_11181 ]
-  br i1 %r463, label %L11179, label %L11180
-L11179:
+  br label %sc_rhs_end_11173
+sc_rhs_end_11173:
+  br label %sc_end_11173
+sc_end_11173:
+  %r463 = phi i1 [ true, %sc_short_11173 ], [ %r462, %sc_rhs_end_11173 ]
+  br i1 %r463, label %L11171, label %L11172
+L11171:
   %r464 = load i32, ptr %r27, align 4
   %r465 = add i32 0, 64
   %r466 = icmp slt i32 %r464, %r465
-  br i1 %r466, label %L11182, label %L11183
-L11182:
+  br i1 %r466, label %L11174, label %L11175
+L11174:
   %r467 = load ptr, ptr %r52, align 8
   %r468 = load i32, ptr %r27, align 4
   %r469 = sext i32 %r468 to i64
@@ -113600,14 +113527,14 @@ L11182:
   %r472 = add i32 0, 1
   %r473 = add nsw i32 %r471, %r472
   store i32 %r473, ptr %r27, align 4
-  br label %L11184
-L11183:
-  br label %L11184
-L11184:
-  br label %L11078
-L11180:
-  br label %L11185
-L11185:
+  br label %L11176
+L11175:
+  br label %L11176
+L11176:
+  br label %L11070
+L11172:
+  br label %L11177
+L11177:
   %r474 = getelementptr i8, ptr @MSG_CLI_ERR_UNEXPECTED_ARG, i64 0
   %r475 = load ptr, ptr %r474, align 8
   %r476 = load ptr, ptr %r52, align 8
@@ -113615,23 +113542,23 @@ L11185:
   call void @PrintUsage()
   %r478 = add i32 0, 1
   ret i32 %r478
-L11078:
+L11070:
   %r479 = load i32, ptr %r36, align 4
   %r480 = add i32 0, 1
   %r481 = add nsw i32 %r479, %r480
   store i32 %r481, ptr %r36, align 4
-  br label %L11075
-L11077:
+  br label %L11067
+L11069:
   %r482 = load i32, ptr %r6, align 4
   %r483 = add i32 0, 1
   %r484 = icmp eq i32 %r482, %r483
-  br i1 %r484, label %L11187, label %L11188
-L11187:
+  br i1 %r484, label %L11179, label %L11180
+L11179:
   %r485 = load i32, ptr %r27, align 4
   %r486 = add i32 0, 0
   %r487 = icmp eq i32 %r485, %r486
-  br i1 %r487, label %L11190, label %L11191
-L11190:
+  br i1 %r487, label %L11182, label %L11183
+L11182:
   %r488 = getelementptr inbounds [6 x i8], ptr @.str_998, i64 0, i64 0
   %r489 = load i32, ptr %r8, align 4
   %r490 = load i32, ptr %r10, align 4
@@ -113645,21 +113572,21 @@ L11190:
   %r498 = load i32, ptr %r31, align 4
   %r499 = call i32 @RunTestDirectory(ptr %r488, i32 %r489, i32 %r490, i32 %r491, i32 %r492, i32 %r493, i32 %r494, i32 %r495, i32 %r496, ptr %r25, i32 %r497, ptr %r26, i32 %r498)
   ret i32 %r499
-L11191:
-  br label %L11192
-L11192:
+L11183:
+  br label %L11184
+L11184:
   %r500 = load i32, ptr %r27, align 4
   %r501 = add i32 0, 1
   %r502 = icmp eq i32 %r500, %r501
-  br i1 %r502, label %L11193, label %L11194
-L11193:
+  br i1 %r502, label %L11185, label %L11186
+L11185:
   %r503 = add i32 0, 0
   %r504 = sext i32 %r503 to i64
   %r505 = getelementptr inbounds [64 x ptr], ptr %r24, i64 0, i64 %r504
   %r506 = load ptr, ptr %r505, align 8
   %r507 = call i1 @CliIsDir(ptr %r506)
-  br i1 %r507, label %L11196, label %L11197
-L11196:
+  br i1 %r507, label %L11188, label %L11189
+L11188:
   %r508 = add i32 0, 0
   %r509 = sext i32 %r508 to i64
   %r510 = getelementptr inbounds [64 x ptr], ptr %r24, i64 0, i64 %r509
@@ -113676,9 +113603,9 @@ L11196:
   %r521 = load i32, ptr %r31, align 4
   %r522 = call i32 @RunTestDirectory(ptr %r511, i32 %r512, i32 %r513, i32 %r514, i32 %r515, i32 %r516, i32 %r517, i32 %r518, i32 %r519, ptr %r25, i32 %r520, ptr %r26, i32 %r521)
   ret i32 %r522
-L11197:
-  br label %L11198
-L11198:
+L11189:
+  br label %L11190
+L11190:
   %r523 = add i32 0, 0
   %r524 = sext i32 %r523 to i64
   %r525 = getelementptr inbounds [64 x ptr], ptr %r24, i64 0, i64 %r524
@@ -113697,24 +113624,24 @@ L11198:
   %r538 = load i32, ptr %r31, align 4
   %r539 = call i32 @RunSingleTarget(ptr %r526, i32 %r527, i32 %r528, i32 %r529, i32 %r530, i32 %r531, i32 %r532, i32 %r533, i32 %r534, i32 %r535, ptr %r536, ptr %r25, i32 %r537, ptr %r26, i32 %r538)
   ret i32 %r539
-L11194:
-  br label %L11195
-L11195:
+L11186:
+  br label %L11187
+L11187:
   %r541 = add i32 0, 0
   store i32 %r541, ptr %r540, align 4
   %r543 = add i32 0, 0
   store i32 %r543, ptr %r542, align 4
   %r544 = add i32 0, 0
   store i32 %r544, ptr %r545, align 4
-  br label %L11199
-L11199:
+  br label %L11191
+L11191:
   %r546 = load i32, ptr %r545, align 4
   %r547 = load i32, ptr %r27, align 4
   %r548 = add i32 0, 1
   %r549 = sub nsw i32 %r547, %r548
   %r550 = icmp sle i32 %r546, %r549
-  br i1 %r550, label %L11200, label %L11202
-L11200:
+  br i1 %r550, label %L11192, label %L11194
+L11192:
   %r551 = getelementptr i8, ptr @MSG_CLI_TEST_RUNNING, i64 0
   %r552 = load ptr, ptr %r551, align 8
   %r553 = load i32, ptr %r545, align 4
@@ -113732,8 +113659,8 @@ L11200:
   %r565 = getelementptr inbounds [64 x ptr], ptr %r24, i64 0, i64 %r564
   %r566 = load ptr, ptr %r565, align 8
   %r567 = call i1 @CliIsDir(ptr %r566)
-  br i1 %r567, label %L11203, label %L11204
-L11203:
+  br i1 %r567, label %L11195, label %L11196
+L11195:
   %r568 = load i32, ptr %r545, align 4
   %r569 = sext i32 %r568 to i64
   %r570 = getelementptr inbounds [64 x ptr], ptr %r24, i64 0, i64 %r569
@@ -113750,8 +113677,8 @@ L11203:
   %r581 = load i32, ptr %r31, align 4
   %r582 = call i32 @RunTestDirectory(ptr %r571, i32 %r572, i32 %r573, i32 %r574, i32 %r575, i32 %r576, i32 %r577, i32 %r578, i32 %r579, ptr %r25, i32 %r580, ptr %r26, i32 %r581)
   store i32 %r582, ptr %r561, align 4
-  br label %L11205
-L11204:
+  br label %L11197
+L11196:
   %r583 = load i32, ptr %r545, align 4
   %r584 = sext i32 %r583 to i64
   %r585 = getelementptr inbounds [64 x ptr], ptr %r24, i64 0, i64 %r584
@@ -113770,32 +113697,32 @@ L11204:
   %r598 = load i32, ptr %r31, align 4
   %r599 = call i32 @RunSingleTarget(ptr %r586, i32 %r587, i32 %r588, i32 %r589, i32 %r590, i32 %r591, i32 %r592, i32 %r593, i32 %r594, i32 %r595, ptr %r596, ptr %r25, i32 %r597, ptr %r26, i32 %r598)
   store i32 %r599, ptr %r561, align 4
-  br label %L11205
-L11205:
+  br label %L11197
+L11197:
   %r600 = load i32, ptr %r561, align 4
   %r601 = add i32 0, 0
   %r602 = icmp eq i32 %r600, %r601
-  br i1 %r602, label %L11206, label %L11207
-L11206:
+  br i1 %r602, label %L11198, label %L11199
+L11198:
   %r603 = load i32, ptr %r540, align 4
   %r604 = add i32 0, 1
   %r605 = add nsw i32 %r603, %r604
   store i32 %r605, ptr %r540, align 4
-  br label %L11208
-L11207:
+  br label %L11200
+L11199:
   %r606 = load i32, ptr %r542, align 4
   %r607 = add i32 0, 1
   %r608 = add nsw i32 %r606, %r607
   store i32 %r608, ptr %r542, align 4
-  br label %L11208
-L11208:
-  br label %L11201
-L11201:
+  br label %L11200
+L11200:
+  br label %L11193
+L11193:
   %r609 = load i32, ptr %r545, align 4
   %r610 = add nsw i32 %r609, 1
   store i32 %r610, ptr %r545, align 4
-  br label %L11199
-L11202:
+  br label %L11191
+L11194:
   %r611 = getelementptr i8, ptr @MSG_CLI_TEST_SEP, i64 0
   %r612 = load ptr, ptr %r611, align 8
   %r613 = call i32 (ptr, ...) @printf(ptr %r612)
@@ -113808,29 +113735,29 @@ L11202:
   %r620 = load i32, ptr %r542, align 4
   %r621 = add i32 0, 0
   %r622 = icmp sgt i32 %r620, %r621
-  br i1 %r622, label %L11209, label %L11210
-L11209:
+  br i1 %r622, label %L11201, label %L11202
+L11201:
   %r623 = add i32 0, 1
   ret i32 %r623
-L11210:
-  br label %L11211
-L11211:
+L11202:
+  br label %L11203
+L11203:
   %r624 = add i32 0, 0
   ret i32 %r624
-L11188:
-  br label %L11189
-L11189:
+L11180:
+  br label %L11181
+L11181:
   %r625 = load i32, ptr %r27, align 4
   %r626 = add i32 0, 0
   %r627 = icmp eq i32 %r625, %r626
-  br i1 %r627, label %L11212, label %L11213
-L11212:
+  br i1 %r627, label %L11204, label %L11205
+L11204:
   call void @PrintUsage()
   %r628 = add i32 0, 1
   ret i32 %r628
-L11213:
-  br label %L11214
-L11214:
+L11205:
+  br label %L11206
+L11206:
   %r629 = add i32 0, 0
   %r630 = sext i32 %r629 to i64
   %r631 = getelementptr inbounds [64 x ptr], ptr %r24, i64 0, i64 %r630
