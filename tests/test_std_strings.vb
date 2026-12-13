@@ -228,3 +228,29 @@ Test "Arena-backed formatting, Long/Hex/Double/Bool conversions, Join, Repeat, a
   SbAppendLine(ByRef sb, "!")
   Assert StrEq(SbFinish(ByRef sb), "abc!\n")
 End Test
+
+Private Function StrToDoubleNear(a, b As Double) As Boolean
+  Dim d As Double = a - b
+  If d < 0.0 Then
+    d = -d
+  End If
+  Return d < 0.000000001
+End Function
+
+Test "StrToDouble parses signs, fractions, exponents, and junk leniently"
+  Dim np As Pointer = 0
+  Assert StrToDoubleNear(StrToDouble("0"), 0.0), "zero"
+  Assert StrToDoubleNear(StrToDouble("42"), 42.0), "integer"
+  Assert StrToDoubleNear(StrToDouble("  -2.5"), -2.5), "leading space + negative fraction"
+  Assert StrToDoubleNear(StrToDouble("+3.75"), 3.75), "explicit plus"
+  Assert StrToDoubleNear(StrToDouble("0.5"), 0.5), "half"
+  Assert StrToDoubleNear(StrToDouble("1.01"), 1.01), "repetition-penalty style"
+  Assert StrToDoubleNear(StrToDouble("1e3"), 1000.0), "positive exponent"
+  Assert StrToDoubleNear(StrToDouble("1.5e-3"), 0.0015), "negative exponent"
+  Assert StrToDoubleNear(StrToDouble(".5"), 0.5), "no integer part"
+  Assert StrToDoubleNear(StrToDouble("007"), 7.0), "leading zeros accepted"
+  Assert StrToDoubleNear(StrToDouble("12abc"), 12.0), "lenient trailing junk"
+  Assert StrToDoubleNear(StrToDouble(""), 0.0), "empty string"
+  Assert StrToDoubleNear(StrToDouble("abc"), 0.0), "no digits"
+  Assert StrToDoubleNear(StrToDouble(np), 0.0), "null pointer"
+End Test

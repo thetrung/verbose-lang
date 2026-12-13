@@ -337,6 +337,131 @@ Public Function StrToInt(s As Pointer) As Integer
   End If
   Return 0 - acc
 End Function
+' 10^exp by fast exponentiation. Mirrors the JSON module's pow10 but is kept
+' private here so std/strings.vb stays self-contained (no json dependency).
+Private Function StrPow10(exp As Integer) As Double
+  Dim e As Integer = exp
+  Dim negFlag As Boolean = False
+  If e < 0 Then
+    negFlag = True
+    e = 0 - e
+  End If
+  If e > 308 Then
+    If negFlag Then
+      Return 0.0
+    End If
+    Dim z As Double = 0.0
+    Return 1.0 / z
+  End If
+  Dim res As Double = 1.0
+  Dim base As Double = 10.0
+  While e > 0 Do
+    If (e And 1) = 1 Then
+      res = res * base
+    End If
+    e = e Shr 1
+    If e > 0 Then
+      base = base * base
+    End If
+  End While
+  If negFlag Then
+    Return 1.0 / res
+  End If
+  Return res
+End Function
+' Parse the leading double in s: optional leading whitespace, sign, integer
+' digits, optional .fraction, and optional e/E exponent. Lenient like StrToInt:
+' a null pointer or a string with no digits yields 0.0, and trailing junk after
+' a valid number is ignored ("12abc" -> 12.0). Leading zeros are accepted
+' ("007" -> 7.0), unlike the strict JSON number scanner. Fraction digits are
+' capped at 300 and the exponent at 10000 so a pathological input cannot spin.
+Public Function StrToDouble(s As Pointer) As Double
+  If IsNull(s) Then
+    Return 0.0
+  End If
+  Dim i As Integer = 0
+  Dim c As Integer = ByteAt(s, 0)
+  Dim skipping As Boolean = True
+  While skipping Do
+    If IsSpaceByte(c) Then
+      i = i + 1
+      c = ByteAt(s, i)
+    Else
+      skipping = False
+    End If
+  End While
+  Dim neg As Boolean = False
+  If c = 45 Then
+    neg = True
+    i = i + 1
+    c = ByteAt(s, i)
+  Else
+    If c = 43 Then
+      i = i + 1
+      c = ByteAt(s, i)
+    End If
+  End If
+  Dim mant As Double = 0.0
+  Dim fracScale As Integer = 0
+  Dim sawDigit As Boolean = False
+  While (c >= 48) And (c <= 57) Do
+    mant = mant * 10.0 + Double(c - 48)
+    sawDigit = True
+    i = i + 1
+    c = ByteAt(s, i)
+  End While
+  If c = 46 Then
+    i = i + 1
+    c = ByteAt(s, i)
+    While (c >= 48) And (c <= 57) Do
+      If fracScale < 300 Then
+        mant = mant * 10.0 + Double(c - 48)
+        fracScale = fracScale + 1
+      End If
+      sawDigit = True
+      i = i + 1
+      c = ByteAt(s, i)
+    End While
+  End If
+  If Not sawDigit Then
+    Return 0.0
+  End If
+  Dim expVal As Integer = 0
+  If (c = 101) Or (c = 69) Then
+    i = i + 1
+    c = ByteAt(s, i)
+    Dim expNeg As Boolean = False
+    If c = 45 Then
+      expNeg = True
+      i = i + 1
+      c = ByteAt(s, i)
+    Else
+      If c = 43 Then
+        i = i + 1
+        c = ByteAt(s, i)
+      End If
+    End If
+    While (c >= 48) And (c <= 57) Do
+      If expVal < 10000 Then
+        expVal = expVal * 10 + (c - 48)
+      End If
+      i = i + 1
+      c = ByteAt(s, i)
+    End While
+    If expNeg Then
+      expVal = 0 - expVal
+    End If
+  End If
+  Dim netExp As Integer = expVal - fracScale
+  Dim val As Double = mant
+  If (val <> 0.0) And (netExp <> 0) Then
+    val = val * StrPow10(netExp)
+  End If
+  If neg Then
+    Return 0.0 - val
+  End If
+  Return val
+End Function
 Public Function IntToStr(ByRef a As Arena, n As Integer) As Pointer
   If n = 0 Then
     Return StrCopy(ByRef a, "0")
