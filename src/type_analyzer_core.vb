@@ -114,6 +114,10 @@ Public Function TaTypeAlign(ty As TypeInfo) As Integer
     Case TyShort Then Return 2
     Case TyInt, TySingle, TyEnum Then Return 4
     Case TyLong, TyDouble Then Return 8
+    Case TyUByte Then Return 1
+    Case TyUShort Then Return 2
+    Case TyUInt Then Return 4
+    Case TyULong Then Return 8
     Case TyPointer, TyTask, TyFuncPtr Then Return ta_ptrSize
     Case TyArena Then Return 8
     Case TyStruct Then
@@ -152,6 +156,10 @@ Public Function TaTypeSize(ty As TypeInfo) As Long
     Case TyShort Then elemSz = 2
     Case TyInt, TySingle, TyEnum Then elemSz = 4
     Case TyLong, TyDouble Then elemSz = 8
+    Case TyUByte Then elemSz = 1
+    Case TyUShort Then elemSz = 2
+    Case TyUInt Then elemSz = 4
+    Case TyULong Then elemSz = 8
     Case TyPointer, TyTask, TyFuncPtr Then elemSz = Long(ta_ptrSize)
     Case TyArena Then elemSz = Long(ta_ptrSize) + 24
     Case TyStruct Then
@@ -254,6 +262,10 @@ Public Sub TaPrintType(ty As TypeInfo)
     Case TyByte Then Printf("Byte")
     Case TyShort Then Printf("Short")
     Case TyLong Then Printf("Long")
+    Case TyUByte Then Printf("UByte")
+    Case TyUShort Then Printf("UShort")
+    Case TyUInt Then Printf("UInt")
+    Case TyULong Then Printf("ULong")
     Case TySingle Then Printf("Single")
     Case TyDouble Then Printf("Double")
     Case TyBoolean Then Printf("Boolean")

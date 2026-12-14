@@ -150,6 +150,10 @@ Public Function PParsePrimary() As Integer
     Case TkShort Then castTy = TyShort
     Case TkInteger Then castTy = TyInt
     Case TkLong Then castTy = TyLong
+    Case TkUByte Then castTy = TyUByte
+    Case TkUShort Then castTy = TyUShort
+    Case TkUInt Then castTy = TyUInt
+    Case TkULong Then castTy = TyULong
     Case TkSingle Then castTy = TySingle
     Case TkDouble Then castTy = TyDouble
     Case TkBoolean Then castTy = TyBoolean

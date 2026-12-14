@@ -118,6 +118,10 @@ Public Function LxClassifyKeyword(pos, slen As Integer) As Integer
     Case SliceEqualsStr(pos, slen, "Byte", 4) Then Return TkByte
     Case SliceEqualsStr(pos, slen, "Short", 5) Then Return TkShort
     Case SliceEqualsStr(pos, slen, "Long", 4) Then Return TkLong
+    Case SliceEqualsStr(pos, slen, "UByte", 5) Then Return TkUByte
+    Case SliceEqualsStr(pos, slen, "UShort", 6) Then Return TkUShort
+    Case SliceEqualsStr(pos, slen, "UInt", 4) Then Return TkUInt
+    Case SliceEqualsStr(pos, slen, "ULong", 5) Then Return TkULong
     Case SliceEqualsStr(pos, slen, "Boolean", 7) Then Return TkBoolean
     Case SliceEqualsStr(pos, slen, "Pointer", 7) Then Return TkPointer
     Case SliceEqualsStr(pos, slen, "String", 6) Then Return TkString

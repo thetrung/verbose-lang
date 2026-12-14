@@ -44,6 +44,10 @@ Public Sub PParseBaseType(ByRef outKind, outNamePos, outNameLen As Integer)
     Case TkByte Then outKind = TyByte
     Case TkShort Then outKind = TyShort
     Case TkLong Then outKind = TyLong
+    Case TkUByte Then outKind = TyUByte
+    Case TkUShort Then outKind = TyUShort
+    Case TkUInt Then outKind = TyUInt
+    Case TkULong Then outKind = TyULong
     Case TkBoolean Then outKind = TyBoolean
     Case TkPointer, TkString Then outKind = TyPointer
     Case TkArena Then outKind = TyArena

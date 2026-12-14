@@ -6,7 +6,7 @@ Public Function CgOpParamMatchesLit(paramTy As TypeInfo, argTy As TypeInfo, argN
     Return True
   End If
   Dim pk As Integer = NormKind(paramTy.kind)
-  If (paramTy.arrLen = 0) And ((pk = TyByte) Or (pk = TyShort) Or (pk = TyInt) Or (pk = TyLong)) And IsIntLitNode(argNode) Then
+  If (paramTy.arrLen = 0) And ((pk = TyByte) Or (pk = TyShort) Or (pk = TyInt) Or (pk = TyLong) Or (pk = TyUByte) Or (pk = TyUShort) Or (pk = TyUInt) Or (pk = TyULong)) And IsIntLitNode(argNode) Then
     Return True
   End If
   Return False
@@ -112,6 +112,10 @@ Public Sub CgEmitTypeTag(ty As TypeInfo)
     Case TyByte Then fprintf(cg_out, "i8")
     Case TyShort Then fprintf(cg_out, "i16")
     Case TyLong Then fprintf(cg_out, "i64")
+    Case TyUByte Then fprintf(cg_out, "ui8")
+    Case TyUShort Then fprintf(cg_out, "ui16")
+    Case TyUInt Then fprintf(cg_out, "ui32")
+    Case TyULong Then fprintf(cg_out, "ui64")
     Case TySingle Then fprintf(cg_out, "f32")
     Case TyDouble Then fprintf(cg_out, "f64")
     Case TyBoolean Then fprintf(cg_out, "bool")
@@ -352,6 +356,10 @@ Public Function CgBaseAlign(kind As Integer, typeIdx As Integer) As Integer
     Case TyInt, TyEnum, TySingle Then Return 4
     Case TyPointer, TyTask, TyFuncPtr Then Return cg_ptrAlign
     Case TyLong, TyArena, TyDouble Then Return 8
+    Case TyUByte Then Return 1
+    Case TyUShort Then Return 2
+    Case TyUInt Then Return 4
+    Case TyULong Then Return 8
     Case TyStruct Then
       If typeIdx < 0 Then
         Return 8
@@ -421,6 +429,10 @@ Public Function CgTypeSize(ty As TypeInfo) As Integer
     Case TyInt, TyEnum, TySingle Then elemSz = 4
     Case TyPointer, TyTask, TyFuncPtr Then elemSz = cg_ptrSize
     Case TyLong, TyDouble Then elemSz = 8
+    Case TyUByte Then elemSz = 1
+    Case TyUShort Then elemSz = 2
+    Case TyUInt Then elemSz = 4
+    Case TyULong Then elemSz = 8
     Case TyArena Then elemSz = 24
     Case TyStruct Then elemSz = CgStructSize(ty.typeIdx)
     Case TyUnion Then elemSz = CgUnionSize(ty.typeIdx)
@@ -438,6 +450,10 @@ Public Sub CgEmitBaseLlvmType(kind As Integer, typeIdx As Integer, nPos As Integ
     Case TyByte Then fprintf(cg_out, "i8")
     Case TyShort Then fprintf(cg_out, "i16")
     Case TyLong Then fprintf(cg_out, "i64")
+    Case TyUByte Then fprintf(cg_out, "i8")
+    Case TyUShort Then fprintf(cg_out, "i16")
+    Case TyUInt Then fprintf(cg_out, "i32")
+    Case TyULong Then fprintf(cg_out, "i64")
     Case TySingle Then fprintf(cg_out, "float")
     Case TyDouble Then fprintf(cg_out, "double")
     Case TyBoolean Then fprintf(cg_out, "i1")

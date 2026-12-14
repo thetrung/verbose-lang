@@ -171,7 +171,7 @@ Public Function GmIsIntType(t As GmType) As Boolean
   If t.arrLen <> 0 Then
     Return False
   End If
-  Return (t.kind = TyByte) Or (t.kind = TyShort) Or (t.kind = TyInt) Or (t.kind = TyLong) Or (t.kind = TyEnum)
+  Return (t.kind = TyByte) Or (t.kind = TyShort) Or (t.kind = TyInt) Or (t.kind = TyLong) Or (t.kind = TyEnum) Or (t.kind = TyUByte) Or (t.kind = TyUShort) Or (t.kind = TyUInt) Or (t.kind = TyULong)
 End Function
 Public Function GmIsFloatType(t As GmType) As Boolean
   If t.arrLen <> 0 Then
@@ -202,6 +202,10 @@ Public Sub GmAppendTypeMangle(t As GmType)
     Case TyByte Then GmAppendStr("Byte", 4)
     Case TyShort Then GmAppendStr("Short", 5)
     Case TyLong Then GmAppendStr("Long", 4)
+    Case TyUByte Then GmAppendStr("UByte", 5)
+    Case TyUShort Then GmAppendStr("UShort", 6)
+    Case TyUInt Then GmAppendStr("UInt", 4)
+    Case TyULong Then GmAppendStr("ULong", 5)
     Case TySingle Then GmAppendStr("Single", 6)
     Case TyDouble Then GmAppendStr("Double", 6)
     Case TyBoolean Then GmAppendStr("Boolean", 7)

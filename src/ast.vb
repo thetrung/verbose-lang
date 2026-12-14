@@ -16,6 +16,10 @@ Public Enum TypeKind
   TyTask = 12
   TyUnion = 13
   TyFuncPtr = 14
+  TyUByte = 15
+  TyUShort = 16
+  TyUInt = 17
+  TyULong = 18
 End Enum
 
 Public Structure TypeInfo

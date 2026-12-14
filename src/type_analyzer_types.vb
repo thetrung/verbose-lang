@@ -92,12 +92,15 @@ Public Function TaIsStrLike(t As TypeInfo) As Boolean
   End If
   Return False
 End Function
+Public Function TaIsUnsignedKind(k As Integer) As Boolean
+  Return (k = TyUByte) Or (k = TyUShort) Or (k = TyUInt) Or (k = TyULong)
+End Function
 Public Function TaIsIntType(ty As TypeInfo) As Boolean
   If ty.arrLen <> 0 Then
     Return False
   End If
   Dim k As Integer = NormKind(ty.kind)
-  Return (k = TyByte) Or (k = TyShort) Or (k = TyInt) Or (k = TyLong)
+  Return (k = TyByte) Or (k = TyShort) Or (k = TyInt) Or (k = TyLong) Or TaIsUnsignedKind(k)
 End Function
 Public Function TaIsFloatType(ty As TypeInfo) As Boolean
   If ty.arrLen <> 0 Then
@@ -144,7 +147,15 @@ Public Function TaIsAssignable(target As TypeInfo, actual As TypeInfo, rhsNode A
     Return True
   End If
   If TaIsIntType(target) And TaIsIntType(actual) Then
-    Return True
+    ' Same signedness tier only: signed<->signed and unsigned<->unsigned may
+    ' convert implicitly; crossing tiers requires an explicit cast.
+    If TaIsUnsignedKind(target.kind) = TaIsUnsignedKind(actual.kind) Then
+      Return True
+    End If
+    ' Integer literals adapt to any integer target (e.g. Dim u As UByte = 5).
+    If (rhsNode >= 0) And (g_nodes(rhsNode).kind = NdIntLit) Then
+      Return True
+    End If
   End If
   If TaIsFloatType(target) And TaIsFloatType(actual) Then
     Return True

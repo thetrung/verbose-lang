@@ -721,7 +721,7 @@ Public Function GmProcessExpr2(srcId As Integer, doClone As Integer, id As Integ
       End If
       If (aCnt = 1) And (subTy.arrLen = 0) Then
         Dim a0 As Integer = g_kids(g_nodes(id).firstChild)
-        If (g_nodes(a0).op = 0) And ((subTy.kind = TyByte) Or (subTy.kind = TyShort) Or (subTy.kind = TyInt) Or (subTy.kind = TyLong) Or (subTy.kind = TySingle) Or (subTy.kind = TyDouble) Or (subTy.kind = TyBoolean) Or (subTy.kind = TyPointer)) Then
+        If (g_nodes(a0).op = 0) And ((subTy.kind = TyByte) Or (subTy.kind = TyShort) Or (subTy.kind = TyInt) Or (subTy.kind = TyLong) Or (subTy.kind = TyUByte) Or (subTy.kind = TyUShort) Or (subTy.kind = TyUInt) Or (subTy.kind = TyULong) Or (subTy.kind = TySingle) Or (subTy.kind = TyDouble) Or (subTy.kind = TyBoolean) Or (subTy.kind = TyPointer)) Then
           Dim castId As Integer = NewNode(NdCast)
           g_nodes(castId).tyKind = subTy.kind
           g_nodes(castId).left = g_nodes(a0).left

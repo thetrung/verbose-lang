@@ -27,7 +27,11 @@ Public Function CgCoerceScalar(valReg As Integer, fromTy As TypeInfo, toTy As Ty
   Dim toBits As Integer = CgIntBits(toTy.kind)
   If (fromBits > 0) And CgIsFloat(toTy.kind) Then
     Dim r As Integer = CgNextReg()
-    fprintf(cg_out, "  %%r%d = sitofp i%d %%r%d to ", r, fromBits, valReg)
+    If CgIsUnsignedKind(fromTy.kind) Then
+      fprintf(cg_out, "  %%r%d = uitofp i%d %%r%d to ", r, fromBits, valReg)
+    Else
+      fprintf(cg_out, "  %%r%d = sitofp i%d %%r%d to ", r, fromBits, valReg)
+    End If
     CgEmitLlvmType(toTy)
     fprintf(cg_out, "\n")
     Return r
@@ -35,7 +39,11 @@ Public Function CgCoerceScalar(valReg As Integer, fromTy As TypeInfo, toTy As Ty
   If CgIsFloat(fromTy.kind) And (toBits > 0) Then
     If toBits < 32 Then
       Dim tmp As Integer = CgNextReg()
-      fprintf(cg_out, "  %%r%d = fptosi ", tmp)
+      If CgIsUnsignedKind(toTy.kind) Then
+        fprintf(cg_out, "  %%r%d = fptoui ", tmp)
+      Else
+        fprintf(cg_out, "  %%r%d = fptosi ", tmp)
+      End If
       CgEmitLlvmType(fromTy)
       fprintf(cg_out, " %%r%d to i32\n", valReg)
       Dim r As Integer = CgNextReg()
@@ -43,7 +51,11 @@ Public Function CgCoerceScalar(valReg As Integer, fromTy As TypeInfo, toTy As Ty
       Return r
     End If
     Dim r As Integer = CgNextReg()
-    fprintf(cg_out, "  %%r%d = fptosi ", r)
+    If CgIsUnsignedKind(toTy.kind) Then
+      fprintf(cg_out, "  %%r%d = fptoui ", r)
+    Else
+      fprintf(cg_out, "  %%r%d = fptosi ", r)
+    End If
     CgEmitLlvmType(fromTy)
     fprintf(cg_out, " %%r%d to i%d\n", valReg, toBits)
     Return r
@@ -52,7 +64,11 @@ Public Function CgCoerceScalar(valReg As Integer, fromTy As TypeInfo, toTy As Ty
   If (fromBits > 0) And (toBits > 0) And (fromBits <> toBits) Then
     Dim r As Integer = CgNextReg()
     If toBits > fromBits Then
-      fprintf(cg_out, "  %%r%d = sext i%d %%r%d to i%d\n", r, fromBits, valReg, toBits)
+      If CgIsUnsignedKind(fromTy.kind) Then
+        fprintf(cg_out, "  %%r%d = zext i%d %%r%d to i%d\n", r, fromBits, valReg, toBits)
+      Else
+        fprintf(cg_out, "  %%r%d = sext i%d %%r%d to i%d\n", r, fromBits, valReg, toBits)
+      End If
     Else
       fprintf(cg_out, "  %%r%d = trunc i%d %%r%d to i%d\n", r, fromBits, valReg, toBits)
     End If
@@ -80,7 +96,7 @@ Public Function CgPromoteVariadic(aReg As Integer, ByRef aTy As TypeInfo) As Int
     aTy = TypeInfo With ( kind = TyInt, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
     Return r
   End If
-  If (aTy.kind = TyByte) Or (aTy.kind = TyShort) Then
+  If (aTy.kind = TyByte) Or (aTy.kind = TyShort) Or (aTy.kind = TyUByte) Or (aTy.kind = TyUShort) Then
     Dim intTy As TypeInfo With ( kind = TyInt, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
     Dim r As Integer = CgCoerceScalar(aReg, aTy, intTy)
     aTy = intTy

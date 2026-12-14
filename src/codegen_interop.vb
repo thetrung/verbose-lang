@@ -170,7 +170,7 @@ Public Sub CgEmitZeroVal(ty As TypeInfo)
     Return
   End If
   Match ty.kind With
-    Case TyInt, TyByte, TyShort, TyLong, TyEnum Then fprintf(cg_out, "0")
+    Case TyInt, TyByte, TyShort, TyLong, TyEnum, TyUByte, TyUShort, TyUInt, TyULong Then fprintf(cg_out, "0")
     Case TySingle, TyDouble Then fprintf(cg_out, "0.0")
     Case TyBoolean Then fprintf(cg_out, "false")
     Case TyPointer, TyTask, TyFuncPtr Then fprintf(cg_out, "null")
@@ -594,8 +594,15 @@ Public Function CgIntBits(kind As Integer) As Integer
     Case TyShort Then Return 16
     Case TyInt, TyEnum Then Return 32
     Case TyLong Then Return 64
+    Case TyUByte Then Return 8
+    Case TyUShort Then Return 16
+    Case TyUInt Then Return 32
+    Case TyULong Then Return 64
     Case _ Then Return 0
   End Match
+End Function
+Public Function CgIsUnsignedKind(kind As Integer) As Boolean
+  Return (kind = TyUByte) Or (kind = TyUShort) Or (kind = TyUInt) Or (kind = TyULong)
 End Function
 Public Function CgIsFloat(kind As Integer) As Boolean
   Return (kind = TySingle) Or (kind = TyDouble)

@@ -623,25 +623,46 @@ Public Function CgEmitExpr2(id As Integer, ByRef outTy As TypeInfo) As Integer
       End Match
       Return r
     End If
+    Dim isU As Boolean = CgIsUnsignedKind(unified.kind)
     Match op With
       Case TkPlus Then
-        fprintf(cg_out, "  %%r%d = add nsw ", r)
+        If isU Then
+          fprintf(cg_out, "  %%r%d = add ", r)
+        Else
+          fprintf(cg_out, "  %%r%d = add nsw ", r)
+        End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
       Case TkMinus Then
-        fprintf(cg_out, "  %%r%d = sub nsw ", r)
+        If isU Then
+          fprintf(cg_out, "  %%r%d = sub ", r)
+        Else
+          fprintf(cg_out, "  %%r%d = sub nsw ", r)
+        End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
       Case TkStar Then
-        fprintf(cg_out, "  %%r%d = mul nsw ", r)
+        If isU Then
+          fprintf(cg_out, "  %%r%d = mul ", r)
+        Else
+          fprintf(cg_out, "  %%r%d = mul nsw ", r)
+        End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
       Case TkSlash Then
-        fprintf(cg_out, "  %%r%d = sdiv ", r)
+        If isU Then
+          fprintf(cg_out, "  %%r%d = udiv ", r)
+        Else
+          fprintf(cg_out, "  %%r%d = sdiv ", r)
+        End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
       Case TkMod Then
-        fprintf(cg_out, "  %%r%d = srem ", r)
+        If isU Then
+          fprintf(cg_out, "  %%r%d = urem ", r)
+        Else
+          fprintf(cg_out, "  %%r%d = srem ", r)
+        End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
       Case TkAnd Then
@@ -675,22 +696,38 @@ Public Function CgEmitExpr2(id As Integer, ByRef outTy As TypeInfo) As Integer
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
         outTy = TypeInfo With ( kind = TyBoolean, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
       Case TkLt Then
-        fprintf(cg_out, "  %%r%d = icmp slt ", r)
+        If isU Then
+          fprintf(cg_out, "  %%r%d = icmp ult ", r)
+        Else
+          fprintf(cg_out, "  %%r%d = icmp slt ", r)
+        End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
         outTy = TypeInfo With ( kind = TyBoolean, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
       Case TkGt Then
-        fprintf(cg_out, "  %%r%d = icmp sgt ", r)
+        If isU Then
+          fprintf(cg_out, "  %%r%d = icmp ugt ", r)
+        Else
+          fprintf(cg_out, "  %%r%d = icmp sgt ", r)
+        End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
         outTy = TypeInfo With ( kind = TyBoolean, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
       Case TkLe Then
-        fprintf(cg_out, "  %%r%d = icmp sle ", r)
+        If isU Then
+          fprintf(cg_out, "  %%r%d = icmp ule ", r)
+        Else
+          fprintf(cg_out, "  %%r%d = icmp sle ", r)
+        End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
         outTy = TypeInfo With ( kind = TyBoolean, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
       Case TkGe Then
-        fprintf(cg_out, "  %%r%d = icmp sge ", r)
+        If isU Then
+          fprintf(cg_out, "  %%r%d = icmp uge ", r)
+        Else
+          fprintf(cg_out, "  %%r%d = icmp sge ", r)
+        End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
         outTy = TypeInfo With ( kind = TyBoolean, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )

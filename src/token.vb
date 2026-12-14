@@ -123,6 +123,12 @@ Public Enum TokenKind
 
   ' Documentation
   TkDescription = 117
+
+  ' Unsigned numeric type keywords (siblings of Byte/Short/Integer/Long)
+  TkUByte = 118
+  TkUShort = 119
+  TkUInt = 120
+  TkULong = 121
 End Enum
 
 Public Structure Token
@@ -243,6 +249,10 @@ Public Function TokenKindName(kind As Integer) As String
     Case TkAtomicCas Then Return "AtomicCas"
     Case TkAtomicFence Then Return "AtomicFence"
     Case TkDescription Then Return "Description"
+    Case TkUByte Then Return "UByte"
+    Case TkUShort Then Return "UShort"
+    Case TkUInt Then Return "UInt"
+    Case TkULong Then Return "ULong"
     Case _ Then Return "Unknown"
   End Match
 End Function

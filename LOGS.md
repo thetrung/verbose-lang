@@ -17,6 +17,12 @@ Historical log of finished tasks and completed roadmap milestones for **VerBose-
 
 ---
 
+## Completed Tasks (`v0.17.0`)
+
+- [x] **Unsigned numeric types (`UByte`/`UShort`/`UInt`/`ULong`) — language polish point 1/7**: new sibling integer types lowering to the same LLVM widths as their signed counterparts (u8→`i8`, u16→`i16`, u32→`i32`, u64→`i64`). Lexer keywords + parser base types + built-in casts (`UByte(x)` etc.). Type analyzer: unsigned kinds join `TaIsIntType`; implicit conversion stays same-tier only (signed↔signed, unsigned↔unsigned; crossing tiers requires an explicit cast in either direction; integer literals adapt to any integer target, preserving `Dim u As UByte = 5`). Codegen: widening from an unsigned source emits `zext` (not `sext`), int↔float conversions pick `uitofp`/`fptoui` by source/destination signedness, `/`→`udiv`, `Mod`→`urem`, `<`/`>`/`<=`/`>=`→`ult`/`ugt`/`ule`/`uge`, unsigned add/sub/mul drop the `nsw` flag; variadic promotion extends `UByte`/`UShort`→i32 via `zext`; sizes, aligns and zero-init identical to signed. New `tests/test_unsigned.vb` (6 cases: declarations & literals incl. >2^32, udiv/urem/wrap-around/unsigned compares, cast semantics, arrays + same-tier widening, and both cross-tier compile rejections). v0.17.0 version bump, fixpoint build + `bootstrap-ir` refreshed.
+
+---
+
 ## Completed Tasks (`v0.16.3`)
 
 - [x] **CLI: `--arena-report` is now flag-only (`src/verbose_cli.vb`)**: removed the automatic on-terminal print (v0.15.5 behavior) — ordinary compiles in a terminal no longer emit the ArenaCreate accounting; it appears only with the explicit `--arena-report` flag. Piped/test behavior unchanged (already silent). `test_cli.vb` comment updated (assertion now unconditionally true); FLAGS.md + FEATURES.md reworded. Suite 44/44; v0.16.3 version bump, fixpoint + `bootstrap-ir` refreshed.
