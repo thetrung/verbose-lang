@@ -2,7 +2,9 @@
 '
 ' fork/exec/wait/kill/pipe/dup2 against real /bin/* programs: no mocks, no
 ' sleeps longer than needed. Children always _exit (never exit) so buffered
-' harness output is never double-flushed.
+' harness output is never double-flushed. Programs used exist on every POSIX
+' host (/bin/echo, /bin/sh): macOS keeps true/false out of /bin, so exit
+' codes are driven via `sh -c` instead of /bin/true & /bin/false.
 
 Include "../std/process.vb"
 Include "harness.vb"
@@ -96,14 +98,19 @@ Test "kill SIGKILL: signaled status decodes (not exited, not stopped)"
 End Test
 
 Test "ProcRun: exit codes, exec-fail 127, signal 128+sig"
-  Dim argvTrue(2) As Pointer
-  argvTrue(0) = "/bin/true"
-  argvTrue(1) = 0
-  Assert ProcRun("/bin/true", AddressOf(argvTrue(0))) = 0
-  Dim argvFalse(2) As Pointer
-  argvFalse(0) = "/bin/false"
-  argvFalse(1) = 0
-  Assert ProcRun("/bin/false", AddressOf(argvFalse(0))) = 1
+  ' macOS keeps true/false out of /bin (echo & sh are there), so exit codes
+  ' are driven through programs present on every POSIX host: /bin/echo
+  ' exits 0, /bin/sh -c exits with the code given.
+  Dim argvEcho(2) As Pointer
+  argvEcho(0) = "/bin/echo"
+  argvEcho(1) = 0
+  Assert ProcRun("/bin/echo", AddressOf(argvEcho(0))) = 0
+  Dim argvSh(4) As Pointer
+  argvSh(0) = "/bin/sh"
+  argvSh(1) = "-c"
+  argvSh(2) = "exit 1"
+  argvSh(3) = 0
+  Assert ProcRun("/bin/sh", AddressOf(argvSh(0))) = 1
   Dim argvNo(2) As Pointer
   argvNo(0) = "/vb_nonexistent_bin_xyz"
   argvNo(1) = 0
@@ -113,9 +120,9 @@ End Test
 
 Test "ProcSpawn: pid > 0, child runs to completion, reapable"
   Dim argv(2) As Pointer
-  argv(0) = "/bin/true"
+  argv(0) = "/bin/echo"
   argv(1) = 0
-  Dim pid As Integer = ProcSpawn("/bin/true", AddressOf(argv(0)))
+  Dim pid As Integer = ProcSpawn("/bin/echo", AddressOf(argv(0)))
   Assert pid > 0
   Dim status As Integer = 0
   Assert waitpid(pid, AddressOf(status), 0) = pid
@@ -124,10 +131,10 @@ Test "ProcSpawn: pid > 0, child runs to completion, reapable"
 End Test
 
 Test "ProcAccess: F_OK / X_OK / invalid mode"
-  Assert ProcAccess("/bin/true", PROC_F_OK)
-  Assert ProcAccess("/bin/true", PROC_X_OK)
+  Assert ProcAccess("/bin/sh", PROC_F_OK)
+  Assert ProcAccess("/bin/sh", PROC_X_OK)
   Assert Not ProcAccess("/vb_no_such_file_xyz", PROC_F_OK)
-  Assert Not ProcAccess("/bin/true", 999)  ' invalid mode -> access() = -1
+  Assert Not ProcAccess("/bin/sh", 999)  ' invalid mode -> access() = -1
 End Test
 Test "ProcGetPid, ProcChdir + ProcGetCwd round-trip"
   Assert ProcGetPid() > 0

@@ -46,18 +46,27 @@ Test "05b declare-sugar negatives — unclosed block & non-string alias rejected
   Dim comp(768), f1(256), f2(256) As Byte
   GetCompilerAbs(comp, 768)
   Dim pid As Integer = getpid()
-  snprintf(f1, 256, "/tmp/vb_ds_neg1_%d.vb", pid)
-  snprintf(f2, 256, "/tmp/vb_ds_neg2_%d.vb", pid)
+  ' GetTempDir + backslash on Windows (TEMP is a Windows path cmd.exe can
+  ' resolve); /tmp on POSIX — same pattern bootstrap_suite & RunVb use.
+  If IsWindowsHost() Then
+    snprintf(f1, 256, "%s\\vb_ds_neg1_%d.vb", GetTempDir(), pid)
+    snprintf(f2, 256, "%s\\vb_ds_neg2_%d.vb", GetTempDir(), pid)
+  Else
+    snprintf(f1, 256, "%s/vb_ds_neg1_%d.vb", GetTempDir(), pid)
+    snprintf(f2, 256, "%s/vb_ds_neg2_%d.vb", GetTempDir(), pid)
+  End If
 
   WriteTextFile(f1, "Declare Extern\n  Function vb_ds_neg_fn() As Integer\n")
   WriteTextFile(f2, "Declare Function vb_ds_neg_fn Alias 42() As Integer\nPublic Function main() As Integer\n  Return 0\nEnd Function\n")
 
   Dim cmd(1024) As Byte
-  snprintf(cmd, 1024, "'%s' '%s' --emit-only", comp, f1)
+  ' Double quotes (not single) so the command works under both POSIX sh
+  ' (Linux/macOS) and the MSYS2 popen/cmd.exe wrapper on Windows.
+  snprintf(cmd, 1024, "\"%s\" \"%s\" --emit-only", comp, f1)
   Assert RunShell(cmd) <> 0
   Assert OutHas("missing 'End Declare'")
 
-  snprintf(cmd, 1024, "'%s' '%s' --emit-only", comp, f2)
+  snprintf(cmd, 1024, "\"%s\" \"%s\" --emit-only", comp, f2)
   Assert RunShell(cmd) <> 0
   Assert OutHas("expected token StrLit")
 
