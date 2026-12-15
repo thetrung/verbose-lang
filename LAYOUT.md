@@ -38,7 +38,7 @@ verbose-lang/
 
 ## Directory Descriptions
 
-- **`src/`**: The complete 10-module self-hosted compiler (`19,297 LOC`) written entirely in VerBose-Lang:
+- **`src/`**: The complete 48-file self-hosted compiler (`19,793 LOC`) written entirely in VerBose-Lang:
   - `verbose.vb`: CLI entry point, host target auto-detection, argument parsing, pipeline orchestration, test runner synthesis, and clang invocation.
   - `constants.vb`: Version metadata, global limits, token constants, target configurations (`linux-x86_64`, `linux-arm64`, `macos-arm64`, `windows-x86_64`, `arm-m`), and diagnostics.
   - `token.vb`: Token types, keywords (`Of`, `Break`, `Continue`, `Operator`, `Match`, `When`, `String`, `Volatile`, `VolatileLoad`, `VolatileStore`, `Async`, `Await`, etc.; `ByVal` removed), string-interpolation tokens, and token structure.
