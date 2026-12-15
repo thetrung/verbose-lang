@@ -1,7 +1,12 @@
 Public Function CgHasExtern(name As Pointer, nLen As Integer) As Boolean
   For i = 0 To cg_funcCount - 1 Do
-    If (cg_funcs(i).isExtern = 1) And SliceEqualsStr(cg_funcs(i).namePos, cg_funcs(i).nameLen, name, nLen) Then
-      Return True
+    If cg_funcs(i).isExtern = 1 Then
+      If SliceEqualsStr(cg_funcs(i).namePos, cg_funcs(i).nameLen, name, nLen) Then
+        Return True
+      End If
+      If (cg_funcs(i).aliasLen > 0) And SliceEqualsStr(cg_funcs(i).aliasPos, cg_funcs(i).aliasLen, name, nLen) Then
+        Return True
+      End If
     End If
   End For
   Return False

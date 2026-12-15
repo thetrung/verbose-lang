@@ -238,6 +238,7 @@ Public Function RunSingleTarget(inPath As Pointer, testMode, showAst, showIr, sh
   End If
 
   AstInit(ByRef arena)
+  PSetTarget(targetId)
   Dim progRoot As Integer = ParseProgram()
   If g_nodes(progRoot).op > 0 Then
     Printf(MSG_CLI_PARSE_ABORT, g_nodes(progRoot).op)

@@ -67,6 +67,7 @@ make test-all                             # Full fixpoint build + all tests
 - **Strings**: `s1 = s2` compares pointers, NOT text — use `StrEq(s1, s2)` or `Match s With` (null-safe `strcmp`). Runtime `&`/`+` concat and `$"..."` allocate via `calloc` (call `HeapFree` or use `Arena` + `std/strings.vb` in hot loops).
 - **Enums & Structs**: Every `Enum` member requires explicit `= <int>` (no auto-numbering); unqualified member lookup works unless ambiguous. Structs support positional `T(a, b)`, named `T With ( a = 1 )`, and zero-copy `With lval ... End With` blocks.
 - **Built-in C helpers** (no `Declare` needed): `Printf`, `Malloc`, `Calloc`, `Realloc`, `Free`, `Fopen`, `Getc`, `Putc`.
+- **FFI `Declare` sugar (v0.18.0)**: `Declare Function name Alias "c_sym"(params) As T` binds the VerBose name to any C symbol (emitted verbatim); `Declare Extern ... End Declare` groups up to 256 prototypes (mixed `Function`/`Sub`, alias and plain); per-target C type aliases `c_int`/`c_uint`/`c_char`/`c_long`/`c_size_t`/`c_ssize_t`/`c_void_ptr` are pure parse-time sugar (`c_char`→Byte/i8, `c_void_ptr`→Pointer; `c_long` is i64 on 64-bit Linux/macOS, i32 on Windows/arm-m; `c_size_t`/`c_ssize_t` follow pointer width).
 - **Assert**: `Assert cond [, "msg"]` requires a `Boolean` condition — bare integers are a compile-time error since v0.18.0 (write `x <> 0` / `x = 0`). No truthy-zero trap.
 
 ## Hard Invariants & Gotchas

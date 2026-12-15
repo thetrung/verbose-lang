@@ -239,7 +239,11 @@ Public Sub CgEmitExternFpWrap(fnIdx As Integer)
     CgEmitExternRetType(fi.retTy)
     fprintf(cg_out, " @")
   End If
-  CgEmitSymName(fi.namePos, fi.nameLen, 0, 0)
+  If fi.aliasLen > 0 Then
+    CgEmitSlice(fi.aliasPos, fi.aliasLen)
+  Else
+    CgEmitSymName(fi.namePos, fi.nameLen, 0, 0)
+  End If
   fprintf(cg_out, "(")
   For j = 0 To emitArgCnt - 1 Do
     If j > 0 Then
@@ -771,7 +775,11 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
 
   fprintf(cg_out, " @")
   If fnIdx >= 0 Then
-    CgEmitSymName(nPos, nLen, cg_funcs(fnIdx).modId, cg_funcs(fnIdx).isPrivate)
+    If cg_funcs(fnIdx).aliasLen > 0 Then
+      CgEmitSlice(cg_funcs(fnIdx).aliasPos, cg_funcs(fnIdx).aliasLen)
+    Else
+      CgEmitSymName(nPos, nLen, cg_funcs(fnIdx).modId, cg_funcs(fnIdx).isPrivate)
+    End If
   Else
     Match cBuiltin With
       Case 1 Then fprintf(cg_out, "fopen")

@@ -94,6 +94,11 @@ Public Sub PrintProgramAst(progRoot As Integer)
         Printf("Function ")
       End If
       PrintSlice(g_nodes(d).intVal, g_nodes(d).lenVal)
+      If g_nodes(d).aliasLen > 0 Then
+        Printf(" Alias \"")
+        PrintSlice(g_nodes(d).aliasPos, g_nodes(d).aliasLen)
+        Printf("\"")
+      End If
       Printf("(")
       Dim j As Integer = 0
       While j < g_nodes(d).extraCount Do

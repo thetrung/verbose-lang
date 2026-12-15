@@ -1,4 +1,7 @@
-Public Static p_pos = 0, p_errors = 0, p_withDepth = 0 As Integer
+Public Static p_pos = 0, p_errors = 0, p_withDepth = 0, p_target = 0 As Integer
+Public Sub PSetTarget(targetId As Integer)
+  p_target = targetId
+End Sub
 Public Function PPeekKind() As Integer
   If p_pos >= g_tokCount Then
     Return TkEof
@@ -35,6 +38,33 @@ Public Sub PExpect(k As Integer)
   End If
   PAdvance()
 End Sub
+' v0.18.0: per-target C type aliases — pure parse-time sugar, disappears before TA.
+' Returns the mapped TypeKind, or -1 when the name is not a c_* alias.
+Public Function PCTypeOf(namePos, nameLen As Integer) As Integer
+  If SliceEqualsStr(namePos, nameLen, "c_int", 5) Then Return TyInt
+  If SliceEqualsStr(namePos, nameLen, "c_uint", 6) Then Return TyUInt
+  If SliceEqualsStr(namePos, nameLen, "c_char", 6) Then Return TyByte
+  If SliceEqualsStr(namePos, nameLen, "c_void_ptr", 10) Then Return TyPointer
+  If SliceEqualsStr(namePos, nameLen, "c_long", 6) Then
+    If (p_target = TgtLinuxX64) Or (p_target = TgtMacosArm64) Or (p_target = TgtLinuxArm64) Then
+      Return TyLong
+    End If
+    Return TyInt
+  End If
+  If SliceEqualsStr(namePos, nameLen, "c_size_t", 8) Then
+    If p_target = TgtArmM Then
+      Return TyUInt
+    End If
+    Return TyULong
+  End If
+  If SliceEqualsStr(namePos, nameLen, "c_ssize_t", 9) Then
+    If p_target = TgtArmM Then
+      Return TyInt
+    End If
+    Return TyLong
+  End If
+  Return -1
+End Function
 Public Sub PParseBaseType(ByRef outKind, outNamePos, outNameLen As Integer)
   outNamePos = 0
   outNameLen = 0
@@ -55,9 +85,14 @@ Public Sub PParseBaseType(ByRef outKind, outNamePos, outNameLen As Integer)
     Case TkSingle Then outKind = TySingle
     Case TkDouble Then outKind = TyDouble
     Case TkIdent Then
-      outKind = TyStruct
-      outNamePos = g_tokens(p_pos).pos
-      outNameLen = g_tokens(p_pos).len
+      Dim cK As Integer = PCTypeOf(g_tokens(p_pos).pos, g_tokens(p_pos).len)
+      If cK >= 0 Then
+        outKind = cK
+      Else
+        outKind = TyStruct
+        outNamePos = g_tokens(p_pos).pos
+        outNameLen = g_tokens(p_pos).len
+      End If
     Case _ Then
       Printf(MSG_PARSE_EXPECT_TYPE, TokenKindName(k), g_tokens(p_pos).line)
       p_errors = p_errors + 1

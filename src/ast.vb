@@ -107,7 +107,7 @@ Public Structure AstNode
   Dim left, right, third, firstChild, childCount, extraStart, extraCount As Integer
   Dim tyKind, tyArrLen, tyNamePos, tyNameLen, tyInnerKind, modId, flags, line As Integer
   Dim genStart, genCount, tyArgStart, tyArgCount As Integer
-  Dim descPos, descLen As Integer
+  Dim descPos, descLen, aliasPos, aliasLen As Integer
 End Structure
 
 Public Static g_nodes() As AstNode, g_kids() As Integer

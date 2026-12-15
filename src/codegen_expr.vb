@@ -946,7 +946,11 @@ Public Function CgEmitExpr2(id As Integer, ByRef outTy As TypeInfo) As Integer
             fprintf(cg_out, ", i64 0\n")
           Else
             fprintf(cg_out, "  %%r%d = getelementptr inbounds i8, ptr @", fr)
-            CgEmitSymName(cg_funcs(fIdx).namePos, cg_funcs(fIdx).nameLen, cg_funcs(fIdx).modId, cg_funcs(fIdx).isPrivate)
+            If cg_funcs(fIdx).aliasLen > 0 Then
+              CgEmitSlice(cg_funcs(fIdx).aliasPos, cg_funcs(fIdx).aliasLen)
+            Else
+              CgEmitSymName(cg_funcs(fIdx).namePos, cg_funcs(fIdx).nameLen, cg_funcs(fIdx).modId, cg_funcs(fIdx).isPrivate)
+            End If
             fprintf(cg_out, ", i64 0\n")
           End If
           Return fr

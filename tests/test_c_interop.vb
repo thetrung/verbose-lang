@@ -34,3 +34,33 @@ Test "04_zero_arg_extern_first.vb — zero-arg Declare as first definition (segf
   Assert RunVb("tests/c_interop/04_zero_arg_extern_first.vb", "") = 0
   Assert OutHas("ZEROARG_EXTERN_FIRST_OK")
 End Test
+
+Test "05_declare_sugar.vb — Declare Extern block, Alias binding & c_* type aliases"
+  Assert RunVb("tests/c_interop/05_declare_sugar.vb", "tests/c_interop/declare_sugar_helper.c") = 0
+  Assert OutHas("add=42 len=5")
+  Assert OutHas("uint=4000000000 size=8 ssize=-1")
+  Assert OutHas("byte=65 plain=21 touch=1")
+End Test
+
+Test "05b declare-sugar negatives — unclosed block & non-string alias rejected"
+  Dim comp(768), f1(256), f2(256) As Byte
+  GetCompilerAbs(comp, 768)
+  Dim pid As Integer = getpid()
+  snprintf(f1, 256, "/tmp/vb_ds_neg1_%d.vb", pid)
+  snprintf(f2, 256, "/tmp/vb_ds_neg2_%d.vb", pid)
+
+  WriteTextFile(f1, "Declare Extern\n  Function vb_ds_neg_fn() As Integer\n")
+  WriteTextFile(f2, "Declare Function vb_ds_neg_fn Alias 42() As Integer\nPublic Function main() As Integer\n  Return 0\nEnd Function\n")
+
+  Dim cmd(1024) As Byte
+  snprintf(cmd, 1024, "'%s' '%s' --emit-only", comp, f1)
+  Assert RunShell(cmd) <> 0
+  Assert OutHas("missing 'End Declare'")
+
+  snprintf(cmd, 1024, "'%s' '%s' --emit-only", comp, f2)
+  Assert RunShell(cmd) <> 0
+  Assert OutHas("expected token StrLit")
+
+  unlink(f1)
+  unlink(f2)
+End Test

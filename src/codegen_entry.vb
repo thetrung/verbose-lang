@@ -250,7 +250,9 @@ Public Function EmitProgramToFile(ByRef arena As Arena, progRoot As Integer, out
           retTy = cRetTy,
           bodyRetTy = bRetTy,
           paramStart = ps,
-          paramCount = pc
+          paramCount = pc,
+          aliasPos = g_nodes(d).aliasPos,
+          aliasLen = g_nodes(d).aliasLen
         )
         cg_funcCount = cg_funcCount + 1
       End If
@@ -460,7 +462,11 @@ Public Function EmitProgramToFile(ByRef arena As Arena, progRoot As Integer, out
       fprintf(cg_out, "declare ")
       CgEmitExternRetType(cg_funcs(i).retTy)
       fprintf(cg_out, " @")
-      CgEmitSymName(cg_funcs(i).namePos, cg_funcs(i).nameLen, 0, 0)
+      If cg_funcs(i).aliasLen > 0 Then
+        CgEmitSlice(cg_funcs(i).aliasPos, cg_funcs(i).aliasLen)
+      Else
+        CgEmitSymName(cg_funcs(i).namePos, cg_funcs(i).nameLen, 0, 0)
+      End If
       fprintf(cg_out, "(")
       For j = 0 To cg_funcs(i).paramCount - 1 Do
         If j > 0 Then

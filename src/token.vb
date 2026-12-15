@@ -129,6 +129,8 @@ Public Enum TokenKind
   TkUShort = 119
   TkUInt = 120
   TkULong = 121
+  TkAlias = 122
+  TkExtern = 123
 End Enum
 
 Public Structure Token
@@ -253,6 +255,8 @@ Public Function TokenKindName(kind As Integer) As String
     Case TkUShort Then Return "UShort"
     Case TkUInt Then Return "UInt"
     Case TkULong Then Return "ULong"
+    Case TkAlias Then Return "Alias"
+    Case TkExtern Then Return "Extern"
     Case _ Then Return "Unknown"
   End Match
 End Function

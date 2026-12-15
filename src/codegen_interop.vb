@@ -499,7 +499,11 @@ Public Sub CgEmitConstInit(ty As TypeInfo, exprId As Integer)
           CgEmitSymName(cg_funcs(fIdx).namePos, cg_funcs(fIdx).nameLen, 0, 0)
         Else
           fprintf(cg_out, "@")
-          CgEmitSymName(cg_funcs(fIdx).namePos, cg_funcs(fIdx).nameLen, cg_funcs(fIdx).modId, cg_funcs(fIdx).isPrivate)
+          If cg_funcs(fIdx).aliasLen > 0 Then
+            CgEmitSlice(cg_funcs(fIdx).aliasPos, cg_funcs(fIdx).aliasLen)
+          Else
+            CgEmitSymName(cg_funcs(fIdx).namePos, cg_funcs(fIdx).nameLen, cg_funcs(fIdx).modId, cg_funcs(fIdx).isPrivate)
+          End If
         End If
         Return
       End If

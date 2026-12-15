@@ -1,3 +1,59 @@
+Public Function PParseOneExtern(descPos, descLen As Integer) As Integer
+  PSkipNewlines()
+  Dim isSub As Integer = 0
+  If PPeekKind() = TkSub Then
+    isSub = 1
+    PAdvance()
+  Else
+    PExpect(TkFunction)
+  End If
+  Dim nPos As Integer = g_tokens(p_pos).pos
+  Dim nLen As Integer = g_tokens(p_pos).len
+  PExpect(TkIdent)
+  Dim aPos As Integer = 0
+  Dim aLen As Integer = 0
+  If PPeekKind() = TkAlias Then
+    PAdvance()
+    PExpect(TkStrLit)
+    aPos = g_tokens(p_pos - 1).pos
+    aLen = g_tokens(p_pos - 1).len
+  End If
+  PExpect(TkLParen)
+  Dim paramBuf(64) As Integer
+  Dim paramCount As Integer = 0
+  Dim isVar As Integer = 0
+  PParseParamList(1, paramBuf, ByRef paramCount, ByRef isVar)
+  PExpect(TkRParen)
+  Dim rKind = TyNothing, rInnerKind = TyNothing, rnPos = 0, rnLen = 0, rTaStart = 0, rTaCount = 0 As Integer
+  If isSub = 0 Then
+    PExpect(TkAs)
+    PParseTypeSpec(ByRef rKind, ByRef rInnerKind, ByRef rnPos, ByRef rnLen, ByRef rTaStart, ByRef rTaCount)
+  End If
+  Dim ex As Integer = NewNode(NdExternDecl)
+  With g_nodes(ex)
+    .op = isVar
+    .intVal = nPos
+    .lenVal = nLen
+    .tyKind = rKind
+    .tyInnerKind = rInnerKind
+    .tyNamePos = rnPos
+    .tyNameLen = rnLen
+    .tyArgStart = rTaStart
+    .tyArgCount = rTaCount
+    .extraStart = g_kidCount
+    .extraCount = paramCount
+    .descPos = descPos
+    .descLen = descLen
+    .aliasPos = aPos
+    .aliasLen = aLen
+  End With
+  Dim i As Integer = 0
+  While i < paramCount Do
+    PushKid(paramBuf(i))
+    i = i + 1
+  End While
+  Return ex
+End Function
 Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
   Dim defModId As Integer = g_tokens(p_pos).modId
   Dim defLine As Integer = g_tokens(p_pos).line
@@ -259,52 +315,59 @@ Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
     Return
   End If
 
-  ' Declare Function/Sub name(params [, ...]) [As T]
+  ' v0.18.0 FFI sugar: Declare [Extern] Function/Sub name [Alias "cName"](params) [As T]
+  ' Grouped block: Declare Extern <prototypes> End Declare
   If k = TkDeclare Then
     PAdvance()
-    Dim isSub As Integer = 0
-    If PPeekKind() = TkSub Then
-      isSub = 1
+    If PPeekKind() = TkExtern Then
       PAdvance()
-    Else
-      PExpect(TkFunction)
+      PSkipNewlines()
+      Dim eBuf(256) As Integer
+      Dim eCount As Integer = 0
+      Dim closed As Boolean = False
+      While (Not closed) And (PPeekKind() <> TkEof) Do
+        PSkipNewlines()
+        If PPeekKind() = TkEnd Then
+          PAdvance()
+          PExpect(TkDeclare)
+          closed = True
+        Else
+          If eCount >= 256 Then
+            Printf(MSG_PARSE_EXTERN_FULL, g_tokens(p_pos).line)
+            p_errors = p_errors + 1
+            While (PPeekKind() <> TkEnd) And (PPeekKind() <> TkEof) Do
+              PAdvance()
+            End While
+            If PPeekKind() = TkEnd Then
+              PAdvance()
+              PExpect(TkDeclare)
+            End If
+            closed = True
+          Else
+            Dim dPos = 0, dLen = 0 As Integer
+            If eCount = 0 Then
+              dPos = descPos
+              dLen = descLen
+            End If
+            eBuf(eCount) = PParseOneExtern(dPos, dLen)
+            eCount = eCount + 1
+          End If
+        End If
+      End While
+      If Not closed Then
+        Printf(MSG_PARSE_EXTERN_UNCLOSED, g_tokens(p_pos).line)
+        p_errors = p_errors + 1
+      End If
+      Dim e As Integer = 0
+      While e < eCount Do
+        defBuf(defCount) = eBuf(e)
+        defCount = defCount + 1
+        e = e + 1
+      End While
+      Return
     End If
-    Dim nPos As Integer = g_tokens(p_pos).pos
-    Dim nLen As Integer = g_tokens(p_pos).len
-    PExpect(TkIdent)
-    PExpect(TkLParen)
-    Dim paramBuf(64) As Integer
-    Dim paramCount As Integer = 0
-    Dim isVar As Integer = 0
-    PParseParamList(1, paramBuf, ByRef paramCount, ByRef isVar)
-    PExpect(TkRParen)
-    Dim rKind = TyNothing, rInnerKind = TyNothing, rnPos = 0, rnLen = 0, rTaStart = 0, rTaCount = 0 As Integer
-    If isSub = 0 Then
-      PExpect(TkAs)
-      PParseTypeSpec(ByRef rKind, ByRef rInnerKind, ByRef rnPos, ByRef rnLen, ByRef rTaStart, ByRef rTaCount)
-    End If
-    Dim ex As Integer = NewNode(NdExternDecl)
-    With g_nodes(ex)
-      .op = isVar
-      .intVal = nPos
-      .lenVal = nLen
-      .tyKind = rKind
-      .tyInnerKind = rInnerKind
-      .tyNamePos = rnPos
-      .tyNameLen = rnLen
-      .tyArgStart = rTaStart
-      .tyArgCount = rTaCount
-      .extraStart = g_kidCount
-      .extraCount = paramCount
-      .descPos = descPos
-      .descLen = descLen
-    End With
-    Dim i As Integer = 0
-    While i < paramCount Do
-      PushKid(paramBuf(i))
-      i = i + 1
-    End While
-    defBuf(defCount) = ex
+    Dim one As Integer = PParseOneExtern(descPos, descLen)
+    defBuf(defCount) = one
     defCount = defCount + 1
     Return
   End If
