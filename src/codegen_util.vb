@@ -57,6 +57,9 @@ Public Sub CgResetEmitCounters()
   cg_inTestFn = 0
   cg_testCount = 0
   cg_arenaSiteCount = 0
+  cg_arenaDestroyCount = 0
+  cg_curArenaVarPos = 0
+  cg_curArenaVarLen = 0
   cg_curFuncIdx = -1
   cg_curFuncTag = 0
   cg_curFuncAux = -1

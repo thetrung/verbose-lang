@@ -823,6 +823,9 @@ Public Function CgEmitExpr2(id As Integer, ByRef outTy As TypeInfo) As Integer
       Dim fi As Integer = g_kids(st + i)
       Dim fTy As TypeInfo
       Dim fIdx As Integer = CgFindStructField(sIdx, g_nodes(fi).intVal, g_nodes(fi).lenVal, ByRef fTy)
+      If g_nodes(g_nodes(fi).left).kind = NdVar Then
+        CgArenaMarkTransferred(g_nodes(g_nodes(fi).left).intVal, g_nodes(g_nodes(fi).left).lenVal)
+      End If
       Dim valTy As TypeInfo
       Dim valReg As Integer = CgEmitExpr(g_nodes(fi).left, ByRef valTy)
       Dim fPtr As Integer = CgNextReg()

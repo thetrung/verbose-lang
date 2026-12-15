@@ -96,6 +96,9 @@ Public Sub CgSetTarget(targetId As Integer)
 End Sub
 Structure CgArenaSite
   Dim tag, aux, modId, line, namePos, nameLen As Integer
+  ' varPos/varLen: the local variable the arena is bound to (Dim/Assign target
+  ' for creates; the ByRef arg for destroys). 0/0 = anonymous (no pairing).
+  Dim varPos, varLen As Integer
   Dim cap As Long
 End Structure
 Public Static cg_enums() As CgEnumInfo, cg_enumMems() As CgEnumMem
@@ -113,7 +116,10 @@ Public Static cg_lblScopes(128) As CgLabelScope
 Public Static cg_scopeIdStack(64), cg_scopeDeferBase(64) As Integer
 Public Static cg_dbgSubs() As CgDbgSub, cg_dbgLocs() As CgDbgLoc
 Public Static cg_arenaSites() As CgArenaSite
+Public Static cg_arenaDestroySites() As CgArenaSite
+Public Static cg_arenaTransferred() As Integer
 Public Static cg_arenaSiteCount = 0, cg_curFuncIdx = -1, cg_curFuncTag = 0, cg_curFuncAux = -1 As Integer
+Public Static cg_arenaDestroyCount = 0, cg_curArenaVarPos = 0, cg_curArenaVarLen = 0 As Integer
 Public Static cg_dbgNextId = 0, cg_dbgEmptyTupleId = 0, cg_dbgSubTypeId = 0, cg_dbgSubCount = 0, cg_dbgLocCount = 0, cg_curDbgSub = -1, cg_curDbgFnLoc = -1 As Integer
 Public Static cg_enumCount, cg_enumMemCount, cg_structCount, cg_fieldCount, cg_unionCount, cg_unionVarCount, cg_globalCount, cg_funcCount, cg_opCount, cg_paramCount, cg_fpSigCount, cg_fpParamCount, cg_localCount, cg_savedLocalSp, cg_strCount, cg_staticLocalCount, cg_withDepth, cg_loopDepth, cg_deferCount, cg_lblScopeCount, cg_scopeDepth, cg_nextScopeId, cg_inDeferEmit, cg_deferInnerBase As Integer = 0
 Public Static cg_deferOuterTop As Integer = -1
@@ -145,10 +151,77 @@ Public Sub CgArenaRecordSite(callId As Integer, capExprId As Integer)
     line = g_nodes(callId).line,
     namePos = namePos,
     nameLen = nameLen,
+    varPos = cg_curArenaVarPos,
+    varLen = cg_curArenaVarLen,
     cap = capVal
   )
+  cg_arenaTransferred(cg_arenaSiteCount) = 0
   cg_arenaSiteCount = cg_arenaSiteCount + 1
 End Sub
+
+' Record an ArenaDestroy site. varPos/varLen name the ByRef target variable
+' (0/0 when the target is a field/global access rather than a plain local).
+Public Sub CgArenaRecordDestroy(callId As Integer, varPos As Integer, varLen As Integer)
+  If cg_arenaDestroyCount >= 4096 Then
+    Return
+  End If
+  Dim namePos As Integer = 0, nameLen As Integer = 0
+  If (cg_curFuncTag = 1) And (cg_curFuncIdx >= 0) And (cg_curFuncIdx < cg_funcCount) Then
+    namePos = cg_funcs(cg_curFuncIdx).namePos
+    nameLen = cg_funcs(cg_curFuncIdx).nameLen
+  End If
+  cg_arenaDestroySites(cg_arenaDestroyCount) = CgArenaSite With (
+    tag = cg_curFuncTag,
+    aux = cg_curFuncAux,
+    modId = g_nodes(callId).modId,
+    line = g_nodes(callId).line,
+    namePos = namePos,
+    nameLen = nameLen,
+    varPos = varPos,
+    varLen = varLen,
+    cap = -1
+  )
+  cg_arenaDestroyCount = cg_arenaDestroyCount + 1
+End Sub
+
+' Mark the create site(s) in the current owner whose variable `varPos/varLen`
+' escapes it (returned, stored to a field, or used as a struct-init field
+' value). Escaped arenas are not leaks — ownership has moved out.
+Public Sub CgArenaMarkTransferred(varPos As Integer, varLen As Integer)
+  If varLen <= 0 Then
+    Return
+  End If
+  Dim si As Integer = 0
+  While si < cg_arenaSiteCount Do
+    Dim s As CgArenaSite = cg_arenaSites(si)
+    If (s.tag = cg_curFuncTag) And (s.aux = cg_curFuncAux) And (s.varLen = varLen) And SlicesEqual(s.varPos, s.varLen, varPos, varLen) Then
+      cg_arenaTransferred(si) = 1
+    End If
+    si = si + 1
+  End While
+End Sub
+
+' A create site is a leak when it binds a named local, is not transferred
+' (ownership stayed in the owner), and has no matching ArenaDestroy / Defer
+' ArenaDestroy of the same variable in the same owner.
+Public Function CgArenaIsLeak(siteIdx As Integer) As Boolean
+  Dim s As CgArenaSite = cg_arenaSites(siteIdx)
+  If s.varLen <= 0 Then
+    Return False
+  End If
+  If cg_arenaTransferred(siteIdx) = 1 Then
+    Return False
+  End If
+  Dim di As Integer = 0
+  While di < cg_arenaDestroyCount Do
+    Dim d As CgArenaSite = cg_arenaDestroySites(di)
+    If (d.tag = s.tag) And (d.aux = s.aux) And (d.varLen = s.varLen) And SlicesEqual(d.varPos, d.varLen, s.varPos, s.varLen) Then
+      Return False
+    End If
+    di = di + 1
+  End While
+  Return True
+End Function
 
 ' The owner's display name: the function's slice, or a tag literal.
 ' Fills nameBuf (NUL-terminated, truncated); returns the literal length
@@ -165,6 +238,7 @@ End Function
 
 Public Sub CgArenaPrintReport()
   Printf("--- arena report: %d ArenaCreate site(s) ---\n", cg_arenaSiteCount)
+  Dim leakCount As Integer = 0
   Dim si As Integer = 0
   While si < cg_arenaSiteCount Do
     Dim s As CgArenaSite = cg_arenaSites(si)
@@ -204,10 +278,22 @@ Public Sub CgArenaPrintReport()
       End While
       nameBuf(llen) = 0
     End If
+    Dim isLeak As Boolean = CgArenaIsLeak(si)
+    If isLeak Then
+      leakCount = leakCount + 1
+    End If
     If s.cap >= 0 Then
-      Printf("  %s:%d  %-28s %lld\n", pathBuf, s.line, nameBuf, s.cap)
+      If isLeak Then
+        Printf("  %s:%d  %-28s %lld  [LEAK]\n", pathBuf, s.line, nameBuf, s.cap)
+      Else
+        Printf("  %s:%d  %-28s %lld\n", pathBuf, s.line, nameBuf, s.cap)
+      End If
     Else
-      Printf("  %s:%d  %-28s DYN\n", pathBuf, s.line, nameBuf)
+      If isLeak Then
+        Printf("  %s:%d  %-28s DYN  [LEAK]\n", pathBuf, s.line, nameBuf)
+      Else
+        Printf("  %s:%d  %-28s DYN\n", pathBuf, s.line, nameBuf)
+      End If
     End If
     si = si + 1
   End While
@@ -310,6 +396,8 @@ Public Sub CgArenaPrintReport()
   Printf("--- totals ---\n")
   Printf("  constant sites: %d, max-cap sum: %lld bytes\n", totConst, totSum)
   Printf("  dynamic sites: %d (cap computed at run time)\n", totDyn)
+  Printf("--- leak check ---\n")
+  Printf("  %d unpaired ArenaCreate site(s) (no ArenaDestroy/Defer in owner, not transferred)\n", leakCount)
 End Sub
 Public Function CgNextReg() As Integer
   Dim r As Integer = cg_reg

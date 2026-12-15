@@ -398,7 +398,14 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
   ' Builtin: ArenaDestroy(ByRef a)
   If SliceEqualsStr(nPos, nLen, "ArenaDestroy", 12) Then
     cg_usesArena = 1
-    Dim aPtr As Integer = CgEmitByRefArg(g_nodes(g_kids(aStart)).left)
+    Dim dArgExpr As Integer = g_nodes(g_kids(aStart)).left
+    Dim dVarPos As Integer = 0, dVarLen As Integer = 0
+    If g_nodes(dArgExpr).kind = NdVar Then
+      dVarPos = g_nodes(dArgExpr).intVal
+      dVarLen = g_nodes(dArgExpr).lenVal
+    End If
+    CgArenaRecordDestroy(id, dVarPos, dVarLen)
+    Dim aPtr As Integer = CgEmitByRefArg(dArgExpr)
     fprintf(cg_out, "  call void @__vb_arena_destroy(ptr %%r%d)\n", aPtr)
     outTy = TypeInfo With ( kind = TyNothing, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
     Return 0

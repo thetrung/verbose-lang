@@ -134,3 +134,47 @@ Test "cli: --arena-report prints the accounting; plain compiles stay quiet"
   snprintf(mkCmd, 512, "rm -rf '%s'", tmpDir)
   system(mkCmd)
 End Test
+
+Test "cli: --arena-report leak check flags unpaired ArenaCreate, spares transferred"
+  Dim comp(768), tmpDir(256), samplePath(300) As Byte
+  GetCompilerAbs(comp, 768)
+  Dim pid As Integer = getpid()
+  snprintf(tmpDir, 256, "/tmp/vb_cli_leak_%d", pid)
+  snprintf(samplePath, 300, "%s/leak_sample.vb", tmpDir)
+
+  Dim mkCmd(512) As Byte
+  snprintf(mkCmd, 512, "mkdir -p '%s'", tmpDir)
+  system(mkCmd)
+
+  ' leaked: created but never destroyed -> [LEAK]; paired: destroyed -> clean
+  WriteTextFile(samplePath, "Public Function main() As Integer\n" &
+    "  Dim leaked As Arena = ArenaCreate(4096)\n" &
+    "  Dim paired As Arena = ArenaCreate(4096)\n" &
+    "  ArenaDestroy(ByRef paired)\n" &
+    "  Return 0\n" &
+    "End Function\n")
+
+  Dim cmd(1536) As Byte
+  snprintf(cmd, 1536, "cd '%s' && '%s' leak_sample.vb --arena-report --no-run", tmpDir, comp)
+  Assert RunShell(cmd) = 0
+  Assert OutHas("[LEAK]")
+  Assert OutHas("leak check")
+  Assert OutHas("1 unpaired ArenaCreate site(s)")
+
+  ' transferred: arena created then returned (ownership moved out) -> not a leak
+  WriteTextFile(samplePath, "Public Function makeArena() As Arena\n" &
+    "  Dim ar As Arena = ArenaCreate(4096)\n" &
+    "  Return ar\n" &
+    "End Function\n" &
+    "Public Function main() As Integer\n" &
+    "  Dim a As Arena = makeArena()\n" &
+    "  ArenaDestroy(ByRef a)\n" &
+    "  Return 0\n" &
+    "End Function\n")
+  snprintf(cmd, 1536, "cd '%s' && '%s' leak_sample.vb --arena-report --no-run", tmpDir, comp)
+  Assert RunShell(cmd) = 0
+  Assert OutHas("0 unpaired ArenaCreate site(s)")
+
+  snprintf(mkCmd, 512, "rm -rf '%s'", tmpDir)
+  system(mkCmd)
+End Test

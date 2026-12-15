@@ -10,7 +10,7 @@ Public Static MSG_CLI_USAGE As Pointer = "Usage: verbose <filename>.vb [options]
   "  --ir         Show generated LLVM-IR\n" &
   "  --ta         Verbose type-analyzer pass (runs automatically before codegen)\n" &
   "  --no-ta      Skip semantic type-analyzer pass\n" &
-  "  --arena-report Print the ArenaCreate accounting (sites, per-owner min/max, total max-cap)\n" &
+  "  --arena-report Print the ArenaCreate accounting (sites, per-owner min/max, total max-cap) + per-variable leak check\n" &
   "  --bounds-check Enable runtime bounds checks on fixed-size arrays (default: off)\n" &
   "  --max-stack <N> Max stack frame bytes per function (default: 65536 hosted, 4096 arm-m; 0 disables)\n" &
   "  -g, --debug  Emit LLVM DWARF debug info (file names & line numbers) and compile with clang -O0 -g\n" &

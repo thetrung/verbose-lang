@@ -151,7 +151,11 @@ Public Sub CgEmitStmt(id As Integer)
     End If
 
     Dim vTy As TypeInfo
+    cg_curArenaVarPos = g_nodes(id).intVal
+    cg_curArenaVarLen = g_nodes(id).lenVal
     Dim vReg As Integer = CgEmitExpr(initId, ByRef vTy)
+    cg_curArenaVarPos = 0
+    cg_curArenaVarLen = 0
     CgEmitStoreTypedEx(slot, ty, vReg, vTy, isVol)
     Return
   End If
@@ -172,6 +176,9 @@ Public Sub CgEmitStmt(id As Integer)
     g_nodes(tmpFa).left = g_nodes(id).left
     g_nodes(tmpFa).intVal = g_nodes(id).intVal
     g_nodes(tmpFa).lenVal = g_nodes(id).lenVal
+    If g_nodes(g_nodes(id).right).kind = NdVar Then
+      CgArenaMarkTransferred(g_nodes(g_nodes(id).right).intVal, g_nodes(g_nodes(id).right).lenVal)
+    End If
     Dim vTy As TypeInfo
     Dim vReg As Integer = CgEmitExpr(g_nodes(id).right, ByRef vTy)
     Dim dstTy As TypeInfo
@@ -203,6 +210,9 @@ Public Sub CgEmitStmt(id As Integer)
       fprintf(cg_out, "  ret void\n")
       cg_blockEnded = 1
       Return
+    End If
+    If g_nodes(g_nodes(id).left).kind = NdVar Then
+      CgArenaMarkTransferred(g_nodes(g_nodes(id).left).intVal, g_nodes(g_nodes(id).left).lenVal)
     End If
     Dim vTy As TypeInfo
     Dim vReg As Integer = CgEmitExpr(g_nodes(id).left, ByRef vTy)
