@@ -178,3 +178,65 @@ Test "cli: --arena-report leak check flags unpaired ArenaCreate, spares transfer
   snprintf(mkCmd, 512, "rm -rf '%s'", tmpDir)
   system(mkCmd)
 End Test
+
+Test "cli: --arena-strict fails the build on unpaired ArenaCreate, quiet when clean"
+  Dim comp(768), tmpDir(256), samplePath(300) As Byte
+  GetCompilerAbs(comp, 768)
+  Dim pid As Integer = getpid()
+  snprintf(tmpDir, 256, "/tmp/vb_cli_strict_%d", pid)
+  snprintf(samplePath, 300, "%s/strict_sample.vb", tmpDir)
+
+  Dim mkCmd(512) As Byte
+  snprintf(mkCmd, 512, "mkdir -p '%s'", tmpDir)
+  system(mkCmd)
+
+  ' leaked: created but never destroyed
+  WriteTextFile(samplePath, "Public Function main() As Integer\n" &
+    "  Dim leaked As Arena = ArenaCreate(4096)\n" &
+    "  Return 0\n" &
+    "End Function\n")
+
+  Dim cmd(1536) As Byte
+
+  ' with --arena-strict: non-zero exit, the report is printed, and the error
+  ' names the unpaired sites
+  snprintf(cmd, 1536, "cd '%s' && '%s' strict_sample.vb --arena-strict --no-run", tmpDir, comp)
+  Assert RunShell(cmd) <> 0
+  Assert OutHas("arena report")
+  Assert OutHas("unpaired ArenaCreate site(s)")
+  Assert OutHas("--arena-strict")
+
+  ' the same leaky file without the flag compiles fine (the check is opt-in)
+  snprintf(cmd, 1536, "cd '%s' && '%s' strict_sample.vb --no-run", tmpDir, comp)
+  Assert RunShell(cmd) = 0
+  Assert Not OutHas("arena report")
+
+  ' clean: every created arena destroyed -> strict passes quietly (no report)
+  WriteTextFile(samplePath, "Public Function main() As Integer\n" &
+    "  Dim a As Arena = ArenaCreate(4096)\n" &
+    "  Dim b As Arena = ArenaCreate(4096)\n" &
+    "  ArenaDestroy(ByRef a)\n" &
+    "  ArenaDestroy(ByRef b)\n" &
+    "  Return 0\n" &
+    "End Function\n")
+  snprintf(cmd, 1536, "cd '%s' && '%s' strict_sample.vb --arena-strict --no-run", tmpDir, comp)
+  Assert RunShell(cmd) = 0
+  Assert Not OutHas("arena report")
+
+  ' transferred: arena created then returned (ownership moved out) -> not a leak
+  WriteTextFile(samplePath, "Public Function makeArena() As Arena\n" &
+    "  Dim ar As Arena = ArenaCreate(4096)\n" &
+    "  Return ar\n" &
+    "End Function\n" &
+    "Public Function main() As Integer\n" &
+    "  Dim a As Arena = makeArena()\n" &
+    "  ArenaDestroy(ByRef a)\n" &
+    "  Return 0\n" &
+    "End Function\n")
+  snprintf(cmd, 1536, "cd '%s' && '%s' strict_sample.vb --arena-strict --no-run", tmpDir, comp)
+  Assert RunShell(cmd) = 0
+  Assert Not OutHas("arena report")
+
+  snprintf(mkCmd, 512, "rm -rf '%s'", tmpDir)
+  system(mkCmd)
+End Test

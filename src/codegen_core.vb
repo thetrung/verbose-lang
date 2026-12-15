@@ -223,6 +223,20 @@ Public Function CgArenaIsLeak(siteIdx As Integer) As Boolean
   Return True
 End Function
 
+' Number of arena-create sites that are leaks (named local, not transferred,
+' no matching ArenaDestroy/Defer of the same variable in the same owner).
+Public Function CgArenaCountLeaks() As Integer
+  Dim n As Integer = 0
+  Dim si As Integer = 0
+  While si < cg_arenaSiteCount Do
+    If CgArenaIsLeak(si) Then
+      n = n + 1
+    End If
+    si = si + 1
+  End While
+  Return n
+End Function
+
 ' The owner's display name: the function's slice, or a tag literal.
 ' Fills nameBuf (NUL-terminated, truncated); returns the literal length
 ' for the tag cases (0 for the slice case).

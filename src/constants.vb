@@ -1,7 +1,7 @@
 ' VerBose Self-Hosting Compiler (verbose) - Shared Diagnostics, Messages & LLVM IR Templates
 
 ' --- Compiler Version & CLI Driver Messages ---
-Public Static MSG_CLI_VERSION As Pointer = "verbose 0.18.2 (VerBose-Lang Self-Hosted Compiler)\n"
+Public Static MSG_CLI_VERSION As Pointer = "verbose 0.18.3 (VerBose-Lang Self-Hosted Compiler)\n"
 Public Static MSG_CLI_USAGE As Pointer = "Usage: verbose <filename>.vb [options]\n" &
   "       verbose test [file.vb | dir] [options]\n" &
   "  test         Run built-in Test/Assert blocks in a .vb file or directory (default: tests)\n" &
@@ -11,6 +11,7 @@ Public Static MSG_CLI_USAGE As Pointer = "Usage: verbose <filename>.vb [options]
   "  --ta         Verbose type-analyzer pass (runs automatically before codegen)\n" &
   "  --no-ta      Skip semantic type-analyzer pass\n" &
   "  --arena-report Print the ArenaCreate accounting (sites, per-owner min/max, total max-cap) + per-variable leak check\n" &
+  "  --arena-strict   Fail the build if any created arena is never destroyed or transferred (prints the report on failure; default: off)\n" &
   "  --bounds-check Enable runtime bounds checks on fixed-size arrays (default: off)\n" &
   "  --max-stack <N> Max stack frame bytes per function (default: 65536 hosted, 4096 arm-m; 0 disables)\n" &
   "  -g, --debug  Emit LLVM DWARF debug info (file names & line numbers) and compile with clang -O0 -g\n" &
@@ -43,7 +44,8 @@ Public Static MSG_CLI_PARSE_ABORT = "verbose: aborting due to %d parse error(s)\
   MSG_CLI_TEST_NO_FILES = "verbose test error: no test_*.vb or *_test.vb files found in '%s'\n",
   MSG_CLI_TEST_RUNNING = "\n=== Running %s ===\n",
   MSG_CLI_TEST_SEP = "\n========================================\n",
-  MSG_CLI_TEST_SUMMARY = "Test suites: %d/%d passed, %d failed.\n" As Pointer
+  MSG_CLI_TEST_SUMMARY = "Test suites: %d/%d passed, %d failed.\n",
+  MSG_CLI_ARENA_STRICT_FAIL = "verbose error (--arena-strict): %d unpaired ArenaCreate site(s) - destroy or transfer every created arena (see report above)\n" As Pointer
 
 ' --- Lexer & Module Loader Diagnostics ---
 Public Static MSG_LEX_INC_NOT_FOUND = "Module Load Error: Included file not found: '%s'\n",

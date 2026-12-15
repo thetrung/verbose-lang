@@ -15,6 +15,7 @@ Public Static cli_maxStackOverride As Long = -1
 Public Static cli_boundsCheck As Integer = 0
 Public Static cli_debugInfo As Integer = 0
 Public Static cli_arenaReport As Integer = 0
+Public Static cli_arenaStrict As Integer = 0
 Public Function CliParseNonNegLong(s As Pointer) As Long
   If IsNull(s) Or (s(0) = 0) Then
     Return -1
@@ -319,6 +320,19 @@ Public Function RunSingleTarget(inPath As Pointer, testMode, showAst, showIr, sh
   End If
 
   Dim rc As Integer = EmitProgramToFile(ByRef arena, progRoot, llPathBuf)
+  ' --arena-strict: treat unpaired ArenaCreate sites (created arena never
+  ' destroyed or transferred) as a hard compile error. Only meaningful once
+  ' codegen succeeded; the report is printed first so the leaking sites are
+  ' visible in the failure output.
+  If cli_arenaStrict = 1 And rc = 0 Then
+    Dim nLeaks As Integer = CgArenaCountLeaks()
+    If nLeaks > 0 Then
+      CgArenaPrintReport()
+      Printf(MSG_CLI_ARENA_STRICT_FAIL, nLeaks)
+      ArenaDestroy(ByRef arena)
+      Return 1
+    End If
+  End If
   ' the arena report: explicit --arena-report flag only (v0.16.3 removed the
   ' automatic on-terminal print — it was noise for ordinary compiles)
   If cli_arenaReport = 1 Then
