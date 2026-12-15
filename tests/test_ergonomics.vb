@@ -166,13 +166,13 @@ Test "Type Analyzer rejects ambiguous unqualified enum, non-struct With, and rem
   Dim rc3 As Integer = RunVb(tmpSrc, "--emit-only")
   Assert rc3 <> 0, "expected removed ByVal keyword to fail parse"
 
-  ' 4. Missing Do on While and For rejected by parser
+  ' 4. While/For headers parse with or without Do (v0.18.0: Do optional)
   WriteTextFile(tmpSrc, "Public Function main() As Integer\n  Dim i As Integer = 0\n  While i < 3\n    i = i + 1\n  End While\n  Return 0\nEnd Function\n")
   Dim rc4 As Integer = RunVb(tmpSrc, "--emit-only")
-  Assert rc4 <> 0, "expected While without Do to fail parse"
+  Assert rc4 = 0, "While without Do must parse (Do is optional)"
 
   WriteTextFile(tmpSrc, "Public Function main() As Integer\n  For i = 0 To 3\n  End For\n  Return 0\nEnd Function\n")
   Dim rc5 As Integer = RunVb(tmpSrc, "--emit-only")
   unlink(tmpSrc)
-  Assert rc5 <> 0, "expected For without Do to fail parse"
+  Assert rc5 = 0, "For without Do must parse (Do is optional)"
 End Test

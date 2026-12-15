@@ -5,7 +5,7 @@ VerBose-Lang ships with a zero-dependency native test runner built directly into
 ## How It Works
 
 1. **Normal mode vs. test mode**:
-   - Running `./verbose file.vb` compiles a regular program expecting `Public Function main(...) As Integer`. In normal mode, `Assert cond [, "msg"]` acts as a runtime check that prints the source line and optional message and exits with status `1` on failure.
+   - Running `./verbose file.vb` compiles a regular program expecting `Public Function main(...) As Integer`. In normal mode, `Assert cond [, "msg"]` acts as a runtime check that prints the source line and optional message and exits with status `1` on failure. The condition must be a `Boolean` expression — a bare integer is a compile-time error since v0.18.0 (write `x <> 0` / `x = 0` explicitly).
    - Running `./verbose test file.vb` switches the code generator into test mode. Instead of requiring `main()`, the compiler collects every top-level `Test "name" ... End Test` block, emits each block as an isolated test function, and synthesizes a native `main()` test harness in LLVM IR.
 2. **Failure isolation & cleanup**:
    - Inside test mode, a failed `Assert` prints the failing line and message, marks the current test as failed, and returns early from that test block without aborting the process — so remaining `Test` blocks in the file still run.

@@ -14,11 +14,11 @@ Private Sub CheckHelperPositive(x As Integer)
   Assert x > 0, "helper expects positive value"
 End Sub
 
-Test "native Assert with booleans, integers, structs, arrays, and arenas"
+Test "native Assert with booleans, explicit integer comparisons, structs, arrays, and arenas"
   Dim p As Pair With ( a = 17, b = 25 )
   Assert AddPair(p) = 42
   Assert AddPair(p) = 42, "17 + 25 must equal 42"
-  Assert 1, "non-zero integer is truthy"
+  Assert 2 + 2 <> 5, "explicit integer comparison is Boolean"
   Assert Not (p.a = p.b)
 
   Dim nums(3) As Integer = (10, 20, 30)
@@ -120,14 +120,16 @@ Test "file with both main() and Test blocks runs main normally and Tests in test
 End Test
 
 Test "Type Analyzer validates Assert condition and message types"
-  Dim comp(768), badCond(256), badMsg(256) As Byte
+  Dim comp(768), badCond(256), badMsg(256), badInt(256) As Byte
   GetCompilerAbs(comp, 768)
   Dim pid As Integer = getpid()
   snprintf(badCond, 256, "/tmp/vb_ta_acond_%d.vb", pid)
   snprintf(badMsg, 256, "/tmp/vb_ta_amsg_%d.vb", pid)
+  snprintf(badInt, 256, "/tmp/vb_ta_aint_%d.vb", pid)
 
   WriteTextFile(badCond, "Structure S\n  Dim x As Integer\nEnd Structure\nTest \"bad cond\"\n  Dim s As S\n  Assert s\nEnd Test\n")
   WriteTextFile(badMsg, "Test \"bad msg\"\n  Assert True, 123\nEnd Test\n")
+  WriteTextFile(badInt, "Test \"bare int cond\"\n  Assert 1\nEnd Test\n")
 
   Dim cmd(1024) As Byte
   snprintf(cmd, 1024, "'%s' test '%s'", comp, badCond)
@@ -138,6 +140,12 @@ Test "Type Analyzer validates Assert condition and message types"
   Assert RunShell(cmd) <> 0
   Assert OutHas("Semantic Type Error: Assert message must be a string Pointer")
 
+  ' v0.18.0: bare integers are rejected — no truthy-zero trap
+  snprintf(cmd, 1024, "'%s' test '%s'", comp, badInt)
+  Assert RunShell(cmd) <> 0
+  Assert OutHas("bare integers are not truth values")
+
   unlink(badCond)
   unlink(badMsg)
+  unlink(badInt)
 End Test

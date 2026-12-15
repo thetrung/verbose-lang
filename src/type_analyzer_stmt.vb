@@ -279,8 +279,14 @@ Public Sub TaCheckStmt(id As Integer)
   End If
   If k = NdAssert Then
     Dim condTy As TypeInfo = TaTypeOfExpr(g_nodes(id).left)
-    If Not (((condTy.arrLen = 0) And (condTy.kind = TyBoolean)) Or TaIsIntType(condTy)) Then
-      Printf("Semantic Type Error: Assert condition must be Boolean, got ")
+    If Not ((condTy.arrLen = 0) And (condTy.kind = TyBoolean)) Then
+      ' v0.18.0: bare integers are not truth values (the Assert 0 reads-as-false
+      ' inverted-logic trap) — require an explicit Boolean comparison instead.
+      If TaIsIntType(condTy) Then
+        Printf("Semantic Type Error: Assert condition must be Boolean — bare integers are not truth values; write an explicit comparison such as `x <> 0` or `x = 0`, got ")
+      Else
+        Printf("Semantic Type Error: Assert condition must be Boolean, got ")
+      End If
       TaPrintType(condTy)
       Printf("\n")
       ta_errCount = ta_errCount + 1
