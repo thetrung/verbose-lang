@@ -7,6 +7,7 @@ Include "harness.vb"
 Declare Function getpid() As Integer
 Declare Function snprintf(buf As Pointer, sz As Long, fmt As Pointer, ...) As Integer
 Declare Function strcmp(a, b As Pointer) As Integer
+Declare Function __errno_location() As Pointer
 
 Private Sub MakeTmpPath(dst As Pointer, cap As Integer, tag As Pointer)
   Dim pid As Integer = getpid()
@@ -302,6 +303,14 @@ Test "fd-level I/O: open, write-all, seek, read, close"
   Assert IoFdClose(fd) = 0
 
   fd = IoFdOpen(path, IoO_RDWR, 420)
+  If fd < 0 Then
+    ' CI diagnostics: the reopen failed once on macos-arm64 while the
+    ' identical binary passed before — print errno + file state so the
+    ' failure class is pinned without guessing.
+    Dim ep As Pointer = __errno_location()
+    Printf("[fdio-diag] reopen fd=%d errno=%d exists=%d size=%ld\n", fd, Integer(ep(0)), IoFileExists(path), IoFileSize(path))
+    Printf("[fdio-diag] path=%s\n", path)
+  End If
   Assert fd >= 0
   Dim rb(16) As Byte
   Assert IoFdRead(fd, rb, 4) = 4
