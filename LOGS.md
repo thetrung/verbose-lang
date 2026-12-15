@@ -17,6 +17,13 @@ Historical log of finished tasks and completed roadmap milestones for **VerBose-
 
 ---
 
+## Completed Tasks (`v0.18.2`)
+
+- [x] **`Buffer(Of T)` generic circular buffer (`std/collections.vb`)**: fixed-capacity Arena-backed buffer where `BufferAppend` OVERWRITES the oldest item when full (always keeps the newest `cap` items — unlike `Ring(Of T)` which refuses pushes when full); `BufferRead`/`BufferPeek` consume from the oldest end with VerBose Boolean returns (`False` when empty, no exceptions); `BufferSkip` drains up to n oldest items (capped at count, consumer catch-up); `BufferClear` resets for reuse without reallocating (mirrors `VecClear`); `BufferLen`/`BufferIsEmpty` accessors; `BufferNew(Of T)(arena, cap)` constructor (explicit type argument, like `RingNew`/`VecNew`). `CopyTo` deliberately omitted — no concrete need yet (a Read loop or Span dump covers snapshotting); add when a real consumer asks for it. New `tests/test_std_collections.vb` cases pin append/read/peek ordering, wraparound slot reuse, overwrite-oldest drain order, empty reads, cap-0 rejection, Skip capping, and Clear-then-reuse.
+- [x] **v0.18.2 release**: `MSG_CLI_VERSION` + makefile `VERSION` bumped to 0.18.2; fixpoint build verified (verbose2.ll == verbose3.ll byte-for-byte); full suite 46/46; tagged `v0.18.2` locally — tag push (GitHub Release workflow) held pending the user's publish instruction.
+
+---
+
 ## Completed Tasks (`v0.18.1`)
 
 - [x] **`--arena-report` per-variable arena leak check (`src/codegen_core.vb`, `src/codegen_call.vb`, `src/codegen_stmt.vb`, `src/codegen_expr.vb`)**: the report now pairs each `ArenaCreate` site against an `ArenaDestroy`/`Defer ArenaDestroy` of the same bound local variable in the same owner (function/test/operator/module). A create site is flagged `[LEAK]` only when its local variable is named, has no matching destroy, and is **not transferred** — i.e. the arena value is returned, assigned to a field/global, or used as a struct-init field value (ownership moved out, not a leak). Transfer detection covers `Return x`, `x = ...` field/global stores, and `NdStructInit` field initializers. A parallel `cg_arenaTransferred()` flag array marks escaped sites without mutating the site structs. The report appends a `--- leak check ---` summary with the count of unpaired sites. No new flag, no `SbDestroy` helper (`ArenaDestroy(ByRef sb.arena)` already covers StrBuilder reclaim). This is the observability instrument for the deferred global-arena / auto-cleanup design: the trapped-local vs factory-transferred ratio shows how much auto-cleanup would actually save. New `tests/test_cli.vb` case pins `[LEAK]`, the `0 unpaired` transferred case, and the `1 unpaired` leaked case.
