@@ -128,7 +128,9 @@ Public Function main() As Integer
   Dim used As Long = ArenaUsed(ByRef scratch)
   ArenaRewind(ByRef scratch, mark)
   ArenaDestroy(ByRef scratch)
-  Dim dead As Pointer = ArenaAllocBytes(ByRef scratch, 16)
+  ' Accessors on a destroyed arena are safe and read back 0 (allocation from a
+  ' destroyed arena fails loudly with an arena OOM error — never returns null)
+  Dim deadUsed As Long = ArenaUsed(ByRef scratch)
 
   ' Explicit Heap + std/span.vb bounds-checked views + built-in primitive casts
   Dim buf() As Integer = HeapAlloc(Integer, 3)
@@ -142,7 +144,7 @@ Public Function main() As Integer
   Dim sq As Integer = Await job
 
   ' String type alias, native concat (&), and VB.NET-style string interpolation ($"...")
-  Dim banner As String = "VerBose" & " v0.18.2"
+  Dim banner As String = "VerBose" & " v0.18.3"
   Dim summary As String = $"{banner}: hero#{hero.id} sq={sq} sub0={IntSpanAt(subSp, 0)} avg={Integer(avg)}"
   Printf("%s\n", summary)
   HeapFree(summary)
@@ -150,7 +152,7 @@ Public Function main() As Integer
 
   Printf("state=%d pos=(%.2f,%.2f) negX=%.2f ticks=%ld\n", hero.state, hero.pos.x, hero.pos.y, negX, g_ticks)
   Printf("fixedLen=%d heapSum=%d cell=%d sqrt=%.1f sizeof(Entity)=%d\n", Len(fixed), heapSum, cellVal, root, SizeOf(Entity))
-  Printf("arenaUsed=%ld afterDestroyNull=%d mask=%d ready=%d\n", used, IsNull(dead), mask, VolatileLoad(AddressOf(ready), Integer))
+  Printf("arenaUsed=%ld afterDestroyUsed=%ld mask=%d ready=%d\n", used, deadUsed, mask, VolatileLoad(AddressOf(ready), Integer))
   Return 0
 End Function
 ```
@@ -216,8 +218,9 @@ make bootstrap-ir
 
 # Run built-in Test/Assert blocks (required for test files without a main() function)
 ./verbose test tests/test_std_io.vb               # run a single test file
-./verbose test                                    # run all 42 tests/test_*.vb suites (`make test` runs them in parallel)
+./verbose test                                    # run all 46 tests/test_*.vb suites (`make test` runs them in parallel)
 ./verbose test --bounds-check tests/test_bounds.vb # opt-in runtime bounds checking for debug/test builds
+./verbose --arena-strict your_file.vb             # fail the build if any created arena is never destroyed or transferred (opt-in; report prints on failure)
 
 # Enforce custom per-function stack frame budget (default: 64 KB hosted / 4 KB arm-m)
 ./verbose --max-stack 16384 your_file.vb
@@ -271,7 +274,7 @@ VerBose-Lang ships a small cross-language benchmark suite in [`benchmarks/`](ben
 
 ## Ecosystem
 
-Official companion repositories built for VerBose-Lang `v0.18.2`:
+Official companion repositories built for VerBose-Lang `v0.18.3`:
 
 - **[verbose-raylib](https://github.com/thetrung/verbose-raylib)** — **100% pure VerBose-Lang** wrapper for Raylib 5.x/6.x (zero custom C shims!) with native ABI structs, 2D/3D math, color palettes, orbital camera helpers, pure-VerBose headless mock, and graphical demos.
 - **[verbose.nvim](https://github.com/thetrung/verbose.nvim)** — Neovim plugin with Tree-sitter grammar & queries, recursive `Include`-cached in-process LSP (completion, `gd`, hover, diagnostics), and `:VerboseInstall` latest compiler installer.
