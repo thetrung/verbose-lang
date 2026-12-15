@@ -182,11 +182,14 @@ Public Function ParseStmt() As Integer
     Return id
   End If
 
-  ' While cond Do ... End While
+  ' While [Do] cond [Do] ... End While — trailing Do is optional (v0.18.0);
+  ' the MSG_PARSE_EXPECT_DO diagnostic in PExpect stays as a safety net.
   If k = TkWhile Then
     PAdvance()
     Dim condId As Integer = ParseExpr()
-    PExpect(TkDo)
+    If PPeekKind() = TkDo Then
+      PAdvance()
+    End If
     Dim bodyStart As Integer = 0
     Dim bodyCount As Integer = 0
     PParseBlock(0, ByRef bodyStart, ByRef bodyCount)
@@ -217,7 +220,7 @@ Public Function ParseStmt() As Integer
     Return id
   End If
 
-  ' For var = start To finish Do ... End For
+  ' For var = start To [finish] [Do] ... End For — trailing Do optional
   If k = TkFor Then
     PAdvance()
     Dim varPos As Integer = g_tokens(p_pos).pos
@@ -227,7 +230,9 @@ Public Function ParseStmt() As Integer
     Dim startE As Integer = ParseExpr()
     PExpect(TkTo)
     Dim finishE As Integer = ParseExpr()
-    PExpect(TkDo)
+    If PPeekKind() = TkDo Then
+      PAdvance()
+    End If
     Dim bodyStart As Integer = 0
     Dim bodyCount As Integer = 0
     PParseBlock(0, ByRef bodyStart, ByRef bodyCount)
