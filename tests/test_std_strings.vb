@@ -261,3 +261,39 @@ Test "StrToDouble parses signs, fractions, exponents, and junk leniently"
   Assert StrToDoubleNear(StrToDouble("abc"), 0.0), "no digits"
   Assert StrToDoubleNear(StrToDouble(np), 0.0), "null pointer"
 End Test
+
+Test "Growable StrBuilder (SbGrowNew) auto-grows past capacity"
+  Dim sb As StrBuilder = SbGrowNew(4)
+  SbAppend(ByRef sb, "abc")
+  Assert sb.length = 3
+  SbAppend(ByRef sb, "defghijklmnop")
+  Assert sb.length = 16
+  Assert sb.cap > 4
+  Assert StrEq(SbFinish(ByRef sb), "abcdefghijklmnop")
+  SbAppendChar(ByRef sb, 33)
+  Assert StrEq(SbFinish(ByRef sb), "abcdefghijklmnop!")
+  For i = 0 To 199 Do
+    SbAppendChar(ByRef sb, 97)
+  End For
+  Assert sb.length = 217
+  Dim tailOk As Boolean = True
+  Dim lastAsByte As Integer = ByteAt(sb.buf, 216)
+  If lastAsByte <> 97 Then
+    tailOk = False
+  End If
+  Assert tailOk
+  ArenaDestroy(ByRef sb.arena)
+End Test
+
+Test "Unsigned SbAppend* variants (UByte/UShort/UInt/ULong)"
+  Dim sb As StrBuilder = SbGrowNew(8)
+  SbAppendUByte(ByRef sb, 255)
+  SbAppendChar(ByRef sb, 44)
+  SbAppendUShort(ByRef sb, 65535)
+  SbAppendChar(ByRef sb, 44)
+  SbAppendUInt(ByRef sb, 4294967295)
+  SbAppendChar(ByRef sb, 44)
+  SbAppendULong(ByRef sb, 18446744073709551615)
+  Assert StrEq(SbFinish(ByRef sb), "255,65535,4294967295,18446744073709551615")
+  ArenaDestroy(ByRef sb.arena)
+End Test

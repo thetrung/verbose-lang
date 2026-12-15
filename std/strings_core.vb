@@ -5,6 +5,11 @@ End Structure
 Public Structure StrBuilder
   Dim buf As Pointer
   Dim length, cap As Integer
+  ' v0.18.0: growable mode (SbGrowNew) — `arena` is a PRIVATE arena owned
+  ' by the builder; `owned` guards growth/destroy. SbNew builders keep the
+  ' fixed-capacity contract (arena untouched, owned = False).
+  Dim arena As Arena
+  Dim owned As Boolean
 End Structure
 Public Function ByteAt(s As Pointer, i As Integer) As Integer
   Dim b As Integer = s(i)
@@ -532,10 +537,53 @@ Public Function SbNew(ByRef a As Arena, cap As Integer) As StrBuilder
   End If
   Dim buf As Pointer = ArenaAllocBytes(ByRef a, c)
   buf(0) = 0
-  Return StrBuilder(buf, 0, c)
+  Dim sb As StrBuilder = StrBuilder With (buf = buf, length = 0, cap = c)
+  Return sb
 End Function
+Public Function SbGrowNew(cap As Integer) As StrBuilder
+  ' v0.18.0: growable builder — owns a PRIVATE arena; appends auto-grow
+  ' (double, min needed) instead of failing at capacity. Reclaim with
+  ' ArenaDestroy(ByRef sb.arena). Do not copy the builder after use.
+  Dim c As Integer = cap
+  If c < 1 Then
+    c = 16
+  End If
+  Dim ar As Arena = ArenaCreate(c + 16)
+  Dim buf As Pointer = ArenaAllocBytes(ByRef ar, c)
+  buf(0) = 0
+  Dim sb As StrBuilder = StrBuilder With (buf = buf, length = 0, cap = c, arena = ar, owned = True)
+  Return sb
+End Function
+Public Sub SbEnsureCap(ByRef sb As StrBuilder, need As Integer)
+  ' v0.18.0: grow owned (SbGrowNew) builders to fit `need` more bytes plus
+  ' the NUL terminator. Growth reallocates in a fresh private arena and
+  ' releases the old one (peak ≈ 2× capacity). No-op for fixed-capacity
+  ' SbNew builders (their append functions then fail loudly at capacity).
+  If sb.length + need < sb.cap Then
+    Return
+  End If
+  If Not sb.owned Then
+    Return
+  End If
+  Dim newCap As Integer = sb.cap * 2
+  Dim needed As Integer = sb.length + need + 1
+  If newCap < needed Then
+    newCap = needed
+  End If
+  Dim ar2 As Arena = ArenaCreate(newCap + 16)
+  Dim fresh As Pointer = ArenaAllocBytes(ByRef ar2, newCap)
+  For i = 0 To sb.length - 1 Do
+    fresh(i) = sb.buf(i)
+  End For
+  fresh(sb.length) = 0
+  ArenaDestroy(ByRef sb.arena)
+  sb.arena = ar2
+  sb.buf = fresh
+  sb.cap = newCap
+End Sub
 Public Sub SbAppendChar(ByRef sb As StrBuilder, ch As Integer)
   Assert Not IsNull(sb.buf), "SbAppendChar: builder not initialized"
+  SbEnsureCap(ByRef sb, 1)
   Assert sb.length + 1 < sb.cap, "SbAppendChar: builder capacity exceeded"
   sb.buf(sb.length) = ch And 255
   sb.length = sb.length + 1
@@ -546,19 +594,13 @@ Public Sub SbAppend(ByRef sb As StrBuilder, s As Pointer)
   If IsNull(s) Then
     Return
   End If
-  Dim i As Integer = 0
-  Dim writing As Boolean = True
-  While writing Do
-    Dim c As Integer = ByteAt(s, i)
-    If c = 0 Then
-      writing = False
-    Else
-      Assert sb.length + 1 < sb.cap, "SbAppend: builder capacity exceeded"
-      sb.buf(sb.length) = c
-      sb.length = sb.length + 1
-      i = i + 1
-    End If
-  End While
+  Dim slen As Integer = StrLen(s)
+  SbEnsureCap(ByRef sb, slen)
+  Assert sb.length + slen < sb.cap, "SbAppend: builder capacity exceeded"
+  For i = 0 To slen - 1 Do
+    sb.buf(sb.length) = ByteAt(s, i)
+    sb.length = sb.length + 1
+  End For
   sb.buf(sb.length) = 0
 End Sub
 Public Sub SbAppendInt(ByRef sb As StrBuilder, n As Integer)
@@ -603,6 +645,7 @@ Public Sub SbAppendSlice(ByRef sb As StrBuilder, s As Pointer, length As Integer
   If length <= 0 Then
     Return
   End If
+  SbEnsureCap(ByRef sb, length)
   Assert sb.length + length < sb.cap, "SbAppendSlice: builder capacity exceeded"
   For i = 0 To length - 1 Do
     sb.buf(sb.length) = ByteAt(s, i)
@@ -636,6 +679,33 @@ Public Sub SbAppendLong(ByRef sb As StrBuilder, n As Long)
   Dim count As Integer = 0
   While v < 0 Do
     Dim digit As Long = 0 - (v Mod 10)
+    rev(count) = 48 + Integer(digit)
+    count = count + 1
+    v = v / 10
+  End While
+  For i = 0 To count - 1 Do
+    SbAppendChar(ByRef sb, rev(count - 1 - i) And 255)
+  End For
+End Sub
+Public Sub SbAppendUByte(ByRef sb As StrBuilder, n As UByte)
+  SbAppendInt(ByRef sb, Integer(n))
+End Sub
+Public Sub SbAppendUShort(ByRef sb As StrBuilder, n As UShort)
+  SbAppendInt(ByRef sb, Integer(n))
+End Sub
+Public Sub SbAppendUInt(ByRef sb As StrBuilder, n As UInt)
+  SbAppendLong(ByRef sb, Long(n))
+End Sub
+Public Sub SbAppendULong(ByRef sb As StrBuilder, n As ULong)
+  If n = 0 Then
+    SbAppendChar(ByRef sb, 48)
+    Return
+  End If
+  Dim rev(20) As Byte
+  Dim count As Integer = 0
+  Dim v As ULong = n
+  While v <> 0 Do
+    Dim digit As ULong = v Mod 10
     rev(count) = 48 + Integer(digit)
     count = count + 1
     v = v / 10

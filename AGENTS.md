@@ -27,7 +27,7 @@ Every compilation allocates a single **64 MiB deterministic `Arena`** in `RunSin
 
 ### Standard Library (`std/`, 10 modules, ~4.4k LOC)
 All pure VerBose, zero-GC, Arena-backed:
-- `std/strings.vb` — `Str*`, `StrView`, `StrBuilder`, and zero-libc Arena `{}` formatting (`StrFmt*`, `LongToStr`, `HexToStr`, `DoubleToStr`, `BoolToStr`, `StrJoin`, `StrRepeat`, bare-metal safe).
+- `std/strings.vb` — `Str*`, `StrView`, `StrBuilder` (fixed-capacity `SbNew` + v0.18.0 growable `SbGrowNew` with auto-doubling `SbAppend*` and unsigned variants), and zero-libc Arena `{}` formatting (`StrFmt*`, `LongToStr`, `HexToStr`, `DoubleToStr`, `BoolToStr`, `StrJoin`, `StrRepeat`, bare-metal safe).
 - `std/sync.vb` — Bare-metal-safe `AtomicInt`, `AtomicLong`, `SpinLock`, `RwSpinLock`, `Once` (`SubPtr()`), `WaitGroup`, `SpinBarrier` (built on LLVM `Atomic*` builtins) + hosted POSIX/winpthreads `Mutex` & `CondVar`.
 - `std/math.vb` — `MATH_*`, `Math*` integer/long/double/trig/exp/ln/pow/sqrt (**100% pure VerBose, zero `-lm`**).
 - `std/result.vb` — Generic tagged-union `Option(Of T)` (`OptNone`/`OptSome`/`OptIsSome`/`OptIsNone`/`OptUnwrap`/`OptUnwrapOr`) & `Result(Of T, E)` (`ResOk`/`ResErr`/`ResIsOk`/`ResIsErr`/`ResUnwrap`/`ResUnwrapOr`/`ResUnwrapErr`/`ResOkOpt`/`ResErrOpt`, zero libc, bare-metal safe).
