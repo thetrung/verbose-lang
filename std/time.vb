@@ -81,7 +81,8 @@ End Function
 ' deadlines that wall-clock steps must not touch).
 ' =============================================================================
 
-Public Static TIME_CLOCK_MONOTONIC As Integer = 1   ' clockid 1 on Linux/macOS
+Public Static TIME_CLOCK_MONOTONIC As Integer = 1        ' CLOCK_MONOTONIC on Linux
+Public Static TIME_CLOCK_MONOTONIC_DARWIN As Integer = 6 ' CLOCK_MONOTONIC on macOS
 
 ' Milliseconds on the monotonic clock — never goes backward, immune to
 ' wall steps (NTP, manual set). Wrap-immune: i64 seconds is ~292 million
@@ -93,7 +94,14 @@ Public Static TIME_CLOCK_MONOTONIC As Integer = 1   ' clockid 1 on Linux/macOS
 ' the other; never subtract a TimeNow from a TimeMonoMs.
 Public Function TimeMonoMs() As Long
   Dim ts(16) As Byte
-  clock_gettime(TIME_CLOCK_MONOTONIC, AddressOf(ts(0)))
+  ' CLOCK_MONOTONIC is clockid 1 on Linux but 6 on macOS/Darwin (which
+  ' answers EINVAL for 1): probe the Linux id, fall back to the Darwin one.
+  ' Linux never hits the fallback; macOS pays one failed call, once per
+  ' process in practice (the clock is read hot, but the probe is cheap).
+  Dim rc As Integer = clock_gettime(TIME_CLOCK_MONOTONIC, AddressOf(ts(0)))
+  If rc <> 0 Then
+    clock_gettime(TIME_CLOCK_MONOTONIC_DARWIN, AddressOf(ts(0)))
+  End If
   Dim sec As Long = PtrRead(AddressOf(ts(0)), Long)
   Dim nsec As Long = PtrRead(AddressOf(ts(8)), Long)
   Return sec * Long(1000) + nsec / Long(1000000)

@@ -280,9 +280,11 @@ End Function
 ' offset, and reading/writing a raw fd with the partial-transfer loops a
 ' pipe demands. They live here now, so no consumer declares libc itself.
 '
-' The O_* constants are the LINUX values (x86_64/aarch64 agree). macOS
-' differs (O_CREAT 512, O_TRUNC 1024, O_APPEND 8) — a port task, the same
-' one the signal codes in std/process.vb carry.
+' The O_* constants carry the LINUX bit values (x86_64/aarch64 agree).
+' macOS/Darwin numbers them differently (O_CREAT 512, O_TRUNC 1024,
+' O_APPEND 8, O_EXCL 2048); IoFdOpen translates the logical IoO_* bits to
+' the native ones on Darwin, so callers pass the IoO_* names unchanged on
+' every hosted target. The accmode bits (0/1/2) are identical everywhere.
 ' =============================================================================
 
 Declare Function open(path As Pointer, flags As Integer, mode As Integer) As Integer
@@ -290,6 +292,7 @@ Declare Function close(fd As Integer) As Integer
 Declare Function read(fd As Integer, buf As Pointer, count As Long) As Long
 Declare Function write(fd As Integer, buf As Pointer, count As Long) As Long
 Declare Function lseek(fd As Integer, offset As Long, whence As Integer) As Long
+Declare Function uname(buf As Pointer) As Integer
 
 Public Static IoO_RDONLY As Integer = 0
 Public Static IoO_WRONLY As Integer = 1
@@ -334,8 +337,50 @@ Public Function IoWriteAt(path As Pointer, offset As Long, data As Pointer, leng
   Return ok
 End Function
 
+' True on macOS/Darwin: uname's sysname (offset 0 of the struct on both
+' Linux and macOS) reads "Darwin" there and "Linux" here. Resolved once per
+' process and cached in a Static.
+Public Function IoIsDarwin() As Boolean
+  Static cached As Integer = -1
+  If cached >= 0 Then
+    Return cached = 1
+  End If
+  cached = 0
+  ' uname fills the whole utsname struct (390 bytes on Linux, 1280 on
+  ' macOS) — the buffer must be big enough for the full write, not just
+  ' the four sysname bytes we read.
+  Dim nb(2048) As Byte
+  If uname(AddressOf(nb(0))) = 0 Then
+    If (nb(0) = 68) And (nb(1) = 97) And (nb(2) = 114) And (nb(3) = 119) Then
+      cached = 1
+    End If
+  End If
+  Return cached = 1
+End Function
+
 ' Opens path with the O_* flags (mode for O_CREAT). The fd, or -1.
+'
+' The IoO_* constants carry the LINUX bits; on Darwin the flags are
+' translated to the native ones (O_CREAT 512, O_EXCL 2048, O_TRUNC 1024,
+' O_APPEND 8 — accmode 0/1/2 is identical everywhere), so callers pass the
+' IoO_* names unchanged on every hosted target.
 Public Function IoFdOpen(path As Pointer, flags As Integer, mode As Integer) As Integer
+  If IoIsDarwin() Then
+    Dim native As Integer = flags And 3
+    If (flags And IoO_CREAT) <> 0 Then
+      native = native Or 512
+    End If
+    If (flags And IoO_EXCL) <> 0 Then
+      native = native Or 2048
+    End If
+    If (flags And IoO_TRUNC) <> 0 Then
+      native = native Or 1024
+    End If
+    If (flags And IoO_APPEND) <> 0 Then
+      native = native Or 8
+    End If
+    Return open(path, native, mode)
+  End If
   Return open(path, flags, mode)
 End Function
 

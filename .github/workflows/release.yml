@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -41,7 +41,7 @@ jobs:
           ls -lh cross-ir/
 
       - name: Upload Linux x86-64 binaries
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist-linux-x86_64
           path: |
@@ -49,7 +49,7 @@ jobs:
             dist/verbose-linux-x86_64
 
       - name: Upload cross-target bootstrap IR
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cross-ir
           path: cross-ir/*.ll
@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install toolchain (clang)
         run: |
@@ -67,7 +67,7 @@ jobs:
           sudo apt-get install -y clang
 
       - name: Download cross-emitted linux-arm64 LLVM IR
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: cross-ir
           path: cross-ir
@@ -80,7 +80,7 @@ jobs:
           make dist
 
       - name: Upload Linux arm64 binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist-linux-arm64
           path: dist/verbose-linux-arm64
@@ -90,10 +90,10 @@ jobs:
     runs-on: macos-15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download cross-emitted macos-arm64 LLVM IR
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: cross-ir
           path: cross-ir
@@ -106,7 +106,7 @@ jobs:
           make dist
 
       - name: Upload macOS arm64 binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist-macos-arm64
           path: dist/verbose-macos-arm64
@@ -119,7 +119,7 @@ jobs:
         shell: msys2 {0}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup MSYS2 CLANG64 toolchain
         uses: msys2/setup-msys2@v2
@@ -132,7 +132,7 @@ jobs:
             diffutils
 
       - name: Download cross-emitted windows-x86_64 LLVM IR
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: cross-ir
           path: cross-ir
@@ -154,7 +154,7 @@ jobs:
           make dist
 
       - name: Upload Windows x86-64 binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist-windows-x86_64
           path: dist/verbose-windows-x86_64.exe
@@ -166,7 +166,7 @@ jobs:
       image: archlinux:latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Arch build toolchain (base-devel, clang, git)
         run: |
@@ -196,7 +196,7 @@ jobs:
           cp /tmp/arch-repo/* "$GITHUB_WORKSPACE/arch-repo/"
 
       - name: Upload Arch pacman repo artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist-arch-x86_64
           path: arch-repo/*
@@ -211,7 +211,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download all platform binaries
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-assets
           merge-multiple: true

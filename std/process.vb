@@ -108,8 +108,13 @@ Public Function ProcRun(path As Pointer, argv As Pointer) As Integer
   End If
   Dim status As Integer = 0
   Dim wr As Integer = waitpid(pid, AddressOf(status), 0)
+  Dim tries As Integer = 0
   While wr < 0 Do
     wr = waitpid(pid, AddressOf(status), 0)
+    tries = tries + 1
+    If tries >= 1000000 Then
+      Return -1  ' a non-EINTR error (e.g. ECHILD): stop spinning
+    End If
   End While
   If ProcExited(status) Then
     Return ProcExitCode(status)
