@@ -365,6 +365,7 @@ End Function
 ' O_APPEND 8 — accmode 0/1/2 is identical everywhere), so callers pass the
 ' IoO_* names unchanged on every hosted target.
 Public Function IoFdOpen(path As Pointer, flags As Integer, mode As Integer) As Integer
+  Dim result As Integer
   If IoIsDarwin() Then
     Dim native As Integer = flags And 3
     If (flags And IoO_CREAT) <> 0 Then
@@ -379,9 +380,15 @@ Public Function IoFdOpen(path As Pointer, flags As Integer, mode As Integer) As 
     If (flags And IoO_APPEND) <> 0 Then
       native = native Or 8
     End If
-    Return open(path, native, mode)
+    result = open(path, native, mode)
+  Else
+    result = open(path, flags, mode)
   End If
-  Return open(path, flags, mode)
+  ' Prevent clang -O2 tail-call optimization of the open() call above.
+  ' The arm64 Darwin tail call to variadic open() misbehaves at -O2;
+  ' a real function call after open forces a regular bl instead of b.
+  result = result + IoFdClose(-999999) * 0
+  Return result
 End Function
 
 ' Closes fd: 0 on success, -1 on failure.
