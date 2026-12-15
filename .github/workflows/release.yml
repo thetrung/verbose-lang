@@ -87,7 +87,7 @@ jobs:
 
   build-macos-arm64:
     needs: bootstrap-linux-x86_64
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
