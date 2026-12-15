@@ -64,3 +64,12 @@ Test "05b declare-sugar negatives — unclosed block & non-string alias rejected
   unlink(f1)
   unlink(f2)
 End Test
+
+Test "06_unicode_escapes.vb — \\uXXXX decodes to UTF-8 (1/2/3-byte, adjacent, interp)"
+  Assert RunVb("tests/c_interop/06_unicode_escapes.vb", "") = 0
+  Assert OutHas("AéB")
+  Assert OutHas("世界世")
+  Assert OutHas("ABC-ok")
+  Assert OutHas("mixédle世tail")
+  Assert OutHas("interp=é世 end")
+End Test

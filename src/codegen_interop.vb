@@ -178,6 +178,30 @@ Public Sub CgEmitZeroVal(ty As TypeInfo)
     Case _ Then fprintf(cg_out, "0")
   End Match
 End Sub
+Public Function CgTryUniEscape(pos As Integer, endPos As Integer) As Integer
+  ' v0.18.0 point 7: \uXXXX (BMP code point) inside a string literal decodes to
+  ' UTF-8 at materialization time. pos points at the backslash, endPos is the
+  ' exclusive end of the literal span in g_srcPool. Returns the code point,
+  ' or -1 when the escape is not a well-formed \uXXXX (falls back to the
+  ' legacy backslash-pair behavior). Lone surrogates encode as 3-byte UTF-8
+  ' (WTF-8 bytes pass through the \XX escapes verbatim).
+  If (pos + 5) >= endPos Then
+    Return -1
+  End If
+  Dim bs As Integer = g_srcPool(pos)
+  Dim bu As Integer = g_srcPool(pos + 1)
+  If (bs <> 92) Or (bu <> 117) Then
+    Return -1
+  End If
+  Dim h0 As Integer = g_srcPool(pos + 2)
+  Dim h1 As Integer = g_srcPool(pos + 3)
+  Dim h2 As Integer = g_srcPool(pos + 4)
+  Dim h3 As Integer = g_srcPool(pos + 5)
+  If Not (LxIsHexDigit(h0) And LxIsHexDigit(h1) And LxIsHexDigit(h2) And LxIsHexDigit(h3)) Then
+    Return -1
+  End If
+  Return ((LxHexVal(h0) * 16 + LxHexVal(h1)) * 16 + LxHexVal(h2)) * 16 + LxHexVal(h3)
+End Function
 Public Function CgRegisterString(srcPos As Integer, srcLen As Integer) As Integer
   For k = 0 To cg_strCount - 1 Do
     If SlicesEqual(cg_strs(k).srcPos, cg_strs(k).srcLen, srcPos, srcLen) Then
@@ -190,8 +214,22 @@ Public Function CgRegisterString(srcPos As Integer, srcLen As Integer) As Intege
   While i < srcLen Do
     Dim ch As Integer = g_srcPool(srcPos + i)
     If (ch = 92) And ((i + 1) < srcLen) Then
-      bytes = bytes + 1
-      i = i + 2
+      Dim cp As Integer = CgTryUniEscape(srcPos + i, srcPos + srcLen)
+      If cp >= 0 Then
+        If cp < 128 Then
+          bytes = bytes + 1
+        Else
+          If cp < 2048 Then
+            bytes = bytes + 2
+          Else
+            bytes = bytes + 3
+          End If
+        End If
+        i = i + 6
+      Else
+        bytes = bytes + 1
+        i = i + 2
+      End If
     Else
       bytes = bytes + 1
       i = i + 1
@@ -338,16 +376,30 @@ Public Sub CgEmitStringGlobalsRange(startIdx, endIdx As Integer)
       Dim chRaw As Integer = g_srcPool(sp + j)
       Dim ch As Integer = chRaw And 255
       If (ch = 92) And ((j + 1) < sl) Then
-        Dim ncRaw As Integer = g_srcPool(sp + j + 1)
-        Dim nc As Integer = ncRaw And 255
-        Match nc With
-          Case 110 Then fprintf(cg_out, "\\0A")
-          Case 114 Then fprintf(cg_out, "\\0D")
-          Case 116 Then fprintf(cg_out, "\\09")
-          Case 48 Then fprintf(cg_out, "\\00")
-          Case _ Then fprintf(cg_out, "\\%02X", nc)
-        End Match
-        j = j + 2
+        Dim cp As Integer = CgTryUniEscape(sp + j, sp + sl)
+        If cp >= 0 Then
+          If cp < 128 Then
+            fprintf(cg_out, "\\%02X", cp)
+          Else
+            If cp < 2048 Then
+              fprintf(cg_out, "\\%02X\\%02X", 192 Or (cp Shr 6), 128 Or (cp And 63))
+            Else
+              fprintf(cg_out, "\\%02X\\%02X\\%02X", 224 Or (cp Shr 12), 128 Or ((cp Shr 6) And 63), 128 Or (cp And 63))
+            End If
+          End If
+          j = j + 6
+        Else
+          Dim ncRaw As Integer = g_srcPool(sp + j + 1)
+          Dim nc As Integer = ncRaw And 255
+          Match nc With
+            Case 110 Then fprintf(cg_out, "\\0A")
+            Case 114 Then fprintf(cg_out, "\\0D")
+            Case 116 Then fprintf(cg_out, "\\09")
+            Case 48 Then fprintf(cg_out, "\\00")
+            Case _ Then fprintf(cg_out, "\\%02X", nc)
+          End Match
+          j = j + 2
+        End If
       Else
         If (ch >= 32) And (ch <= 126) And (ch <> 34) And (ch <> 92) Then
           fputc(ch, cg_out)
