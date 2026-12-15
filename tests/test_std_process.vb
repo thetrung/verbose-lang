@@ -12,6 +12,25 @@ Include "harness.vb"
 Declare Function close(fd As Integer) As Integer
 Declare Function read(fd As Integer, buf As Pointer, count As Long) As Long
 Declare Function usleep(usec As Long) As Integer
+Declare Function uname(buf As Pointer) As Integer
+
+' True on macOS/Darwin (uname sysname "Darwin"); cached per process. macOS
+' keeps true/false out of /bin and its access() does not reject unknown mode
+' bits the way Linux does (EINVAL), so platform-sensitive probes gate on this.
+Private Function IsDarwinHost() As Boolean
+  Static cached As Integer = -1
+  If cached >= 0 Then
+    Return cached = 1
+  End If
+  cached = 0
+  Dim nb(2048) As Byte
+  If uname(AddressOf(nb(0))) = 0 Then
+    If (nb(0) = 68) And (nb(1) = 97) And (nb(2) = 114) And (nb(3) = 119) Then
+      cached = 1
+    End If
+  End If
+  Return cached = 1
+End Function
 
 Test "fork + waitpid: child exit code decodes"
   Dim pid As Integer = fork()
@@ -134,7 +153,12 @@ Test "ProcAccess: F_OK / X_OK / invalid mode"
   Assert ProcAccess("/bin/sh", PROC_F_OK)
   Assert ProcAccess("/bin/sh", PROC_X_OK)
   Assert Not ProcAccess("/vb_no_such_file_xyz", PROC_F_OK)
-  Assert Not ProcAccess("/bin/sh", 999)  ' invalid mode -> access() = -1
+  ' Linux rejects unknown mode bits with EINVAL (access() = -1); macOS
+  ' access() does not — it returns 0 for /bin/sh even with mode 999 — so
+  ' the invalid-mode probe is Linux-only.
+  If Not IsDarwinHost() Then
+    Assert Not ProcAccess("/bin/sh", 999)
+  End If
 End Test
 Test "ProcGetPid, ProcChdir + ProcGetCwd round-trip"
   Assert ProcGetPid() > 0
