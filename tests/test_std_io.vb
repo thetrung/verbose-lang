@@ -7,7 +7,6 @@ Include "harness.vb"
 Declare Function getpid() As Integer
 Declare Function snprintf(buf As Pointer, sz As Long, fmt As Pointer, ...) As Integer
 Declare Function strcmp(a, b As Pointer) As Integer
-Declare Function __errno_location() As Pointer
 
 Private Sub MakeTmpPath(dst As Pointer, cap As Integer, tag As Pointer)
   Dim pid As Integer = getpid()
@@ -305,10 +304,19 @@ Test "fd-level I/O: open, write-all, seek, read, close"
   fd = IoFdOpen(path, IoO_RDWR, 420)
   If fd < 0 Then
     ' CI diagnostics: the reopen failed once on macos-arm64 while the
-    ' identical binary passed before — print errno + file state so the
-    ' failure class is pinned without guessing.
-    Dim ep As Pointer = __errno_location()
-    Printf("[fdio-diag] reopen fd=%d errno=%d exists=%d size=%ld\n", fd, Integer(ep(0)), IoFileExists(path), IoFileSize(path))
+    ' identical binary passed before. errno is not portable across
+    ' glibc/Darwin (no single symbol), so pin the failure class with the
+    ' file state plus a read-only reopen probe instead:
+    '   exists=0            -> the file was not created (first open/close issue)
+    '   exists=1, size=10   -> file is fine; the O_RDWR open failed for a
+    '                          resource (EMFILE/ENFILE) or permission reason
+    '   roFd < 0 too        -> all opens fail -> resource exhaustion
+    '   roFd >= 0           -> only O_RDWR fails -> flag/permission issue
+    Dim roFd As Integer = IoFdOpen(path, IoO_RDONLY, 420)
+    Printf("[fdio-diag] reopen fd=%d exists=%d size=%ld roFd=%d\n", fd, IoFileExists(path), IoFileSize(path), roFd)
+    If roFd >= 0 Then
+      IoFdClose(roFd)
+    End If
     Printf("[fdio-diag] path=%s\n", path)
   End If
   Assert fd >= 0
