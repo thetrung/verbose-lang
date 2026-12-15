@@ -52,7 +52,11 @@ Test "09_with_duplicate_field_err.vb — Reject duplicate field name in With ini
   Assert OutHas("Duplicate field 'x' in 'Point' With initializer")
 End Test
 
-Test "10_declare_byref_check_err.vb — Enforce ByRef at call site for Declare externs"
+Test "10_declare_byref_check_err.vb — Reject non-lvalue argument for Declare ByRef param"
   Assert RunVb("tests/syntax/10_declare_byref_check_err.vb", "") <> 0
-  Assert OutHas("expects ByRef at call site")
+  Assert OutHas("is ByRef; argument must be a variable")
+End Test
+
+Test "11_declare_byref_implicit_ok.vb — Implicit ByRef binding accepted for Declare externs"
+  Assert RunVb("tests/syntax/11_declare_byref_implicit_ok.vb", "--ta --emit-only") = 0
 End Test

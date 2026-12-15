@@ -343,10 +343,17 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
         Dim pInfo As TaParamInfo = ta_params(pStart + ai)
         If pInfo.isByRef = 1 Then
           If argMode <> 1 Then
-            Printf("Semantic Type Error: Argument %d of '", ai + 1)
-            PrintSlice(nPos, nLen)
-            Printf("' expects ByRef at call site\n")
-            ta_errCount = ta_errCount + 1
+            ' v0.18.0: implicit ByRef binding — a bare lvalue argument binds
+            ' to the callee's ByRef parameter; normalize the call site so
+            ' codegen passes the address. Non-lvalues stay an error.
+            If TaIsLValue(argExpr) Then
+              g_nodes(aNode).op = 1
+            Else
+              Printf("Semantic Type Error: Argument %d of '", ai + 1)
+              PrintSlice(nPos, nLen)
+              Printf("' is ByRef; argument must be a variable, struct field, or array element\n")
+              ta_errCount = ta_errCount + 1
+            End If
           Else
             If Not TaIsLValue(argExpr) Then
               Printf("Semantic Type Error: ByRef argument must be a variable, struct field, or array element\n")
@@ -509,8 +516,18 @@ Public Function TaCheckIndirectCall(fpTy As TypeInfo, aStart, aCount, argsAreNdA
       Dim pInfo As TaParamInfo = ta_fpParams(fs.paramStart + ai)
       If pInfo.isByRef = 1 Then
         If argMode <> 1 Then
-          Printf("Semantic Type Error: Argument %d of function pointer call expects ByRef at call site\n", ai + 1)
-          ta_errCount = ta_errCount + 1
+          ' v0.18.0: implicit ByRef binding — a bare lvalue binds to the
+          ' callee's ByRef parameter. NdArg-wrapped args are normalized
+          ' (op=1) so codegen passes the address; raw-arg calls (struct
+          ' fields) rely on codegen consulting the callee's param mode.
+          If TaIsLValue(argExpr) Then
+            If argsAreNdArg = 1 Then
+              g_nodes(kid).op = 1
+            End If
+          Else
+            Printf("Semantic Type Error: Argument %d of function pointer call is ByRef; argument must be a variable, struct field, or array element\n", ai + 1)
+            ta_errCount = ta_errCount + 1
+          End If
         Else
           If Not TaIsLValue(argExpr) Then
             Printf("Semantic Type Error: ByRef argument must be a variable, struct field, or array element\n")
@@ -544,8 +561,10 @@ Public Function TaCheckIndirectCallOne(fpTy As TypeInfo, argExpr As Integer) As 
     Return fs.retTy
   End If
   Dim pInfo As TaParamInfo = ta_fpParams(fs.paramStart)
-  If pInfo.isByRef = 1 Then
-    Printf("Semantic Type Error: Argument 1 of function pointer call expects ByRef at call site\n")
+  If (pInfo.isByRef = 1) And (Not TaIsLValue(argExpr)) Then
+    ' v0.18.0: implicit ByRef binding for single-arg FuncPtr/SubPtr calls
+    ' (codegen passes the address via the callee's param mode).
+    Printf("Semantic Type Error: Argument 1 of function pointer call is ByRef; argument must be a variable, struct field, or array element\n")
     ta_errCount = ta_errCount + 1
   End If
   If Not TaIsAssignable(pInfo.ty, actualTy, argExpr) Then

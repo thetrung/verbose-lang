@@ -8,11 +8,17 @@ Public Function CgEmitIndirectCall(fpReg As Integer, fpTy As TypeInfo, aStart, a
     Dim kid As Integer = g_kids(aStart + i)
     Dim isByRef As Integer = 0
     Dim exprId As Integer = kid
+    Dim pInfo As CgParamInfo = cg_fpParams(fs.paramStart + i)
     If argsAreNdArg = 1 Then
       isByRef = g_nodes(kid).op
       exprId = g_nodes(kid).left
+    Else
+      If pInfo.isByRef = 1 Then
+        ' v0.18.0: raw-arg indirect calls (struct-field FP) — the callee's
+        ' ByRef mode drives address passing (implicit call-site binding).
+        isByRef = 1
+      End If
     End If
-    Dim pInfo As CgParamInfo = cg_fpParams(fs.paramStart + i)
     If isByRef = 1 Then
       argRegs(i) = CgEmitByRefArg(exprId)
       argIsPtr(i) = 1
@@ -69,13 +75,20 @@ End Function
 Public Function CgEmitIndirectCallOne(fpReg As Integer, fpTy As TypeInfo, argExpr As Integer, ByRef outTy As TypeInfo) As Integer
   Dim fs As CgFpSig = cg_fpSigs(fpTy.typeIdx)
   Dim pInfo As CgParamInfo = cg_fpParams(fs.paramStart)
-  Dim aTy As TypeInfo
-  Dim aReg As Integer = CgEmitExpr(argExpr, ByRef aTy)
   Dim argIsPtr As Integer = 0
-  If (pInfo.ty.arrLen <> 0) Or (pInfo.ty.kind = TyStruct) Or (pInfo.ty.kind = TyUnion) Or (pInfo.ty.kind = TyArena) Then
+  Dim aReg As Integer = 0
+  If pInfo.isByRef = 1 Then
+    ' v0.18.0: implicit ByRef binding — pass the argument's address.
+    aReg = CgEmitByRefArg(argExpr)
     argIsPtr = 1
   Else
-    aReg = CgCoerceScalar(aReg, aTy, pInfo.ty)
+    Dim aTy As TypeInfo
+    aReg = CgEmitExpr(argExpr, ByRef aTy)
+    If (pInfo.ty.arrLen <> 0) Or (pInfo.ty.kind = TyStruct) Or (pInfo.ty.kind = TyUnion) Or (pInfo.ty.kind = TyArena) Then
+      argIsPtr = 1
+    Else
+      aReg = CgCoerceScalar(aReg, aTy, pInfo.ty)
+    End If
   End If
 
   Dim retTy As TypeInfo = fs.retTy

@@ -70,9 +70,10 @@ Test "13_byref_primitive_field_and_forward.vb — ByRef primitive struct field &
   Assert OutHas("p.a=16 p.b=2 n=115")
 End Test
 
-Test "14_byref_missing_at_callsite_err.vb — Reject missing ByRef at call site"
-  Assert RunVb("tests/byref/14_byref_missing_at_callsite_err.vb", "") <> 0
-  Assert OutHas("expects ByRef at call site")
+Test "14_byref_implicit_bind_ok.vb — Implicit ByRef binding at call site (primitive + struct)"
+  Assert RunVb("tests/byref/14_byref_implicit_bind_ok.vb", "") = 0
+  Assert OutHas("a=42")
+  Assert OutHas("p=2,3")
 End Test
 
 Test "15_byref_on_byval_param_err.vb — Reject ByRef passed to ByVal param"
@@ -83,4 +84,15 @@ End Test
 Test "16_byref_rvalue_err.vb — Reject ByRef on non-lvalue literal"
   Assert RunVb("tests/byref/16_byref_rvalue_err.vb", "") <> 0
   Assert OutHas("ByRef argument must be a variable")
+End Test
+
+Test "17_byref_implicit_rvalue_err.vb — Reject implicit ByRef on non-lvalue"
+  Assert RunVb("tests/byref/17_byref_implicit_rvalue_err.vb", "") <> 0
+  Assert OutHas("is ByRef; argument must be a variable")
+End Test
+
+Test "18_byref_funcptr_implicit_ok.vb — Implicit ByRef through SubPtr call sites"
+  Assert RunVb("tests/byref/18_byref_funcptr_implicit_ok.vb", "") = 0
+  Assert OutHas("acc=15")
+  Assert OutHas("one=1")
 End Test
