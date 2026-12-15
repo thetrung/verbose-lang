@@ -575,3 +575,92 @@ End Function
 Public Function RingIsFull(Of T)(ByRef r As Ring(Of T)) As Boolean
   Return r.count >= r.cap
 End Function
+
+' =============================================================================
+' Generic Buffer(Of T): fixed-capacity circular buffer.
+' Like Ring(Of T) it never grows, but Append OVERWRITES the oldest item when
+' full (Buffer always keeps the newest `cap` items) instead of refusing.
+' Read/Peek consume from the oldest end. VerBose idiom: Boolean returns
+' instead of exceptions (Read/Peek return False when empty).
+' =============================================================================
+
+Public Structure Buffer(Of T)
+  Dim data As Pointer
+  Dim head, count, cap As Integer
+End Structure
+
+Public Function BufferNew(Of T)(ByRef a As Arena, cap As Integer) As Buffer(Of T)
+  Dim empty As Buffer(Of T)
+  If cap <= 0 Then
+    Return empty
+  End If
+  Dim buf() As T = ArenaAlloc(ByRef a, T, cap)
+  If IsNull(buf) Then
+    Return empty
+  End If
+  Return Buffer(Of T) With ( data = buf, head = 0, count = 0, cap = cap )
+End Function
+
+Public Function BufferAppend(Of T)(ByRef b As Buffer(Of T), val As T) As Boolean
+  If IsNull(b.data) Then
+    Return False
+  End If
+  Dim arr() As T = b.data
+  If b.count >= b.cap Then
+    arr(b.head) = val
+    b.head = (b.head + 1) Mod b.cap
+    Return True
+  End If
+  Dim tail As Integer = (b.head + b.count) Mod b.cap
+  arr(tail) = val
+  b.count = b.count + 1
+  Return True
+End Function
+
+Public Function BufferRead(Of T)(ByRef b As Buffer(Of T), ByRef outVal As T) As Boolean
+  If IsNull(b.data) Or (b.count <= 0) Then
+    Return False
+  End If
+  Dim arr() As T = b.data
+  outVal = arr(b.head)
+  b.head = (b.head + 1) Mod b.cap
+  b.count = b.count - 1
+  Return True
+End Function
+
+Public Function BufferPeek(Of T)(ByRef b As Buffer(Of T), ByRef outVal As T) As Boolean
+  If IsNull(b.data) Or (b.count <= 0) Then
+    Return False
+  End If
+  Dim arr() As T = b.data
+  outVal = arr(b.head)
+  Return True
+End Function
+
+Public Function BufferLen(Of T)(ByRef b As Buffer(Of T)) As Integer
+  Return b.count
+End Function
+
+Public Function BufferIsEmpty(Of T)(ByRef b As Buffer(Of T)) As Boolean
+  Return b.count = 0
+End Function
+
+' Remove up to n of the oldest items (consumer catch-up / drain backlog);
+' returns how many were actually removed (capped at count).
+Public Function BufferSkip(Of T)(ByRef b As Buffer(Of T), n As Integer) As Integer
+  If IsNull(b.data) Or (n <= 0) Then
+    Return 0
+  End If
+  If n > b.count Then
+    n = b.count
+  End If
+  b.head = (b.head + n) Mod b.cap
+  b.count = b.count - n
+  Return n
+End Function
+
+' Reset to empty without reallocating (buffer reuse).
+Public Sub BufferClear(Of T)(ByRef b As Buffer(Of T))
+  b.head = 0
+  b.count = 0
+End Sub

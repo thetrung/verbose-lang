@@ -298,3 +298,93 @@ Test "OOM Arena handling and larger IntMap stress test"
 
   ArenaDestroy(ByRef a)
 End Test
+
+Test "Buffer(Of Integer) append, read, peek, and overwrite-oldest when full"
+  Dim a As Arena = ArenaCreate(1024)
+  Dim b As Buffer(Of Integer) = BufferNew(Of Integer)(ByRef a, 4)
+  Assert BufferIsEmpty(ByRef b)
+  Assert BufferLen(ByRef b) = 0
+  Assert b.cap = 4
+
+  Dim out As Integer = -999
+  Assert Not BufferRead(ByRef b, ByRef out), "read from empty Buffer must fail"
+  Assert Not BufferPeek(ByRef b, ByRef out), "peek on empty Buffer must fail"
+
+  Assert BufferAppend(ByRef b, 10)
+  Assert BufferAppend(ByRef b, 20)
+  Assert BufferAppend(ByRef b, 30)
+  Assert BufferAppend(ByRef b, 40)
+  Assert BufferLen(ByRef b) = 4
+
+  Assert BufferPeek(ByRef b, ByRef out)
+  Assert out = 10
+  Assert BufferLen(ByRef b) = 4
+
+  Assert BufferRead(ByRef b, ByRef out)
+  Assert out = 10
+  Assert BufferRead(ByRef b, ByRef out)
+  Assert out = 20
+  Assert BufferLen(ByRef b) = 2
+
+  ' Wrap-around: head=2, count=2; appends land in slots 0 and 1
+  Assert BufferAppend(ByRef b, 50)
+  Assert BufferAppend(ByRef b, 60)
+  Assert BufferLen(ByRef b) = 4
+
+  ' Full: Append overwrites the OLDEST (30) and keeps the newest 4
+  Assert BufferAppend(ByRef b, 70)
+  Assert BufferLen(ByRef b) = 4
+
+  ' Drain order after the overwrite: 40, 50, 60, 70
+  Assert BufferRead(ByRef b, ByRef out)
+  Assert out = 40
+  Assert BufferRead(ByRef b, ByRef out)
+  Assert out = 50
+  Assert BufferRead(ByRef b, ByRef out)
+  Assert out = 60
+  Assert BufferRead(ByRef b, ByRef out)
+  Assert out = 70
+  Assert Not BufferRead(ByRef b, ByRef out)
+
+  Dim bad As Buffer(Of Integer) = BufferNew(Of Integer)(ByRef a, 0)
+  Assert Not BufferAppend(ByRef bad, 1)
+  Assert Not BufferRead(ByRef bad, ByRef out)
+  Assert BufferSkip(ByRef bad, 3) = 0
+
+  ArenaDestroy(ByRef a)
+End Test
+
+Test "BufferSkip drains oldest items capped at count, BufferClear resets for reuse"
+  Dim a As Arena = ArenaCreate(1024)
+  Dim b As Buffer(Of Integer) = BufferNew(Of Integer)(ByRef a, 5)
+  Dim i As Integer = 1
+  While i <= 5 Do
+    Assert BufferAppend(ByRef b, i * 10)
+    i = i + 1
+  End While
+
+  Assert BufferSkip(ByRef b, 0) = 0
+  Assert BufferSkip(ByRef b, 2) = 2
+  Assert BufferLen(ByRef b) = 3
+
+  Dim out As Integer = 0
+  Assert BufferRead(ByRef b, ByRef out)
+  Assert out = 30
+
+  ' Over-skip is capped at the current count (2 items left after the Read)
+  Assert BufferSkip(ByRef b, 99) = 2
+  Assert BufferIsEmpty(ByRef b)
+  Assert BufferSkip(ByRef b, 1) = 0
+
+  ' Clear resets for reuse without reallocating
+  Assert BufferAppend(ByRef b, 7)
+  Assert BufferAppend(ByRef b, 8)
+  BufferClear(ByRef b)
+  Assert BufferIsEmpty(ByRef b)
+  Assert Not BufferRead(ByRef b, ByRef out)
+  Assert BufferAppend(ByRef b, 9)
+  Assert BufferRead(ByRef b, ByRef out)
+  Assert out = 9
+
+  ArenaDestroy(ByRef a)
+End Test

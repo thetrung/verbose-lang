@@ -31,7 +31,7 @@ All pure VerBose, zero-GC, Arena-backed:
 - `std/sync.vb` — Bare-metal-safe `AtomicInt`, `AtomicLong`, `SpinLock`, `RwSpinLock`, `Once` (`SubPtr()`), `WaitGroup`, `SpinBarrier` (built on LLVM `Atomic*` builtins) + hosted POSIX/winpthreads `Mutex` & `CondVar`.
 - `std/math.vb` — `MATH_*`, `Math*` integer/long/double/trig/exp/ln/pow/sqrt (**100% pure VerBose, zero `-lm`**).
 - `std/result.vb` — Generic tagged-union `Option(Of T)` (`OptNone`/`OptSome`/`OptIsSome`/`OptIsNone`/`OptUnwrap`/`OptUnwrapOr`) & `Result(Of T, E)` (`ResOk`/`ResErr`/`ResIsOk`/`ResIsErr`/`ResUnwrap`/`ResUnwrapOr`/`ResUnwrapErr`/`ResOkOpt`/`ResErrOpt`, zero libc, bare-metal safe).
-- `std/collections.vb` — Generic `Vec(Of T)`, `Ring(Of T)` + concrete `IntVec`, `PtrVec`, `IntRing`, `IntMap`.
+- `std/collections.vb` — Generic `Vec(Of T)`, `Ring(Of T)`, `Buffer(Of T)` (fixed-capacity circular buffer, `BufferAppend` overwrites the oldest item when full) + concrete `IntVec`, `PtrVec`, `IntRing`, `IntMap`.
 - `std/io.vb` — `IoBuf`, `IoReadFile`, `IoWriteFile`, `IoWriteText`, `IoAppendText`, `IoFileExists`, `IoFileSize`, `IoRemoveFile`, `IoPrint`, `IoPrintLn`, `IoReadLine`.
 - `std/process.vb` — Hosted POSIX process primitives: `fork`/`execvp`/`waitpid`/`kill`/`pipe`/`dup2`/`access`/`_exit` FFI + wait-status decoding (`ProcExited`/`ProcExitCode`/`ProcSignaled`/`ProcTermSig`), `ProcSpawn`, blocking `ProcRun`, `ProcAccess`. Hosted-only (not arm-m safe); Windows later.
 - `std/threads.vb` — Hosted thread primitives: `pthread_create`/`pthread_join`/`pthread_detach`/`pthread_self` FFI + `ThreadSpawn`/`ThreadJoin`/`ThreadDetach`/`ThreadSelf`/`ThreadIsSelf`. The seam for a later winpthread port. Hosted-only (not arm-m safe).
