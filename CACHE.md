@@ -2,7 +2,7 @@
 
 ## Project Summary
 
-**VerBose-Lang** (`v0.18.2`) is a brace-free, case-sensitive, Visual Basic–inspired systems programming language compiled directly to LLVM IR via `clang -O2` (zero GC, native C ABI, **100% self-hosted**). It targets Linux (`x86-64`, `arm64`), macOS (`arm64`), Windows (`x86-64`), and bare-metal 32-bit `arm-m`, shipping a 48-file self-hosted compiler (`src/`, including zero-overhead monomorphized generics in `src/generics.vb`) and a 17-file zero-GC, Arena-backed pure-VerBose standard library (`std/`).
+**VerBose-Lang** (`v0.18.3`) is a brace-free, case-sensitive, Visual Basic–inspired systems programming language compiled directly to LLVM IR via `clang -O2` (zero GC, native C ABI, **100% self-hosted**). It targets Linux (`x86-64`, `arm64`), macOS (`arm64`), Windows (`x86-64`), and bare-metal 32-bit `arm-m`, shipping a 48-file self-hosted compiler (`src/`, including zero-overhead monomorphized generics in `src/generics.vb`) and an 18-file zero-GC, Arena-backed pure-VerBose standard library (`std/`).
 
 ---
 
@@ -246,6 +246,83 @@
 | `<T>SpanSet(s As <T>Span, idx As Long, val As <Elem>) As Boolean` | Bounds-checked write of `val` at `idx`; returns `False` on out-of-bounds. |
 | `<T>SpanAt(s As <T>Span, idx As Long) As <Elem>` | Bounds-checked read returning zero/null default on out-of-bounds. |
 | `<T>SpanSub(s As <T>Span, start, count As Long) As <T>Span` | Return clamped sub-span starting at `start` with up to `count` elements. |
+
+---
+
+### `std/bignum.vb` — 512-bit Big Integers (zero libc, bare-metal safe)
+*Public types:* `BigNum` (sign-magnitude value struct: 16 × u32 limbs + limb count + sign; copies by value)
+
+| Function | Description |
+| :--- | :--- |
+| `BnZero() As BigNum` | The zero value. |
+| `BnFromLong(v As Long) As BigNum` | Convert a signed 64-bit integer (Long.MinValue-safe via u64 negate). |
+| `BnFromULong(v As ULong) As BigNum` | Convert an unsigned 64-bit integer. |
+| `BnFromString(s As Pointer) As BigNum` | Parse a decimal string (optional leading `-`/`+`); junk stops parsing. |
+| `BnAdd(a, b As BigNum) As BigNum` | Signed addition. |
+| `BnSub(a, b As BigNum) As BigNum` | Signed subtraction. |
+| `BnMul(a, b As BigNum) As BigNum` | Schoolbook multiplication over u32 limbs. |
+| `BnDiv(a, b As BigNum) As BigNum` | Truncating division toward zero. |
+| `BnMod(a, b As BigNum) As BigNum` | Remainder; takes the dividend's sign. |
+| `BnDivMod(a, b As BigNum, ByRef q, ByRef r As BigNum)` | Quotient and remainder in one pass. |
+| `BnCmp(a, b As BigNum) As Integer` | `-1`/`0`/`1` signed comparison. |
+| `BnToString(a As BigNum, buf As Pointer, cap As Integer) As Integer` | Format into a caller buffer; returns length, or `-1` when too small. |
+| Operators | `+`, `-` (binary & unary), `*`, `/`, `Mod`, `=`, `<>`, `<`, `>`, `<=`, `>=`. |
+
+Documented limits: results **wrap** at 512 bits (no overflow trap exists) and division by zero returns 0.
+
+---
+
+### `std/env.vb` — Process Environment (hosted only, not arm-m safe)
+
+| Function | Description |
+| :--- | :--- |
+| `GetEnv(name As Pointer) As Pointer` | Value of environment variable `name`; `Null` when absent (C contract). |
+| `HasEnv(name As Pointer) As Boolean` | `True` when `name` is set. |
+| `SetEnv(name, value As Pointer, overwrite As Boolean) As Boolean` | Set via libc `setenv`; `True` on success. |
+| `UnsetEnv(name As Pointer) As Boolean` | Remove via libc `unsetenv`; `True` on success. |
+
+---
+
+### `std/time.vb` — Clocks & Sleep (hosted only, not arm-m safe)
+
+| Function | Description |
+| :--- | :--- |
+| `TimeNow() As Long` | Wall-clock seconds since the epoch (`time_t`, i64 tier). |
+| `TimeBreakdown(t As Long, tmOut As Pointer, localZone As Boolean) As Boolean` | Fill a zeroed `tm` buffer via `localtime_r`/`gmtime_r`. |
+| `StrfTime(buf As Pointer, cap As Long, fmt As Pointer, tm As Pointer) As Long` | `strftime` into `buf`; returns length, `-1` on error. |
+| `TimeStamp(t As Long, buf As Pointer, cap As Long, localZone As Boolean) As Long` | Format a timestamp with the default `%Y-%m-%d %H:%M:%S`. |
+| `TimeStampNow(buf As Pointer, cap As Long, localZone As Boolean) As Long` | `TimeNow` + `TimeStamp` in one call. |
+| `TimeMonoMs() As Long` | Monotonic milliseconds (`clock_gettime`). |
+| `TimeSleepUs(usec As Long) As Boolean` | Sleep microseconds via `usleep`; `True` on success. |
+
+---
+
+### `std/process.vb` — POSIX Processes (hosted only, not arm-m safe)
+
+| Function | Description |
+| :--- | :--- |
+| `ProcSpawn(path As Pointer, argv As Pointer) As Integer` | `fork` + `execvp`; returns the child pid, `-1` on error. |
+| `ProcRun(path As Pointer, argv As Pointer) As Integer` | Spawn + `waitpid`; returns the raw wait status. |
+| `ProcExited(status As Integer) As Boolean` | `True` when the child exited normally. |
+| `ProcExitCode(status As Integer) As Integer` | Exit code of a normally-exited child. |
+| `ProcSignaled(status As Integer) As Boolean` | `True` when the child was killed by a signal. |
+| `ProcTermSig(status As Integer) As Integer` | Terminating signal number. |
+| `ProcAccess(path As Pointer, mode As Integer) As Boolean` | POSIX `access` check. |
+| `ProcChdir(path As Pointer) As Boolean` | Change working directory. |
+| `ProcGetPid() As Integer` | Current pid. |
+| `ProcGetCwd(buf As Pointer, cap As Long) As Boolean` | Current working directory into `buf`. |
+
+---
+
+### `std/threads.vb` — pthread Wrappers (hosted only, not arm-m safe)
+
+| Function | Description |
+| :--- | :--- |
+| `ThreadSpawn(start As FuncPtr(arg As Pointer) As Pointer, arg As Pointer, ByRef tidOut As Long) As Boolean` | `pthread_create`; thread id in `tidOut`. |
+| `ThreadJoin(tid As Long, retval As Pointer) As Integer` | `pthread_join`; returns the thread's exit value. |
+| `ThreadDetach(tid As Long) As Integer` | `pthread_detach`. |
+| `ThreadSelf() As Long` | Current thread id (`pthread_self`). |
+| `ThreadIsSelf(tid As Long) As Boolean` | `True` when `tid` is the calling thread. |
 
 ---
 
