@@ -25,7 +25,7 @@ Every compilation allocates a single **64 MiB deterministic `Arena`** in `RunSin
 | `src/type_analyzer.vb` | Two-pass semantic checker (1a enums/struct headers → 1b struct fields → 1c globals/funcs/operators/externs → 2 bodies & const global inits). Enforces `Private` module isolation (with `ta_altModId` for cross-module generic type args), target-aware stack-frame budgets (`--max-stack`: `64 KB` hosted / `4 KB` `arm-m`, zero silent `malloc`), zero-cost compile-time constant fixed-array OOB errors (`TaTryEvalConstInt`), primitive cast legality, loop-depth `Break`/`Continue` validation, `Structure` operator overload resolution/uniqueness, unqualified enum fallback + ambiguity errors, `ByRef` lvalue rules, `Static` const initializers, `At` MMIO rules, `Label`/`GoTo`, `Async`/`Await`. |
 | `src/codegen.vb` | Direct LLVM IR emitter (opaque `ptr`). Hoists all static `alloca`s to LLVM `entry:` blocks (`CgBeginFuncBody`/`CgEndFuncBody`/`CgEmitHoistedAlloca`) for constant O(1) loop stack & `mem2reg` promotion. Supports explicit opt-in `--bounds-check` (`icmp ult i64` + `@__vb_bounds_fail` / `llvm.trap`). Mangles `Private` symbols from included modules (`modId > 0`) as `@__mod<id>_<name>` and `Operator` overloads as `@__vb_op_<op>_<ty>...`. Tracks innermost `While`/`For` label stacks for `Break`/`Continue`. Aliases `popen`/`pclose` → `_popen`/`_pclose` on Windows. Target-native C ABI struct lowering (`CgClassifyCStruct`: SysV x86-64, AAPCS64 HFA/packed/indirect, Win64, ARM AAPCS), C variadic promotions (`Single→Double`, `Boolean→zext i32`, `Byte/Short→sext i32`, `UByte/UShort→zext i32`), short-circuit boolean `And`/`Or` via phi trampolines, freestanding `arm-m` (`cg_ptrSize = 4`, suppresses unused libc/`pthread` externs, lowers `Async` to synchronous deferred thunks). |
 
-### Standard Library (`std/`, 17 files, 5,040 LOC)
+### Standard Library (`std/`, 18 files, 5,503 LOC)
 All pure VerBose, zero-GC, Arena-backed:
 - `std/strings.vb` — `Str*`, `StrView`, `StrBuilder` (fixed-capacity `SbNew` + v0.18.0 growable `SbGrowNew` with auto-doubling `SbAppend*` and unsigned variants), and zero-libc Arena `{}` formatting (`StrFmt*`, `LongToStr`, `HexToStr`, `DoubleToStr`, `BoolToStr`, `StrJoin`, `StrRepeat`, bare-metal safe).
 - `std/sync.vb` — Bare-metal-safe `AtomicInt`, `AtomicLong`, `SpinLock`, `RwSpinLock`, `Once` (`SubPtr()`), `WaitGroup`, `SpinBarrier` (built on LLVM `Atomic*` builtins) + hosted POSIX/winpthreads `Mutex` & `CondVar`.
@@ -37,9 +37,10 @@ All pure VerBose, zero-GC, Arena-backed:
 - `std/threads.vb` — Hosted thread primitives: `pthread_create`/`pthread_join`/`pthread_detach`/`pthread_self` FFI + `ThreadSpawn`/`ThreadJoin`/`ThreadDetach`/`ThreadSelf`/`ThreadIsSelf`. The seam for a later winpthread port. Hosted-only (not arm-m safe).
 - `std/span.vb` — Generic `Span(Of T)` + concrete `ByteSpan`, `IntSpan`, `LongSpan`, `SingleSpan`, `PtrSpan` (`*SpanFrom`, `*SpanInBounds`, `*SpanGet`, `*SpanSet`, `*SpanAt`, `*SpanSub` — explicit length-carried bounds-checked views, zero libc, bare-metal safe).
 - `std/json.vb` — Strict RFC 8259 Arena-backed DOM parser (`JsonParse`, `JsonDoc`, `JsonNode`, `JsonGet`/`JsonAt`/`JsonFirst`/`JsonNext`, `JsonAs*`, `JsonStringify`) and streaming `JsonWriter` (`JwNew`, `JwBeginObj`/`JwBeginArr`, `JwField*`, `JwFinish` — zero libc, bare-metal safe).
+- `std/bignum.vb` — Fixed-capacity 512-bit signed `BigNum` (sign-magnitude value struct: 16×u32 limbs + count + sign, zero libc/arena, bare-metal safe): `BnZero`/`BnFromLong`/`BnFromULong`/`BnFromString`, `BnAdd`/`BnSub`/`BnMul`/`BnDiv`/`BnMod` (truncating toward zero, remainder takes dividend sign), `BnCmp`, `BnToString` (caller buffer, `-1` if too small), full operator overloads; documented 512-bit wrap + zero-divisor→0.
 
 ### Tests (`tests/`)
-- 46 native pure-VerBose `Test`/`Assert` suites (`tests/test_*.vb`, 314 `Test` blocks) + `tests/bootstrap_suite.vb` + `tests/harness.vb` + `tests/raylib/` (Raylib 5.x bindings, demos & headless C shim).
+- 47 native pure-VerBose `Test`/`Assert` suites (`tests/test_*.vb`, 325 `Test` blocks) + `tests/bootstrap_suite.vb` + `tests/harness.vb` + `tests/raylib/` (Raylib 5.x bindings, demos & headless C shim).
 
 ## Build, Bootstrap & Test Commands
 
@@ -48,7 +49,7 @@ make bootstrap                            # Cold-bootstrap ./verbose from checke
 make build                                # Stage 1 -> 2 -> 3 fixpoint (diff verbose2.ll verbose3.ll) + bootstrap_suite.vb
 make bootstrap-ir                         # Regenerate checked-in target-neutral verbose.ll from ./verbose
 make pkg-arch                             # Build Arch Linux .pkg.tar.zst + pacman repo DB in packaging/arch/
-make test                                 # All 46 suites in PARALLEL (JOBS ?= nproc; output replayed in scan order — byte-identical to sequential; `make test-serial` = the old ./verbose test path)
+make test                                 # All 47 suites in PARALLEL (JOBS ?= nproc; output replayed in scan order — byte-identical to sequential; `make test-serial` = the old ./verbose test path)
 make test-all                             # Full fixpoint build + all tests
 ./verbose test tests/test_<name>.vb       # Run a single suite
 ./verbose --ast file.vb                   # Dump parsed AST
