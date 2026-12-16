@@ -460,6 +460,30 @@ Public Function EmitProgramToFile(ByRef arena As Arena, progRoot As Integer, out
   If ((cg_isFreestanding = 0) Or (cg_usesPutc = 1)) And (Not CgHasExtern("putc", 4)) Then
     fprintf(cg_out, "declare i32 @putc(i32, ptr)\n")
   End If
+  If ((cg_isFreestanding = 0) Or (cg_usesFclose = 1)) And (Not CgHasExtern("fclose", 6)) Then
+    fprintf(cg_out, "declare i32 @fclose(ptr)\n")
+  End If
+  If ((cg_isFreestanding = 0) Or (cg_usesFseek = 1)) And (Not CgHasExtern("fseek", 5)) Then
+    fprintf(cg_out, "declare i32 @fseek(ptr, i64, i32)\n")
+  End If
+  If ((cg_isFreestanding = 0) Or (cg_usesFtell = 1)) And (Not CgHasExtern("ftell", 5)) Then
+    fprintf(cg_out, "declare i64 @ftell(ptr)\n")
+  End If
+  If ((cg_isFreestanding = 0) Or (cg_usesFread = 1)) And (Not CgHasExtern("fread", 5)) Then
+    fprintf(cg_out, "declare i64 @fread(ptr, i64, i64, ptr)\n")
+  End If
+  If ((cg_isFreestanding = 0) Or (cg_usesFwrite = 1)) And (Not CgHasExtern("fwrite", 6)) Then
+    fprintf(cg_out, "declare i64 @fwrite(ptr, i64, i64, ptr)\n")
+  End If
+  If ((cg_isFreestanding = 0) Or (cg_usesRemove = 1)) And (Not CgHasExtern("remove", 6)) Then
+    fprintf(cg_out, "declare i32 @remove(ptr)\n")
+  End If
+  If ((cg_isFreestanding = 0) Or (cg_usesStrLen = 1)) And (Not CgHasExtern("strlen", 6)) Then
+    fprintf(cg_out, "declare i64 @strlen(ptr)\n")
+  End If
+  If ((cg_isFreestanding = 0) Or (cg_usesGetEnv = 1)) And (Not CgHasExtern("getenv", 6)) Then
+    fprintf(cg_out, "declare ptr @getenv(ptr)\n")
+  End If
 
   ' Emit user Declare externs
   For i = 0 To cg_funcCount - 1 Do

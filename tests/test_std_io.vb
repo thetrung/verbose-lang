@@ -371,3 +371,38 @@ Test "IoPoll: layout, a ready fd, a timeout and an error"
   Assert (IoPollEvents(AddressOf(pf(0)), 0) And IoPollNval) = IoPollNval, "POLLNVAL flags it"
   Assert IoRemoveFile(path)
 End Test
+
+Test "builtin IO tier: Fwrite/Fread/Ftell/Fseek/Fclose/Remove round-trip"
+  Dim path(256) As Byte
+  MakeTmpPath(path, 256, "builtin_io.txt")
+  Remove(path)
+
+  Dim fp As Pointer = Fopen(path, "wb")
+  Assert Not IsNull(fp), "Fopen wb should succeed"
+  Dim w As Long = Fwrite("hello builtin", 1, 14, fp)
+  Assert w = 14, "Fwrite should report 14 items written"
+  Assert Fclose(fp) = 0, "Fclose should succeed"
+
+  fp = Fopen(path, "rb")
+  Assert Not IsNull(fp), "Fopen rb should succeed"
+  Assert Ftell(fp) = 0, "Ftell at start should be 0"
+  Dim buf(32) As Byte
+  Dim r As Long = Fread(buf, 1, 5, fp)
+  Assert r = 5, "Fread should read 5 bytes"
+  Assert strcmp(buf, "hello") = 0, "Fread content mismatch"
+  Assert Fseek(fp, 0, 0) = 0, "Fseek SEEK_SET to start should succeed"
+  Assert Ftell(fp) = 0, "Ftell after seek-to-start should be 0"
+  Assert Fseek(fp, -4, 2) = 0, "Fseek SEEK_END -4 should succeed"
+  Assert Ftell(fp) = 10, "Ftell from end -4 of a 14-byte file should be 10"
+  Assert Fclose(fp) = 0, "Fclose should succeed"
+
+  Assert Remove(path) = 0, "Remove should succeed"
+  Assert Not IoFileExists(path), "file should be gone after Remove"
+End Test
+
+Test "builtin StrLen and GetEnv"
+  Assert StrLen("hello") = 5, "StrLen should count 5 bytes"
+  Assert StrLen("") = 0, "StrLen of an empty string should be 0"
+  Dim p As Pointer = GetEnv("PATH")
+  Assert Not IsNull(p), "GetEnv PATH should be set on hosted targets"
+End Test

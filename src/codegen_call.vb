@@ -591,6 +591,54 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
   If isExternFn And (nLen >= 8) And SliceEqualsStr(nPos, 8, "pthread_", 8) Then
     cg_usesAsync = 1
   End If
+
+  ' Resolve return type / builtin id before emitting args (builtin C signatures may need i64 widening)
+  Dim retTy As TypeInfo With ( kind = TyInt, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+  Dim isVar As Integer = 0
+  Dim cBuiltin As Integer = 0
+  Dim wLongTy As TypeInfo With ( kind = TyLong, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
+  If fnIdx >= 0 Then
+    retTy = cg_funcs(fnIdx).retTy
+    isVar = cg_funcs(fnIdx).isVariadic
+  Else
+    Match With
+      Case SliceEqualsStr(nPos, nLen, "Fopen", 5) Then
+        retTy.kind = TyPointer
+        cBuiltin = 1
+      Case SliceEqualsStr(nPos, nLen, "Malloc", 6) Then
+        retTy.kind = TyPointer
+        cBuiltin = 2
+      Case SliceEqualsStr(nPos, nLen, "Free", 4) Then
+        retTy.kind = TyNothing
+        cBuiltin = 3
+      Case SliceEqualsStr(nPos, nLen, "Getc", 4) Then cBuiltin = 4
+      Case SliceEqualsStr(nPos, nLen, "Putc", 4) Then cBuiltin = 5
+      Case SliceEqualsStr(nPos, nLen, "Fclose", 6) Then
+        retTy.kind = TyInt
+        cBuiltin = 6
+      Case SliceEqualsStr(nPos, nLen, "Fseek", 5) Then
+        retTy.kind = TyInt
+        cBuiltin = 7
+      Case SliceEqualsStr(nPos, nLen, "Ftell", 5) Then
+        retTy.kind = TyLong
+        cBuiltin = 8
+      Case SliceEqualsStr(nPos, nLen, "Fread", 5) Then
+        retTy.kind = TyLong
+        cBuiltin = 9
+      Case SliceEqualsStr(nPos, nLen, "Fwrite", 6) Then
+        retTy.kind = TyLong
+        cBuiltin = 10
+      Case SliceEqualsStr(nPos, nLen, "Remove", 6) Then
+        retTy.kind = TyInt
+        cBuiltin = 11
+      Case SliceEqualsStr(nPos, nLen, "StrLen", 6) Then
+        retTy.kind = TyLong
+        cBuiltin = 12
+      Case SliceEqualsStr(nPos, nLen, "GetEnv", 6) Then
+        retTy.kind = TyPointer
+        cBuiltin = 13
+    End Match
+  End If
   Dim argRegs(64) As Integer
   Dim argTys(64) As TypeInfo
   Dim argIsPtr(64) As Integer
@@ -711,6 +759,12 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
         If (fnIdx >= 0) And (cg_funcs(fnIdx).isVariadic = 1) Then
           aReg = CgPromoteVariadic(aReg, ByRef aTy)
         End If
+        If (cBuiltin > 0) And (CgIntBits(aTy.kind) > 0) And (aTy.arrLen = 0) Then
+          If ((cBuiltin = 7) And (i = 1)) Or ((cBuiltin = 9) And ((i = 1) Or (i = 2))) Or ((cBuiltin = 10) And ((i = 1) Or (i = 2))) Then
+            aReg = CgWidenToI64(aReg, aTy)
+            aTy = wLongTy
+          End If
+        End If
         argRegs(emitArgCnt) = aReg
         If CgIsAggregate(aTy) Or (aTy.arrLen < 0) Then
           argIsPtr(emitArgCnt) = 1
@@ -724,28 +778,6 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
       End If
     End If
   End For
-
-  Dim retTy As TypeInfo With ( kind = TyInt, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
-  Dim isVar As Integer = 0
-  Dim cBuiltin As Integer = 0
-  If fnIdx >= 0 Then
-    retTy = cg_funcs(fnIdx).retTy
-    isVar = cg_funcs(fnIdx).isVariadic
-  Else
-    Match With
-      Case SliceEqualsStr(nPos, nLen, "Fopen", 5) Then
-        retTy.kind = TyPointer
-        cBuiltin = 1
-      Case SliceEqualsStr(nPos, nLen, "Malloc", 6) Then
-        retTy.kind = TyPointer
-        cBuiltin = 2
-      Case SliceEqualsStr(nPos, nLen, "Free", 4) Then
-        retTy.kind = TyNothing
-        cBuiltin = 3
-      Case SliceEqualsStr(nPos, nLen, "Getc", 4) Then cBuiltin = 4
-      Case SliceEqualsStr(nPos, nLen, "Putc", 4) Then cBuiltin = 5
-    End Match
-  End If
 
   Dim resReg As Integer = 0
   If retTy.kind = TyNothing Then
@@ -794,6 +826,14 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
       Case 3 Then fprintf(cg_out, "free")
       Case 4 Then fprintf(cg_out, "getc")
       Case 5 Then fprintf(cg_out, "putc")
+      Case 6 Then fprintf(cg_out, "fclose")
+      Case 7 Then fprintf(cg_out, "fseek")
+      Case 8 Then fprintf(cg_out, "ftell")
+      Case 9 Then fprintf(cg_out, "fread")
+      Case 10 Then fprintf(cg_out, "fwrite")
+      Case 11 Then fprintf(cg_out, "remove")
+      Case 12 Then fprintf(cg_out, "strlen")
+      Case 13 Then fprintf(cg_out, "getenv")
       Case _ Then CgEmitSlice(nPos, nLen)
     End Match
   End If

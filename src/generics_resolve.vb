@@ -17,7 +17,7 @@ Public Function GmIsBuiltinName(pos, slen As Integer) As Boolean
   If SliceEqualsStr(pos, slen, "ArenaCreate", 11) Or SliceEqualsStr(pos, slen, "ArenaFromBuffer", 15) Or SliceEqualsStr(pos, slen, "ArenaAllocBytes", 15) Or SliceEqualsStr(pos, slen, "ArenaReset", 10) Or SliceEqualsStr(pos, slen, "ArenaDestroy", 12) Or SliceEqualsStr(pos, slen, "ArenaMark", 9) Or SliceEqualsStr(pos, slen, "ArenaRewind", 11) Or SliceEqualsStr(pos, slen, "ArenaUsed", 9) Or SliceEqualsStr(pos, slen, "ArenaRemaining", 14) Or SliceEqualsStr(pos, slen, "ArenaCapacity", 13) Then
     Return True
   End If
-  If SliceEqualsStr(pos, slen, "HeapAllocBytes", 14) Or SliceEqualsStr(pos, slen, "HeapFree", 8) Or SliceEqualsStr(pos, slen, "Malloc", 6) Or SliceEqualsStr(pos, slen, "Calloc", 6) Or SliceEqualsStr(pos, slen, "Realloc", 7) Or SliceEqualsStr(pos, slen, "Free", 4) Or SliceEqualsStr(pos, slen, "Fopen", 5) Or SliceEqualsStr(pos, slen, "Getc", 4) Or SliceEqualsStr(pos, slen, "Putc", 4) Then
+  If SliceEqualsStr(pos, slen, "HeapAllocBytes", 14) Or SliceEqualsStr(pos, slen, "HeapFree", 8) Or SliceEqualsStr(pos, slen, "Malloc", 6) Or SliceEqualsStr(pos, slen, "Calloc", 6) Or SliceEqualsStr(pos, slen, "Realloc", 7) Or SliceEqualsStr(pos, slen, "Free", 4) Or SliceEqualsStr(pos, slen, "Fopen", 5) Or SliceEqualsStr(pos, slen, "Getc", 4) Or SliceEqualsStr(pos, slen, "Putc", 4) Or SliceEqualsStr(pos, slen, "Fclose", 6) Or SliceEqualsStr(pos, slen, "Fseek", 5) Or SliceEqualsStr(pos, slen, "Ftell", 5) Or SliceEqualsStr(pos, slen, "Fread", 5) Or SliceEqualsStr(pos, slen, "Fwrite", 6) Or SliceEqualsStr(pos, slen, "Remove", 6) Or SliceEqualsStr(pos, slen, "StrLen", 6) Or SliceEqualsStr(pos, slen, "GetEnv", 6) Then
     Return True
   End If
   Return False

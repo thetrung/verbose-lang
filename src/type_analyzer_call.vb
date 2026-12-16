@@ -448,6 +448,41 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
     Return TaMakePrim(TyInt)
   End If
 
+  ' Built-in stdio FILE* tier: Fclose, Fseek, Remove (int) / Ftell, Fread, Fwrite, StrLen (long) / GetEnv (pointer)
+  If SliceEqualsStr(nPos, nLen, "Fclose", 6) Or SliceEqualsStr(nPos, nLen, "Fseek", 5) Or SliceEqualsStr(nPos, nLen, "Remove", 6) Then
+    For bi = 0 To aCount - 1 Do
+      Dim aNode As Integer = g_kids(aStart + bi)
+      If g_nodes(aNode).op = 1 Then
+        Printf("Semantic Type Error: Built-in function does not accept ByRef arguments\n")
+        ta_errCount = ta_errCount + 1
+      End If
+      TaTypeOfExpr(g_nodes(aNode).left)
+    End For
+    Return TaMakePrim(TyInt)
+  End If
+  If SliceEqualsStr(nPos, nLen, "Ftell", 5) Or SliceEqualsStr(nPos, nLen, "Fread", 5) Or SliceEqualsStr(nPos, nLen, "Fwrite", 6) Or SliceEqualsStr(nPos, nLen, "StrLen", 6) Then
+    For bi = 0 To aCount - 1 Do
+      Dim aNode As Integer = g_kids(aStart + bi)
+      If g_nodes(aNode).op = 1 Then
+        Printf("Semantic Type Error: Built-in function does not accept ByRef arguments\n")
+        ta_errCount = ta_errCount + 1
+      End If
+      TaTypeOfExpr(g_nodes(aNode).left)
+    End For
+    Return TaMakePrim(TyLong)
+  End If
+  If SliceEqualsStr(nPos, nLen, "GetEnv", 6) Then
+    For bi = 0 To aCount - 1 Do
+      Dim aNode As Integer = g_kids(aStart + bi)
+      If g_nodes(aNode).op = 1 Then
+        Printf("Semantic Type Error: Built-in function does not accept ByRef arguments\n")
+        ta_errCount = ta_errCount + 1
+      End If
+      TaTypeOfExpr(g_nodes(aNode).left)
+    End For
+    Return TaMakePrim(TyPointer)
+  End If
+
   Dim uIdx = -1, vIdx = -1 As Integer
   Dim uMatch As Integer = TaFindUnqualUnionVariant(nPos, nLen, ByRef uIdx, ByRef vIdx)
   If uMatch = 1 Then

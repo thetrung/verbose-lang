@@ -54,6 +54,14 @@ Public Sub CgResetEmitCounters()
   cg_usesFopen = 0
   cg_usesGetc = 0
   cg_usesPutc = 0
+  cg_usesFclose = 0
+  cg_usesFseek = 0
+  cg_usesFtell = 0
+  cg_usesFread = 0
+  cg_usesFwrite = 0
+  cg_usesRemove = 0
+  cg_usesStrLen = 0
+  cg_usesGetEnv = 0
   cg_inTestFn = 0
   cg_testCount = 0
   cg_arenaSiteCount = 0

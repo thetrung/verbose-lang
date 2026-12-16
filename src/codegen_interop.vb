@@ -348,6 +348,30 @@ Public Sub CgCollectStrings(id As Integer)
     If SliceEqualsStr(cnPos, cnLen, "Putc", 4) Then
       cg_usesPutc = 1
     End If
+    If SliceEqualsStr(cnPos, cnLen, "Fclose", 6) Then
+      cg_usesFclose = 1
+    End If
+    If SliceEqualsStr(cnPos, cnLen, "Fseek", 5) Then
+      cg_usesFseek = 1
+    End If
+    If SliceEqualsStr(cnPos, cnLen, "Ftell", 5) Then
+      cg_usesFtell = 1
+    End If
+    If SliceEqualsStr(cnPos, cnLen, "Fread", 5) Then
+      cg_usesFread = 1
+    End If
+    If SliceEqualsStr(cnPos, cnLen, "Fwrite", 6) Then
+      cg_usesFwrite = 1
+    End If
+    If SliceEqualsStr(cnPos, cnLen, "Remove", 6) Then
+      cg_usesRemove = 1
+    End If
+    If SliceEqualsStr(cnPos, cnLen, "StrLen", 6) Then
+      cg_usesStrLen = 1
+    End If
+    If SliceEqualsStr(cnPos, cnLen, "GetEnv", 6) Then
+      cg_usesGetEnv = 1
+    End If
   End If
   CgCollectStrings(g_nodes(id).left)
   CgCollectStrings(g_nodes(id).right)
