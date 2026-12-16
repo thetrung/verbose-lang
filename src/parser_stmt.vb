@@ -124,6 +124,13 @@ Public Function ParseStmt() As Integer
       For si = 0 To sCnt - 1 Do
         PushKid(sBuf(si))
       End For
+      ' Remember whether the next meaningful token sits on the same line: a
+      ' same-line trailing End If always binds to this single-line If (legacy
+      ' form); a next-line End If binds here only when no block-form If is open.
+      Dim sameLineEnd As Integer = 0
+      If (PPeekKind() <> TkNewline) And (PPeekKind() <> TkEof) Then
+        sameLineEnd = 1
+      End If
       ' Move to the next meaningful token (past any newline) to decide whether
       ' an Else or a trailing End If follows on the same line or the next line.
       PSkipNewlines()
@@ -139,10 +146,20 @@ Public Function ParseStmt() As Integer
           For ei = 0 To eCnt - 1 Do
             PushKid(eBuf(ei))
           End For
-          ' Consume a trailing End If if present (same or next line)
+          ' Consume a trailing End If if present: a same-line End If always
+          ' binds here (legacy form); a next-line End If binds here only when
+          ' no block-form If is open — inside a block If it closes that If.
           Dim savePos As Integer = p_pos
+          Dim endIfSameLine As Integer = 0
+          If (PPeekKind() <> TkNewline) And (PPeekKind() <> TkEof) Then
+            endIfSameLine = 1
+          End If
           PSkipNewlines()
+          Dim endIfHere As Integer = 0
           If (PPeekKind() = TkEnd) And (PPeekNextKind() = TkIf) Then
+            endIfHere = 1
+          End If
+          If (endIfHere = 1) And ((endIfSameLine = 1) Or (p_blockIfDepth = 0)) Then
             PExpect(TkEnd)
             PExpect(TkIf)
           Else
@@ -155,14 +172,20 @@ Public Function ParseStmt() As Integer
           PExpect(TkIf)
         End If
       Else
-        ' No Else: consume a trailing End If if present (legacy one-line form),
-        ' otherwise end the If here (single-line form)
+        ' No Else: consume a trailing End If if present (legacy one-line form).
+        ' A next-line End If binds here only when no block-form If is open;
+        ' inside a block If it closes that enclosing If instead (fix 2026-12-17).
+        Dim endIfHere As Integer = 0
         If (PPeekKind() = TkEnd) And (PPeekNextKind() = TkIf) Then
+          endIfHere = 1
+        End If
+        If (endIfHere = 1) And ((sameLineEnd = 1) Or (p_blockIfDepth = 0)) Then
           PExpect(TkEnd)
           PExpect(TkIf)
         End If
       End If
     Else
+      p_blockIfDepth = p_blockIfDepth + 1
       PParseBlock(1, ByRef thenStart, ByRef thenCount)
       If PPeekKind() = TkElse Then
         PAdvance()
@@ -170,6 +193,7 @@ Public Function ParseStmt() As Integer
       End If
       PExpect(TkEnd)
       PExpect(TkIf)
+      p_blockIfDepth = p_blockIfDepth - 1
     End If
     Dim id As Integer = NewNode(NdIf)
     With g_nodes(id)

@@ -142,3 +142,53 @@ Test "Single-line If followed by another statement on the next line"
   v = v + 1
   Assert v = 11, "single-line If should not swallow the following statement"
 End Test
+
+Test "Single-line If inside block If: next-line End If belongs to the block If"
+  Dim a As Integer = 5
+  Dim v As Integer = 0
+  If a > 0 Then
+    If a > 100 Then v = 99
+  End If
+  Assert v = 0, "block If closes with its End If; the single-line If stays open"
+End Test
+
+Test "Single-line If as last stmt before block If End If (parser bug fix)"
+  Dim a As Integer = 5
+  Dim v As Integer = 0
+  If a > 0 Then
+    For i = 1 To 3
+      v = v + 1
+    End For
+    If a > 100 Then v = 99
+  End If
+  Assert v = 3, "v should be 3; End If closes the block If, not the single-line If"
+End Test
+
+Test "Single-line If in block If in For (exact cascade shape)"
+  Dim v As Integer = 0
+  For i = 1 To 3
+    If i > 0 Then
+      If i = 2 Then v = v + 10
+    End If
+    v = v + 1
+  End For
+  Assert v = 13, "v should be 13; no End If/End For desync"
+End Test
+
+Test "Same-line legacy End If still binds to single-line If inside block If"
+  Dim a As Integer = 5
+  Dim v As Integer = 0
+  If a > 0 Then
+    If a > 1 Then v = 1 End If
+  End If
+  Assert v = 1, "same-line End If binds to the single-line If; block If closes after"
+End Test
+
+Test "Single-line If with same-line Else inside block If"
+  Dim a As Integer = 5
+  Dim v As Integer = 0
+  If a > 0 Then
+    If a > 100 Then v = 1 Else v = 2
+  End If
+  Assert v = 2, "else branch ran inside the block If"
+End Test

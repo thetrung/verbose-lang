@@ -1,4 +1,4 @@
-Public Static p_pos = 0, p_errors = 0, p_withDepth = 0, p_target = 0 As Integer
+Public Static p_pos = 0, p_errors = 0, p_withDepth = 0, p_target = 0, p_blockIfDepth = 0 As Integer
 Public Sub PSetTarget(targetId As Integer)
   p_target = targetId
 End Sub

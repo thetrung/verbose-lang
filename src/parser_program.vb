@@ -2,6 +2,7 @@ Public Function ParseProgram() As Integer
   p_pos = 0
   p_errors = 0
   p_withDepth = 0
+  p_blockIfDepth = 0
   Dim defBuf(2048) As Integer
   Dim defCount As Integer = 0
   PSkipNewlines()
