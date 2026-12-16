@@ -366,10 +366,13 @@ Public Sub CgCollectStrings(id As Integer)
     If SliceEqualsStr(cnPos, cnLen, "Remove", 6) Then
       cg_usesRemove = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "StrLen", 6) Then
+    ' StrLen/GetEnv have pure-VerBose std counterparts (strings_core.vb, env.vb);
+    ' when a user function shadows the builtin, no C extern is emitted, so the
+    ' usage flag must stay off (And short-circuits: CgFindFunc only runs on a name hit).
+    If SliceEqualsStr(cnPos, cnLen, "StrLen", 6) And (CgFindFunc(cnPos, cnLen) < 0) Then
       cg_usesStrLen = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "GetEnv", 6) Then
+    If SliceEqualsStr(cnPos, cnLen, "GetEnv", 6) And (CgFindFunc(cnPos, cnLen) < 0) Then
       cg_usesGetEnv = 1
     End If
   End If

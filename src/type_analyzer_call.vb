@@ -24,6 +24,19 @@ Public Function TaCheckIndex(baseTy As TypeInfo, idxExpr As Integer) As TypeInfo
   ta_errCount = ta_errCount + 1
   Return TaMakePrim(TyInt)
 End Function
+Public Sub TaCheckBuiltinArgs(aStart As Integer, aCount As Integer)
+  ' Shared arg walk for C-runtime builtins: reject ByRef, type-check each arg.
+  Dim bi As Integer = 0
+  While bi < aCount Do
+    Dim aNode As Integer = g_kids(aStart + bi)
+    If g_nodes(aNode).op = 1 Then
+      Printf(MSG_TA_BUILTIN_NO_BYREF)
+      ta_errCount = ta_errCount + 1
+    End If
+    TaTypeOfExpr(g_nodes(aNode).left)
+    bi = bi + 1
+  End While
+End Sub
 Public Function TaTypeOfCall(id As Integer) As TypeInfo
   Dim nPos As Integer = g_nodes(id).intVal
   Dim nLen As Integer = g_nodes(id).lenVal
@@ -409,77 +422,31 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
 
   ' Built-in C runtime defaults: Malloc, Fopen, Calloc, Realloc, Free, Getc, Putc
   If SliceEqualsStr(nPos, nLen, "Malloc", 6) Or SliceEqualsStr(nPos, nLen, "Fopen", 5) Or SliceEqualsStr(nPos, nLen, "Calloc", 6) Or SliceEqualsStr(nPos, nLen, "Realloc", 7) Then
-    Dim bi As Integer = 0
-    While bi < aCount Do
-      Dim aNode As Integer = g_kids(aStart + bi)
-      If g_nodes(aNode).op = 1 Then
-        Printf("Semantic Type Error: Built-in function does not accept ByRef arguments\n")
-        ta_errCount = ta_errCount + 1
-      End If
-      TaTypeOfExpr(g_nodes(aNode).left)
-      bi = bi + 1
-    End While
+    TaCheckBuiltinArgs(aStart, aCount)
     Return TaMakePrim(TyPointer)
   End If
 
   If SliceEqualsStr(nPos, nLen, "Free", 4) Then
-    Dim bi As Integer = 0
-    While bi < aCount Do
-      Dim aNode As Integer = g_kids(aStart + bi)
-      If g_nodes(aNode).op = 1 Then
-        Printf("Semantic Type Error: Free does not accept ByRef arguments\n")
-        ta_errCount = ta_errCount + 1
-      End If
-      TaTypeOfExpr(g_nodes(aNode).left)
-      bi = bi + 1
-    End While
+    TaCheckBuiltinArgs(aStart, aCount)
     Return TaMakePrim(TyNothing)
   End If
 
   If SliceEqualsStr(nPos, nLen, "Getc", 4) Or SliceEqualsStr(nPos, nLen, "Putc", 4) Then
-    For bi = 0 To aCount - 1 Do
-      Dim aNode As Integer = g_kids(aStart + bi)
-      If g_nodes(aNode).op = 1 Then
-        Printf("Semantic Type Error: Built-in function does not accept ByRef arguments\n")
-        ta_errCount = ta_errCount + 1
-      End If
-      TaTypeOfExpr(g_nodes(aNode).left)
-    End For
+    TaCheckBuiltinArgs(aStart, aCount)
     Return TaMakePrim(TyInt)
   End If
 
   ' Built-in stdio FILE* tier: Fclose, Fseek, Remove (int) / Ftell, Fread, Fwrite, StrLen (long) / GetEnv (pointer)
   If SliceEqualsStr(nPos, nLen, "Fclose", 6) Or SliceEqualsStr(nPos, nLen, "Fseek", 5) Or SliceEqualsStr(nPos, nLen, "Remove", 6) Then
-    For bi = 0 To aCount - 1 Do
-      Dim aNode As Integer = g_kids(aStart + bi)
-      If g_nodes(aNode).op = 1 Then
-        Printf("Semantic Type Error: Built-in function does not accept ByRef arguments\n")
-        ta_errCount = ta_errCount + 1
-      End If
-      TaTypeOfExpr(g_nodes(aNode).left)
-    End For
+    TaCheckBuiltinArgs(aStart, aCount)
     Return TaMakePrim(TyInt)
   End If
   If SliceEqualsStr(nPos, nLen, "Ftell", 5) Or SliceEqualsStr(nPos, nLen, "Fread", 5) Or SliceEqualsStr(nPos, nLen, "Fwrite", 6) Or SliceEqualsStr(nPos, nLen, "StrLen", 6) Then
-    For bi = 0 To aCount - 1 Do
-      Dim aNode As Integer = g_kids(aStart + bi)
-      If g_nodes(aNode).op = 1 Then
-        Printf("Semantic Type Error: Built-in function does not accept ByRef arguments\n")
-        ta_errCount = ta_errCount + 1
-      End If
-      TaTypeOfExpr(g_nodes(aNode).left)
-    End For
+    TaCheckBuiltinArgs(aStart, aCount)
     Return TaMakePrim(TyLong)
   End If
   If SliceEqualsStr(nPos, nLen, "GetEnv", 6) Then
-    For bi = 0 To aCount - 1 Do
-      Dim aNode As Integer = g_kids(aStart + bi)
-      If g_nodes(aNode).op = 1 Then
-        Printf("Semantic Type Error: Built-in function does not accept ByRef arguments\n")
-        ta_errCount = ta_errCount + 1
-      End If
-      TaTypeOfExpr(g_nodes(aNode).left)
-    End For
+    TaCheckBuiltinArgs(aStart, aCount)
     Return TaMakePrim(TyPointer)
   End If
 

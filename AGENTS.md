@@ -11,7 +11,7 @@ See also: [Wiki Tutorial](https://github.com/thetrung/verbose-lang/wiki/Tutorial
 - **Targets** (`--target` / `VERBOSE_TARGET`): `linux-x86_64`, `linux-arm64`, `macos-arm64`, `windows-x86_64`, and freestanding 32-bit `arm-m` (`thumbv7em-unknown-none-eabi`).
 - **Companion ecosystem repos** (sibling dirs in `../` when checked out): `verbose-raylib`, `verbose.nvim`, `verbose-pkg` (`vpm`), `verbose-tui`, `verbose-openSKP`, `verbose-viewSKP`, `verbose-sqlite3`, `verbose-curl`.
 
-## Architecture & Compiler Internals (`src/`, 48 files, 19,793 LOC)
+## Architecture & Compiler Internals (`src/`, 48 files, 19,960 LOC)
 
 Every compilation allocates a single **64 MiB deterministic `Arena`** in `RunSingleTarget` (`src/verbose.vb`) for source pools, tokens, AST nodes, and symbol tables:
 
@@ -25,7 +25,7 @@ Every compilation allocates a single **64 MiB deterministic `Arena`** in `RunSin
 | `src/type_analyzer.vb` | Two-pass semantic checker (1a enums/struct headers → 1b struct fields → 1c globals/funcs/operators/externs → 2 bodies & const global inits). Enforces `Private` module isolation (with `ta_altModId` for cross-module generic type args), target-aware stack-frame budgets (`--max-stack`: `64 KB` hosted / `4 KB` `arm-m`, zero silent `malloc`), zero-cost compile-time constant fixed-array OOB errors (`TaTryEvalConstInt`), primitive cast legality, loop-depth `Break`/`Continue` validation, `Structure` operator overload resolution/uniqueness, unqualified enum fallback + ambiguity errors, `ByRef` lvalue rules, `Static` const initializers, `At` MMIO rules, `Label`/`GoTo`, `Async`/`Await`. |
 | `src/codegen.vb` | Direct LLVM IR emitter (opaque `ptr`). Hoists all static `alloca`s to LLVM `entry:` blocks (`CgBeginFuncBody`/`CgEndFuncBody`/`CgEmitHoistedAlloca`) for constant O(1) loop stack & `mem2reg` promotion. Supports explicit opt-in `--bounds-check` (`icmp ult i64` + `@__vb_bounds_fail` / `llvm.trap`). Mangles `Private` symbols from included modules (`modId > 0`) as `@__mod<id>_<name>` and `Operator` overloads as `@__vb_op_<op>_<ty>...`. Tracks innermost `While`/`For` label stacks for `Break`/`Continue`. Aliases `popen`/`pclose` → `_popen`/`_pclose` on Windows. Target-native C ABI struct lowering (`CgClassifyCStruct`: SysV x86-64, AAPCS64 HFA/packed/indirect, Win64, ARM AAPCS), C variadic promotions (`Single→Double`, `Boolean→zext i32`, `Byte/Short→sext i32`, `UByte/UShort→zext i32`), short-circuit boolean `And`/`Or` via phi trampolines, freestanding `arm-m` (`cg_ptrSize = 4`, suppresses unused libc/`pthread` externs, lowers `Async` to synchronous deferred thunks). |
 
-### Standard Library (`std/`, 18 files, 5,503 LOC)
+### Standard Library (`std/`, 18 files, 5,510 LOC)
 All pure VerBose, zero-GC, Arena-backed:
 - `std/strings.vb` — `Str*`, `StrView`, `StrBuilder` (fixed-capacity `SbNew` + v0.18.0 growable `SbGrowNew` with auto-doubling `SbAppend*` and unsigned variants), and zero-libc Arena `{}` formatting (`StrFmt*`, `LongToStr`, `HexToStr`, `DoubleToStr`, `BoolToStr`, `StrJoin`, `StrRepeat`, bare-metal safe).
 - `std/sync.vb` — Bare-metal-safe `AtomicInt`, `AtomicLong`, `SpinLock`, `RwSpinLock`, `Once` (`SubPtr()`), `WaitGroup`, `SpinBarrier` (built on LLVM `Atomic*` builtins) + hosted POSIX/winpthreads `Mutex` & `CondVar`.

@@ -507,6 +507,15 @@ Public Sub CgEmitTestFn(tdNodeId As Integer, testIdx As Integer)
   fprintf(cg_out, "}\n\n")
   cg_inTestFn = 0
 End Sub
+Public Sub CgEmitTrapDecl()
+  ' llvm.trap is declared once per compile: the freestanding assert, bounds,
+  ' and arena-OOM runtimes all call it, and duplicate declares are a hard
+  ' clang error ("invalid redefinition of function").
+  If cg_trapDeclEmitted = 0 Then
+    fputs("declare void @llvm.trap()\n", cg_out)
+    cg_trapDeclEmitted = 1
+  End If
+End Sub
 Public Sub CgEmitAssertRuntime()
   If (cg_testMode = 1) And (cg_testCount > 0) Then
     If (cg_emittedFflush = 0) And (Not CgHasExtern("fflush", 6)) Then
@@ -520,6 +529,7 @@ Public Sub CgEmitAssertRuntime()
 
   If cg_usesAssert = 1 Then
     If cg_isFreestanding = 1 Then
+      CgEmitTrapDecl()
       fputs(IR_ASSERT_FREESTANDING_FN, cg_out)
       Return
     End If
@@ -537,6 +547,7 @@ Public Sub CgEmitAssertRuntime()
 End Sub
 Public Sub CgEmitBoundsRuntime()
   If cg_isFreestanding = 1 Then
+    CgEmitTrapDecl()
     fputs(IR_BOUNDS_FREESTANDING_FN, cg_out)
     Return
   End If
@@ -574,6 +585,7 @@ Public Sub CgEmitArenaRuntime()
   fputs(IR_ARENA_RT_INIT_BUF, cg_out)
   fputs(IR_ARENA_RT_ALLOC, cg_out)
   If cg_isFreestanding = 1 Then
+    CgEmitTrapDecl()
     fputs(IR_ARENA_RT_OOM_FREESTANDING, cg_out)
   Else
     If (cg_emittedExit = 0) And (Not CgHasExtern("exit", 4)) Then

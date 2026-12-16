@@ -242,8 +242,7 @@ Public Static IR_ARENA_RT_OOM_HOSTED As Pointer = "@__vb_arena_oom_fmt = private
   "  unreachable\n" &
   "}\n\n"
 
-Public Static IR_ARENA_RT_OOM_FREESTANDING As Pointer = "declare void @llvm.trap()\n\n" &
-  "define internal void @__vb_arena_oom_fail(i64 %size, i64 %used, i64 %cap) {\n" &
+Public Static IR_ARENA_RT_OOM_FREESTANDING As Pointer = "define internal void @__vb_arena_oom_fail(i64 %size, i64 %used, i64 %cap) {\n" &
   "entry:\n" &
   "  call void @llvm.trap()\n" &
   "  unreachable\n" &
@@ -343,8 +342,7 @@ Public Static IR_ASSERT_NORM_FN As Pointer = "define internal void @__vb_assert_
   "  ret void\n" &
   "}\n\n"
 
-Public Static IR_ASSERT_FREESTANDING_FN As Pointer = "declare void @llvm.trap()\n\n" &
-  "define internal void @__vb_assert_fail(i32 %line, ptr %msg) {\n" &
+Public Static IR_ASSERT_FREESTANDING_FN As Pointer = "define internal void @__vb_assert_fail(i32 %line, ptr %msg) {\n" &
   "entry:\n" &
   "  call void @llvm.trap()\n" &
   "  unreachable\n" &
@@ -359,8 +357,7 @@ Public Static IR_BOUNDS_HOSTED_FN As Pointer = "@__vb_bounds_fmt = private unnam
   "  unreachable\n" &
   "}\n\n"
 
-Public Static IR_BOUNDS_FREESTANDING_FN As Pointer = "declare void @llvm.trap()\n\n" &
-  "define internal void @__vb_bounds_fail(i64 %idx, i64 %len) {\n" &
+Public Static IR_BOUNDS_FREESTANDING_FN As Pointer = "define internal void @__vb_bounds_fail(i64 %idx, i64 %len) {\n" &
   "entry:\n" &
   "  call void @llvm.trap()\n" &
   "  unreachable\n" &
