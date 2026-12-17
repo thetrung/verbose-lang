@@ -484,6 +484,7 @@ Public Function EmitProgramToFile(ByRef arena As Arena, progRoot As Integer, out
   End If
   If ((cg_isFreestanding = 0) Or (cg_usesStrLen = 1)) And (Not CgHasExtern("strlen", 6)) Then
     fprintf(cg_out, "declare i64 @strlen(ptr)\n")
+    cg_emittedStrLen = 1
   End If
   If ((cg_isFreestanding = 0) Or (cg_usesGetEnv = 1)) And (Not CgHasExtern("getenv", 6)) Then
     fprintf(cg_out, "declare ptr @getenv(ptr)\n")

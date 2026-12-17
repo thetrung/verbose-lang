@@ -11,7 +11,7 @@ See also: [Wiki Tutorial](https://github.com/thetrung/verbose-lang/wiki/Tutorial
 - **Targets** (`--target` / `VERBOSE_TARGET`): `linux-x86_64`, `linux-arm64`, `macos-arm64`, `windows-x86_64`, and freestanding 32-bit `arm-m` (`thumbv7em-unknown-none-eabi`).
 - **Companion ecosystem repos** (sibling dirs in `../` when checked out): `verbose-raylib`, `verbose.nvim`, `verbose-pkg` (`vpm`), `verbose-tui`, `verbose-openSKP`, `verbose-viewSKP`, `verbose-sqlite3`, `verbose-curl`.
 
-## Architecture & Compiler Internals (`src/`, 48 files, 20,012 LOC)
+## Architecture & Compiler Internals (`src/`, 48 files, 20,017 LOC)
 
 Every compilation allocates a single **64 MiB deterministic `Arena`** in `RunSingleTarget` (`src/verbose.vb`) for source pools, tokens, AST nodes, and symbol tables:
 
@@ -49,7 +49,7 @@ make bootstrap                            # Cold-bootstrap ./verbose from checke
 make build                                # Stage 1 -> 2 -> 3 fixpoint (diff verbose2.ll verbose3.ll) + bootstrap_suite.vb
 make bootstrap-ir                         # Regenerate checked-in target-neutral verbose.ll from ./verbose
 make pkg-arch                             # Build Arch Linux .pkg.tar.zst + pacman repo DB in packaging/arch/
-make test                                 # All 47 suites in PARALLEL (JOBS ?= nproc; output replayed in scan order — byte-identical to sequential; `make test-serial` = the old ./verbose test path)
+make test                                 # All 48 suites in PARALLEL (JOBS ?= nproc; output replayed in scan order — byte-identical to sequential; `make test-serial` = the old ./verbose test path)
 make test-all                             # Full fixpoint build + all tests
 ./verbose test tests/test_<name>.vb       # Run a single suite
 ./verbose --ast file.vb                   # Dump parsed AST

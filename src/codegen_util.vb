@@ -41,6 +41,7 @@ Public Sub CgResetEmitCounters()
   cg_usesBoundsCheck = 0
   cg_emittedExit = 0
   cg_emittedFflush = 0
+  cg_emittedStrLen = 0
   cg_trapDeclEmitted = 0
   cg_usesStrConcat = 0
   cg_usesStrInterp = 0

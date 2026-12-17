@@ -602,7 +602,10 @@ Public Sub CgEmitArenaRuntime()
   fputs(IR_ARENA_RT_REWIND_DESTROY, cg_out)
 End Sub
 Public Sub CgEmitStrConcatRuntime()
-  If Not CgHasExtern("strlen", 6) Then
+  ' Dedup: the module preamble (codegen_entry.vb) may have already emitted
+  ' the strlen extern (hosted mode or a StrLen built-in call site); clang
+  ' rejects a second identical declare as an invalid redefinition.
+  If (cg_emittedStrLen = 0) And (Not CgHasExtern("strlen", 6)) Then
     fputs("declare i64 @strlen(ptr)\n", cg_out)
   End If
   If (cg_isFreestanding = 1) And (cg_usesCalloc = 0) And (Not CgHasExtern("calloc", 6)) Then
