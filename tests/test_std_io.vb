@@ -131,7 +131,7 @@ Test "IoReadLine with LF, CRLF, empty line, and no-newline EOF"
   Assert Not l5.ok, "immediate EOF must return ok = False"
   Assert l5.length = 0
 
-  fclose(fp)
+  Fclose(fp)
   ArenaDestroy(ByRef a)
   Assert IoRemoveFile(path)
 End Test
@@ -167,7 +167,7 @@ Test "IoReadLine long line exceeding 4096-byte stack buffer"
   Dim eofLine As IoBuf = IoReadLine(ByRef a, fp)
   Assert Not eofLine.ok
 
-  fclose(fp)
+  Fclose(fp)
   ArenaDestroy(ByRef a)
   Assert IoRemoveFile(path)
 End Test

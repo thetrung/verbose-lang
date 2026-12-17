@@ -7,12 +7,10 @@
 ' keeps arm-m code compact. Do not silently narrow a Long size back to
 ' Integer; cast explicitly when a 2 GiB cap is genuinely intended.
 
-Declare Function fclose(fp As Pointer) As Integer
-Declare Function fseek(fp As Pointer, offset As Long, whence As Integer) As Integer
-Declare Function ftell(fp As Pointer) As Long
-Declare Function fread(buf As Pointer, size, count As Long, fp As Pointer) As Long
-Declare Function fwrite(buf As Pointer, size, count As Long, fp As Pointer) As Long
-Declare Function remove(path As Pointer) As Integer
+' FILE* tier: Fopen/Fclose/Fseek/Ftell/Fread/Fwrite/Remove are compiler
+' built-ins (v0.18.3) and need no Declare. strlen stays a Declare because
+' std/strings_core.vb shadows the built-in StrLen with an Integer tier, and
+' fflush has no built-in twin.
 Declare Function strlen(s As Pointer) As Long
 Declare Function fflush(fp As Pointer) As Integer
 
@@ -37,33 +35,33 @@ Public Function IoReadFile(ByRef a As Arena, path As Pointer) As IoBuf
     Return IoFailBuf()
   End If
 
-  If fseek(fp, 0, 2) <> 0 Then
-    fclose(fp)
+  If Fseek(fp, 0, 2) <> 0 Then
+    Fclose(fp)
     Return IoFailBuf()
   End If
 
-  Dim fsizeLong As Long = ftell(fp)
+  Dim fsizeLong As Long = Ftell(fp)
   If fsizeLong < 0 Then
-    fclose(fp)
+    Fclose(fp)
     Return IoFailBuf()
   End If
 
-  If fseek(fp, 0, 0) <> 0 Then
-    fclose(fp)
+  If Fseek(fp, 0, 0) <> 0 Then
+    Fclose(fp)
     Return IoFailBuf()
   End If
 
   Dim fsize As Long = fsizeLong
   Dim buf As Pointer = ArenaAllocBytes(ByRef a, fsize + 1)
   If IsNull(buf) Then
-    fclose(fp)
+    Fclose(fp)
     Return IoFailBuf()
   End If
 
   If fsize > 0 Then
-    Dim nread As Long = fread(buf, 1, fsizeLong, fp)
+    Dim nread As Long = Fread(buf, 1, fsizeLong, fp)
     If nread < 0 Then
-      fclose(fp)
+      Fclose(fp)
       Return IoFailBuf()
     End If
     If nread < fsizeLong Then
@@ -72,7 +70,7 @@ Public Function IoReadFile(ByRef a As Arena, path As Pointer) As IoBuf
   End If
 
   buf(fsize) = 0
-  fclose(fp)
+  Fclose(fp)
 
   Dim res As IoBuf With ( data = buf, length = fsize, ok = True )
   Return res
@@ -99,13 +97,13 @@ Public Function IoWriteFile(path, data As Pointer, length As Long) As Boolean
   Dim ok As Boolean = True
   If length > 0 Then
     Dim want As Long = length
-    Dim written As Long = fwrite(data, 1, want, fp)
+    Dim written As Long = Fwrite(data, 1, want, fp)
     If written <> want Then
       ok = False
     End If
   End If
 
-  If fclose(fp) <> 0 Then
+  If Fclose(fp) <> 0 Then
     ok = False
   End If
   Return ok
@@ -127,13 +125,13 @@ Private Function IoWriteMode(path, text, mode As Pointer) As Boolean
   Dim slen As Long = strlen(text)
   Dim ok As Boolean = True
   If slen > 0 Then
-    Dim written As Long = fwrite(text, 1, slen, fp)
+    Dim written As Long = Fwrite(text, 1, slen, fp)
     If written <> slen Then
       ok = False
     End If
   End If
 
-  If fclose(fp) <> 0 Then
+  If Fclose(fp) <> 0 Then
     ok = False
   End If
   Return ok
@@ -155,7 +153,7 @@ Public Function IoFileExists(path As Pointer) As Boolean
   If IsNull(fp) Then
     Return False
   End If
-  fclose(fp)
+  Fclose(fp)
   Return True
 End Function
 
@@ -167,12 +165,12 @@ Public Function IoFileSize(path As Pointer) As Long
   If IsNull(fp) Then
     Return -1
   End If
-  If fseek(fp, 0, 2) <> 0 Then
-    fclose(fp)
+  If Fseek(fp, 0, 2) <> 0 Then
+    Fclose(fp)
     Return -1
   End If
-  Dim sz As Long = ftell(fp)
-  fclose(fp)
+  Dim sz As Long = Ftell(fp)
+  Fclose(fp)
   Return sz
 End Function
 
@@ -180,7 +178,7 @@ Public Function IoRemoveFile(path As Pointer) As Boolean
   If IsNull(path) Then
     Return False
   End If
-  Return remove(path) = 0
+  Return Remove(path) = 0
 End Function
 
 Public Sub IoPrint(s As Pointer)
@@ -327,18 +325,18 @@ Public Function IoWriteAt(path As Pointer, offset As Long, data As Pointer, leng
       Return False
     End If
   End If
-  If fseek(fp, offset, 0) <> 0 Then
-    fclose(fp)
+  If Fseek(fp, offset, 0) <> 0 Then
+    Fclose(fp)
     Return False
   End If
   Dim ok As Boolean = True
   If length > 0 Then
-    Dim w As Long = fwrite(data, 1, length, fp)
+    Dim w As Long = Fwrite(data, 1, length, fp)
     If w <> length Then
       ok = False
     End If
   End If
-  fclose(fp)
+  Fclose(fp)
   Return ok
 End Function
 

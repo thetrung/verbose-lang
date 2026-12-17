@@ -2,8 +2,6 @@
 
 Declare Function popen(cmd, mode As Pointer) As Pointer
 Declare Function pclose(fp As Pointer) As Integer
-Declare Function fread(buf As Pointer, sz, cnt As Long, fp As Pointer) As Long
-Declare Function fclose(fp As Pointer) As Integer
 Declare Function fprintf(fp, fmt As Pointer, ...) As Integer
 Declare Function strstr(haystack, needle As Pointer) As Pointer
 Declare Function system(cmd As Pointer) As Integer
@@ -85,7 +83,7 @@ Public Function RunShell(cmd As Pointer) As Integer
   Dim chunk(4096) As Byte
   Dim reading As Boolean = True
   While reading Do
-    Dim n As Long = fread(chunk, 1, 4096, fp)
+    Dim n As Long = Fread(chunk, 1, 4096, fp)
     Dim ni As Integer = n
     If ni <= 0 Then
       reading = False
@@ -128,7 +126,7 @@ Public Function FileExists(path As Pointer) As Boolean
   If IsNull(fp) Then
     Return False
   End If
-  fclose(fp)
+  Fclose(fp)
   Return True
 End Function
 
@@ -138,8 +136,8 @@ Public Function FileHas(path, needle As Pointer) As Boolean
     Return False
   End If
   Static buf(65536) As Byte
-  Dim n As Long = fread(buf, 1, 65535, fp)
-  fclose(fp)
+  Dim n As Long = Fread(buf, 1, 65535, fp)
+  Fclose(fp)
   Dim ni As Integer = n
   If ni < 0 Then
     ni = 0
@@ -154,7 +152,7 @@ Public Function WriteTextFile(path, text As Pointer) As Boolean
     Return False
   End If
   fprintf(fp, "%s", text)
-  fclose(fp)
+  Fclose(fp)
   Return True
 End Function
 

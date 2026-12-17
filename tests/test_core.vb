@@ -1,9 +1,7 @@
 ' Core language feature tests (consolidated from standalone examples).
 ' Covers Booleans, arithmetic/bitwise ops, Enums, loops, hex/Pointer structs, nested structs, Select Case, and C file I/O.
 
-Declare Function fopen(path As Pointer, mode As Pointer) As Pointer
-Declare Function fclose(fp As Pointer) As Integer
-Declare Function getc(fp As Pointer) As Integer
+' C file I/O: Fopen/Getc/Fclose are compiler built-ins (v0.18.3), no Declare.
 
 Private Enum NodeType
   Literal = 1
@@ -137,13 +135,13 @@ Test "Single/Double/Long structs, nested struct copy isolation, and ByRef With u
 End Test
 
 Test "C FFI file reading via fopen/getc/fclose with Select Case"
-  Dim fp As Pointer = fopen("src/ast.vb", "r")
+  Dim fp As Pointer = Fopen("src/ast.vb", "r")
   Assert Not IsNull(fp), "src/ast.vb must open cleanly"
-  Dim first As Integer = getc(fp)
+  Dim first As Integer = Getc(fp)
   Assert first = 39, "first byte of src/ast.vb is comment quote"
   Dim spaces As Integer = 0
   For i = 1 To 60 Do
-    Dim ch As Integer = getc(fp)
+    Dim ch As Integer = Getc(fp)
     Select Case ch
       Case 32
         spaces = spaces + 1
@@ -152,5 +150,5 @@ Test "C FFI file reading via fopen/getc/fclose with Select Case"
     End Select
   End For
   Assert spaces > 0
-  Assert fclose(fp) = 0
+  Assert Fclose(fp) = 0
 End Test

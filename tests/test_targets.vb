@@ -8,8 +8,8 @@ Private Function CheckObjHeader(path As Pointer, b0, b1, b2, b3, offM, m0, m1 As
     Return False
   End If
   Dim hdr(32) As Byte
-  Dim n As Long = fread(hdr, 1, 32, fp)
-  fclose(fp)
+  Dim n As Long = Fread(hdr, 1, 32, fp)
+  Fclose(fp)
   If n < 24 Then
     Return False
   End If
