@@ -208,6 +208,20 @@ Public Function LexerLoadFile(ByRef arena As Arena, pathPos, pathLen As Integer)
             LxEmitTok(TkIntLit, nStart, pos - nStart, acc, line)
           End If
         End If
+      Case (c = 64) Then
+        ' v0.18.3 codegen tag: @not-tail-call on Declare prototypes — the
+        ' parser consumes it; any other '@...' is a lex error.
+        Dim tagLen As Integer = fileEnd - (pos + 1)
+        If tagLen > 13 Then
+          tagLen = 13
+        End If
+        If (tagLen = 13) And SliceEqualsStr(pos + 1, 13, "not-tail-call", 13) Then
+          LxEmitTok(TkNotTailCall, pos, 14, 0, line)
+          pos = pos + 14
+        Else
+          Printf(MSG_LEX_UNEXPECTED_CHAR, c, line)
+          Return -1
+        End If
       Case _ Then
         Dim nc1 = 0, nc2 = 0 As Integer
         If (pos + 1) < fileEnd Then

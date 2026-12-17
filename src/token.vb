@@ -131,6 +131,9 @@ Public Enum TokenKind
   TkULong = 121
   TkAlias = 122
   TkExtern = 123
+
+  ' Codegen tags on Declare prototypes (v0.18.3)
+  TkNotTailCall = 124
 End Enum
 
 Public Structure Token
@@ -257,6 +260,7 @@ Public Function TokenKindName(kind As Integer) As String
     Case TkULong Then Return "ULong"
     Case TkAlias Then Return "Alias"
     Case TkExtern Then Return "Extern"
+    Case TkNotTailCall Then Return "@not-tail-call"
     Case _ Then Return "Unknown"
   End Match
 End Function

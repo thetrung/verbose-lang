@@ -856,6 +856,24 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
   End For
   fprintf(cg_out, ")\n")
 
+  ' v0.18.3 @not-tail-call: a volatile store/load round-trip of the result
+  ' keeps this call out of tail position, so clang -O2 cannot fold it into a
+  ' tail call (arm64 Darwin miscompiles tail calls into variadic libc
+  ' functions like open()). Void and aggregate results carry no scalar to
+  ' barrier; tagged prototypes are scalar fd-level libc calls in practice.
+  If isExternFn And (cg_funcs(fnIdx).notTailCall = 1) And (retTy.kind <> TyNothing) And (Not CgIsAggregate(retTy)) Then
+    Dim ntcSlot As Integer = CgNextReg()
+    CgEmitHoistedAlloca(ntcSlot, retTy, 8)
+    fprintf(cg_out, "  store volatile ")
+    CgEmitExternRetType(retTy)
+    fprintf(cg_out, " %%r%d, ptr %%r%d\n", resReg, ntcSlot)
+    Dim ntcRes As Integer = CgNextReg()
+    fprintf(cg_out, "  %%r%d = load volatile ", ntcRes)
+    CgEmitExternRetType(retTy)
+    fprintf(cg_out, ", ptr %%r%d\n", ntcSlot)
+    resReg = ntcRes
+  End If
+
   outTy = retTy
   If CgIsAggregate(retTy) Then
     Dim tmp As Integer = CgNextReg()

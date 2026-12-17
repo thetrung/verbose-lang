@@ -1,5 +1,13 @@
 Public Function PParseOneExtern(descPos, descLen As Integer) As Integer
   PSkipNewlines()
+  ' v0.18.3 codegen tag: @not-tail-call — every call to this prototype gets a
+  ' volatile barrier so clang -O2 cannot form a tail call (arm64 Darwin
+  ' miscompiles tail calls into variadic libc functions like open()).
+  Dim ntc As Integer = 0
+  If PPeekKind() = TkNotTailCall Then
+    ntc = 1
+    PAdvance()
+  End If
   Dim isSub As Integer = 0
   If PPeekKind() = TkSub Then
     isSub = 1
@@ -46,6 +54,7 @@ Public Function PParseOneExtern(descPos, descLen As Integer) As Integer
     .descLen = descLen
     .aliasPos = aPos
     .aliasLen = aLen
+    .flags = ntc
   End With
   Dim i As Integer = 0
   While i < paramCount Do

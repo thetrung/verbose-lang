@@ -210,11 +210,14 @@ Public Function EmitProgramToFile(ByRef arena As Arena, progRoot As Integer, out
         cg_paramCount = cg_paramCount + 1
         j = j + 1
       End While
-      Dim isExt = 0, isVar = 0, isPub = 0, isPriv = 0, isAsy = 0 As Integer
+      Dim isExt = 0, isVar = 0, isPub = 0, isPriv = 0, isAsy = 0, isNTC = 0 As Integer
       If dk = NdExternDecl Then
         isExt = 1
         isVar = g_nodes(d).op
         isPub = 1
+        If g_nodes(d).flags = 1 Then
+          isNTC = 1
+        End If
       Else
         If g_nodes(d).op = 1 Then
           isPub = 1
@@ -251,6 +254,7 @@ Public Function EmitProgramToFile(ByRef arena As Arena, progRoot As Integer, out
           isPublic = isPub,
           isPrivate = isPriv,
           isAsync = isAsy,
+          notTailCall = isNTC,
           modId = g_nodes(d).modId,
           retTy = cRetTy,
           bodyRetTy = bRetTy,

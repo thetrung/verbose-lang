@@ -33,7 +33,7 @@ Structure CgParamInfo
   Dim isByRef, namePos, nameLen As Integer, ty As TypeInfo
 End Structure
 Structure CgFuncInfo
-  Dim namePos, nameLen, isExtern, isVariadic, isPublic, isPrivate, isAsync, modId, paramStart, paramCount, needsFpWrap As Integer
+  Dim namePos, nameLen, isExtern, isVariadic, isPublic, isPrivate, isAsync, notTailCall, modId, paramStart, paramCount, needsFpWrap As Integer
   Dim aliasPos, aliasLen As Integer
   Dim retTy, bodyRetTy As TypeInfo
 End Structure

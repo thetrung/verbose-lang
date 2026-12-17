@@ -88,6 +88,9 @@ Public Sub PrintProgramAst(progRoot As Integer)
     End If
     If dk = NdExternDecl Then
       Printf("Declare ")
+      If g_nodes(d).flags = 1 Then
+        Printf("@not-tail-call ")
+      End If
       If g_nodes(d).tyKind = TyNothing Then
         Printf("Sub ")
       Else

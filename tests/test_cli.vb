@@ -240,3 +240,71 @@ Test "cli: --arena-strict fails the build on unpaired ArenaCreate, quiet when cl
   snprintf(mkCmd, 512, "rm -rf '%s'", tmpDir)
   system(mkCmd)
 End Test
+
+Test "cli: @not-tail-call tag emits a volatile call barrier"
+  Dim comp(768), tmpDir(256), srcPath(300), llPath(300), src2(300), ll2(300) As Byte
+  GetCompilerAbs(comp, 768)
+  Dim pid As Integer = getpid()
+  snprintf(tmpDir, 256, "/tmp/vb_cli_ntc_%d", pid)
+  snprintf(srcPath, 300, "%s/ntc.vb", tmpDir)
+  snprintf(llPath, 300, "%s/ntc.ll", tmpDir)
+  snprintf(src2, 300, "%s/ntc2.vb", tmpDir)
+  snprintf(ll2, 300, "%s/ntc2.ll", tmpDir)
+
+  Dim mkCmd(512) As Byte
+  snprintf(mkCmd, 512, "mkdir -p '%s'", tmpDir)
+  system(mkCmd)
+  WriteTextFile(srcPath, "Declare @not-tail-call Function MyLen Alias \"strlen\"(s As Pointer) As Long\n" &
+    "Declare Function MyPuts Alias \"puts\"(s As Pointer) As Integer\n" &
+    "Public Function tailLen(p As Pointer) As Long\n" &
+    "  Return MyLen(p)\n" &
+    "End Function\n" &
+    "Public Function main() As Integer\n" &
+    "  Dim n As Long = tailLen(\"/dev/null\")\n" &
+    "  If n < 0 Then\n" &
+    "    Return 1\n" &
+    "  End If\n" &
+    "  Dim r As Integer = MyPuts(\"ok\")\n" &
+    "  If r < 0 Then\n" &
+    "    Return 1\n" &
+    "  End If\n" &
+    "  Return 0\n" &
+    "End Function\n")
+  WriteTextFile(src2, "Declare Function MyLen Alias \"strlen\"(s As Pointer) As Long\n" &
+    "Declare Function MyPuts Alias \"puts\"(s As Pointer) As Integer\n" &
+    "Public Function tailLen(p As Pointer) As Long\n" &
+    "  Return MyLen(p)\n" &
+    "End Function\n" &
+    "Public Function main() As Integer\n" &
+    "  Dim n As Long = tailLen(\"/dev/null\")\n" &
+    "  If n < 0 Then\n" &
+    "    Return 1\n" &
+    "  End If\n" &
+    "  Dim r As Integer = MyPuts(\"ok\")\n" &
+    "  If r < 0 Then\n" &
+    "    Return 1\n" &
+    "  End If\n" &
+    "  Return 0\n" &
+    "End Function\n")
+
+  Dim cmd(1536) As Byte
+  ' tagged: the tail-position call carries the volatile barrier, runs clean
+  snprintf(cmd, 1536, "cd '%s' && '%s' ntc.vb --emit-only -o ntc.ll", tmpDir, comp)
+  Assert RunShell(cmd) = 0
+  Assert FileExists(llPath)
+  Assert FileHas(llPath, "call i64 @strlen")
+  Assert FileHas(llPath, "store volatile i64")
+  Assert FileHas(llPath, "load volatile i64")
+  snprintf(cmd, 1536, "cd '%s' && '%s' ntc.vb", tmpDir, comp)
+  Assert RunShell(cmd) = 0
+
+  ' untagged control: same shape, no barrier anywhere
+  snprintf(cmd, 1536, "cd '%s' && '%s' ntc2.vb --emit-only -o ntc2.ll", tmpDir, comp)
+  Assert RunShell(cmd) = 0
+  Assert FileHas(ll2, "call i64 @strlen")
+  Assert Not FileHas(ll2, "store volatile")
+  Assert Not FileHas(ll2, "load volatile")
+
+  snprintf(mkCmd, 512, "rm -rf '%s'", tmpDir)
+  system(mkCmd)
+End Test
