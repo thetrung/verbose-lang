@@ -144,7 +144,7 @@ Public Function main() As Integer
   Dim sq As Integer = Await job
 
   ' String type alias, native concat (&), and VB.NET-style string interpolation ($"...")
-  Dim banner As String = "VerBose" & " v0.18.3"
+  Dim banner As String = "VerBose" & " v0.18.4"
   Dim summary As String = $"{banner}: hero#{hero.id} sq={sq} sub0={IntSpanAt(subSp, 0)} avg={Integer(avg)}"
   Printf("%s\n", summary)
   HeapFree(summary)
@@ -282,7 +282,7 @@ VerBose beats Zig on all three workloads, ties C on primes, beats C on mandelbro
 
 ## Ecosystem
 
-Official companion repositories built for VerBose-Lang `v0.18.3`:
+Official companion repositories built for VerBose-Lang `v0.18.4`:
 
 - **[verbose-raylib](https://github.com/thetrung/verbose-raylib)** — **100% pure VerBose-Lang** wrapper for Raylib 5.x/6.x (zero custom C shims!) with native ABI structs, 2D/3D math, color palettes, orbital camera helpers, pure-VerBose headless mock, and graphical demos.
 - **[verbose.nvim](https://github.com/thetrung/verbose.nvim)** — Neovim plugin with Tree-sitter grammar & queries, recursive `Include`-cached in-process LSP (completion, `gd`, hover, diagnostics), and `:VerboseInstall` latest compiler installer.
