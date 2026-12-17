@@ -70,6 +70,7 @@ Public Function main() As Integer
   Dim pts() As Vec2 = ArenaAlloc(ByRef scratch, Vec2, 2)
   pts(0) = hero.pos
   ArenaRewind(ByRef scratch, mark)
+  ArenaDestroy(ByRef scratch)
 
   ' Structured Async/Await concurrency (OS threads on Linux/macOS/Windows)
   Dim job As Task(Integer) = SquareAsync(9)
