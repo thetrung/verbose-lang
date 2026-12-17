@@ -292,15 +292,15 @@ End Function
 ' returning -1, and the fdio suite died there (the created file came out
 ' mode 000, so every reopen hit EACCES — "exists=0" was a Fopen failure,
 ' not a missing file). The variadic prototype (`...`) is the fix; it also
-' reproduces at -O0, so it is a call-shape issue, not optimization.
-' The @not-tail-call tag stays as hardening (volatile barrier keeps the
-' call out of tail position). uname stays untagged: it is only ever used
-' in condition position, never tail position.
-Declare @not-tail-call Function open(path As Pointer, flags As Integer, ...) As Integer
-Declare @not-tail-call Function close(fd As Integer) As Integer
-Declare @not-tail-call Function read(fd As Integer, buf As Pointer, count As Long) As Long
-Declare @not-tail-call Function write(fd As Integer, buf As Pointer, count As Long) As Long
-Declare @not-tail-call Function lseek(fd As Integer, offset As Long, whence As Integer) As Long
+' reproduces at -O0, so it is a call-shape issue, not optimization. No
+' @not-tail-call tag is needed here: the fd calls are plain libc functions,
+' tail position is fine, and the barrier it once carried was a fix for the
+' disproved tail-call theory (see v0.18.3 LOGS).
+Declare Function open(path As Pointer, flags As Integer, ...) As Integer
+Declare Function close(fd As Integer) As Integer
+Declare Function read(fd As Integer, buf As Pointer, count As Long) As Long
+Declare Function write(fd As Integer, buf As Pointer, count As Long) As Long
+Declare Function lseek(fd As Integer, offset As Long, whence As Integer) As Long
 Declare Function uname(buf As Pointer) As Integer
 
 Public Static IoO_RDONLY As Integer = 0
@@ -393,9 +393,6 @@ Public Function IoFdOpen(path As Pointer, flags As Integer, mode As Integer) As 
   Else
     result = open(path, flags, mode)
   End If
-  ' The open() prototype carries @not-tail-call: codegen emits a volatile
-  ' store/load barrier around every open() call, so clang -O2 cannot tail-call
-  ' into it (the arm64 Darwin tail call to variadic open() misbehaves at -O2).
   Return result
 End Function
 
@@ -438,7 +435,7 @@ End Function
 ' POSIX-uniform (unlike the O_* set above — no macOS note needed here).
 ' =============================================================================
 
-Declare @not-tail-call Function poll(fds As Pointer, nfds As Integer, timeoutMs As Integer) As Integer
+Declare Function poll(fds As Pointer, nfds As Integer, timeoutMs As Integer) As Integer
 
 Public Static IoPollIn As Integer = 1      ' POLLIN
 Public Static IoPollOut As Integer = 4     ' POLLOUT
