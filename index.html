@@ -155,6 +155,10 @@
   <span class="k">Return</span> Vec2(a.x + b.x, a.y + b.y)
 <span class="k">End Operator</span>
 
+<span class="k">Private Async Function</span> SquareAsync(n <span class="k">As</span> Integer) <span class="k">As</span> Integer
+  <span class="k">Return</span> n * n
+<span class="k">End Function</span>
+
 <span class="k">Public Function</span> main() <span class="k">As</span> Integer
   <span class="k">Dim</span> hero <span class="k">As</span> Vec2 <span class="k">With</span> (x = 1.5, y = 4.0)
   hero = hero + Vec2(10.5, -2.25)
