@@ -11,7 +11,7 @@ See also: [Wiki Tutorial](https://github.com/thetrung/verbose-lang/wiki/Tutorial
 - **Targets** (`--target` / `VERBOSE_TARGET`): `linux-x86_64`, `linux-arm64`, `macos-arm64`, `windows-x86_64`, and freestanding 32-bit `arm-m` (`thumbv7em-unknown-none-eabi`).
 - **Companion ecosystem repos** (sibling dirs in `../` when checked out): `verbose-raylib`, `verbose.nvim`, `verbose-pkg` (`vpm`), `verbose-tui`, `verbose-openSKP`, `verbose-viewSKP`, `verbose-sqlite3`, `verbose-curl`.
 
-## Architecture & Compiler Internals (`src/`, 48 files, 19,960 LOC)
+## Architecture & Compiler Internals (`src/`, 48 files, 20,012 LOC)
 
 Every compilation allocates a single **64 MiB deterministic `Arena`** in `RunSingleTarget` (`src/verbose.vb`) for source pools, tokens, AST nodes, and symbol tables:
 
@@ -32,7 +32,7 @@ All pure VerBose, zero-GC, Arena-backed:
 - `std/math.vb` — `MATH_*`, `Math*` integer/long/double/trig/exp/ln/pow/sqrt (**100% pure VerBose, zero `-lm`**).
 - `std/result.vb` — Generic tagged-union `Option(Of T)` (`OptNone`/`OptSome`/`OptIsSome`/`OptIsNone`/`OptUnwrap`/`OptUnwrapOr`) & `Result(Of T, E)` (`ResOk`/`ResErr`/`ResIsOk`/`ResIsErr`/`ResUnwrap`/`ResUnwrapOr`/`ResUnwrapErr`/`ResOkOpt`/`ResErrOpt`, zero libc, bare-metal safe).
 - `std/collections.vb` — Generic `Vec(Of T)`, `Ring(Of T)`, `Buffer(Of T)` (fixed-capacity circular buffer, `BufferAppend` overwrites the oldest item when full) + concrete `IntVec`, `PtrVec`, `IntRing`, `IntMap`.
-- `std/io.vb` — `IoBuf`, `IoReadFile`, `IoWriteFile`, `IoWriteText`, `IoAppendText`, `IoWriteAt`, `IoFileExists`, `IoFileSize`, `IoRemoveFile`, `IoPrint`, `IoPrintLn`, `IoReadLine`, plus hosted fd-level I/O (`IoFdOpen`/`IoFdClose`/`IoFdSeek`/`IoFdRead`/`IoFdWriteAll` — Darwin `O_*` translation + a TCO barrier after `open`, see TODO `@not-tail-call`) and poll multiplexing (`IoPollSet`/`IoPollEvents`/`IoPollWait`).
+- `std/io.vb` — `IoBuf`, `IoReadFile`, `IoWriteFile`, `IoWriteText`, `IoAppendText`, `IoWriteAt`, `IoFileExists`, `IoFileSize`, `IoRemoveFile`, `IoPrint`, `IoPrintLn`, `IoReadLine`, plus hosted fd-level I/O (`IoFdOpen`/`IoFdClose`/`IoFdSeek`/`IoFdRead`/`IoFdWriteAll` — Darwin `O_*` translation + `@not-tail-call` TCO barriers on the fd-level declares) and poll multiplexing (`IoPollSet`/`IoPollEvents`/`IoPollWait`).
 - `std/process.vb` — Hosted POSIX process primitives: `fork`/`execvp`/`waitpid`/`kill`/`pipe`/`dup2`/`access`/`_exit` FFI + wait-status decoding (`ProcExited`/`ProcExitCode`/`ProcSignaled`/`ProcTermSig`), `ProcSpawn`, blocking `ProcRun`, `ProcAccess`. Hosted-only (not arm-m safe); Windows later.
 - `std/threads.vb` — Hosted thread primitives: `pthread_create`/`pthread_join`/`pthread_detach`/`pthread_self` FFI + `ThreadSpawn`/`ThreadJoin`/`ThreadDetach`/`ThreadSelf`/`ThreadIsSelf`. The seam for a later winpthread port. Hosted-only (not arm-m safe).
 - `std/span.vb` — Generic `Span(Of T)` + concrete `ByteSpan`, `IntSpan`, `LongSpan`, `SingleSpan`, `PtrSpan` (`*SpanFrom`, `*SpanInBounds`, `*SpanGet`, `*SpanSet`, `*SpanAt`, `*SpanSub` — explicit length-carried bounds-checked views, zero libc, bare-metal safe).
@@ -40,7 +40,7 @@ All pure VerBose, zero-GC, Arena-backed:
 - `std/bignum.vb` — Fixed-capacity 512-bit signed `BigNum` (sign-magnitude value struct: 16×u32 limbs + count + sign, zero libc/arena, bare-metal safe): `BnZero`/`BnFromLong`/`BnFromULong`/`BnFromString`, `BnAdd`/`BnSub`/`BnMul`/`BnDiv`/`BnMod` (truncating toward zero, remainder takes dividend sign), `BnCmp`, `BnToString` (caller buffer, `-1` if too small), full operator overloads; documented 512-bit wrap + zero-divisor→0.
 
 ### Tests (`tests/`)
-- 47 native pure-VerBose `Test`/`Assert` suites (`tests/test_*.vb`, 325 `Test` blocks) + `tests/bootstrap_suite.vb` + `tests/harness.vb` + `tests/raylib/` (Raylib 5.x bindings, demos & headless C shim).
+- 47 native pure-VerBose `Test`/`Assert` suites (`tests/test_*.vb`, 326 `Test` blocks) + `tests/bootstrap_suite.vb` + `tests/harness.vb` + `tests/raylib/` (Raylib 5.x bindings, demos & headless C shim).
 
 ## Build, Bootstrap & Test Commands
 
@@ -68,7 +68,7 @@ make test-all                             # Full fixpoint build + all tests
 - **Strings**: `s1 = s2` compares pointers, NOT text — use `StrEq(s1, s2)` or `Match s With` (null-safe `strcmp`). Runtime `&`/`+` concat and `$"..."` allocate via `calloc` (call `HeapFree` or use `Arena` + `std/strings.vb` in hot loops). String literals support C-style escapes (`\n`, `\r`, `\t`, `\"`, `\\`, `\0`) plus `\uXXXX` BMP code-point escapes decoded to UTF-8 at compile time (v0.18.0).
 - **Enums & Structs**: Every `Enum` member requires explicit `= <int>` (no auto-numbering); unqualified member lookup works unless ambiguous. Structs support positional `T(a, b)`, named `T With ( a = 1 )`, and zero-copy `With lval ... End With` blocks.
 - **Built-in C helpers** (no `Declare` needed): `Printf`, `Malloc`, `Calloc`, `Realloc`, `Free`, `Fopen`, `Getc`, `Putc`, plus the stdio FILE\* tier `Fclose`, `Fseek`, `Ftell`, `Fread`, `Fwrite`, `Remove`, `StrLen`, `GetEnv` (i64 size/offset slots auto-widen from Integer literals; hosted targets only).
-- **FFI `Declare` sugar (v0.18.0)**: `Declare Function name Alias "c_sym"(params) As T` binds the VerBose name to any C symbol (emitted verbatim); `Declare Extern ... End Declare` groups up to 256 prototypes (mixed `Function`/`Sub`, alias and plain); per-target C type aliases `c_int`/`c_uint`/`c_char`/`c_long`/`c_size_t`/`c_ssize_t`/`c_void_ptr` are pure parse-time sugar (`c_char`→Byte/i8, `c_void_ptr`→Pointer; `c_long` is i64 on 64-bit Linux/macOS, i32 on Windows/arm-m; `c_size_t`/`c_ssize_t` follow pointer width).
+- **FFI `Declare` sugar (v0.18.0)**: `Declare Function name Alias "c_sym"(params) As T` binds the VerBose name to any C symbol (emitted verbatim); `Declare Extern ... End Declare` groups up to 256 prototypes (mixed `Function`/`Sub`, alias and plain); the `@not-tail-call` codegen tag (v0.18.3) prefixes any prototype — every call to it carries a volatile store/load barrier so clang -O2 cannot form a tail call; per-target C type aliases `c_int`/`c_uint`/`c_char`/`c_long`/`c_size_t`/`c_ssize_t`/`c_void_ptr` are pure parse-time sugar (`c_char`→Byte/i8, `c_void_ptr`→Pointer; `c_long` is i64 on 64-bit Linux/macOS, i32 on Windows/arm-m; `c_size_t`/`c_ssize_t` follow pointer width).
 - **Assert**: `Assert cond [, "msg"]` requires a `Boolean` condition — bare integers are a compile-time error since v0.18.0 (write `x <> 0` / `x = 0`). No truthy-zero trap.
 
 ## Hard Invariants & Gotchas
