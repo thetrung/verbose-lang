@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VerBose-Lang — C speed, Visual Basic syntax, 14 KB binaries</title>
+<meta name="description" content="VerBose-Lang: brace-free, zero-GC systems language inspired by Visual Basic, compiled directly to LLVM IR. 100% self-hosted.">
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --border:#2d333b;
+    --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --accent2:#7ee787;
+    --code-bg:#0a0e14;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:0 24px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code,pre{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:10;background:rgba(13,17,23,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .logo{font-weight:700;font-size:18px;color:var(--text)}
+  .logo span{color:var(--accent)}
+  nav .links{display:flex;gap:22px;font-size:14px}
+  nav .links a{color:var(--muted)}
+  nav .links a:hover{color:var(--text);text-decoration:none}
+
+  /* hero */
+  header{padding:72px 0 48px;text-align:center;border-bottom:1px solid var(--border)}
+  .badge-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:22px}
+  .pill{font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:3px 12px;background:var(--panel)}
+  h1{font-size:52px;line-height:1.1;letter-spacing:-1px;margin-bottom:16px}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tagline{font-size:20px;color:var(--muted);max-width:640px;margin:0 auto 8px}
+  .subtag{font-size:15px;color:var(--muted);margin-bottom:28px}
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-block;padding:11px 22px;border-radius:8px;font-size:15px;font-weight:600;border:1px solid var(--border)}
+  .btn.primary{background:var(--accent);color:#04121f;border-color:var(--accent)}
+  .btn.primary:hover{filter:brightness(1.1);text-decoration:none}
+  .btn.ghost{color:var(--text);background:var(--panel)}
+  .btn.ghost:hover{border-color:var(--accent);text-decoration:none}
+
+  /* sections */
+  section{padding:56px 0;border-bottom:1px solid var(--border)}
+  h2{font-size:28px;margin-bottom:8px;letter-spacing:-.3px}
+  .lede{color:var(--muted);margin-bottom:28px;max-width:720px}
+
+  /* feature cards */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px}
+  .card h3{font-size:16px;margin-bottom:6px}
+  .card p{font-size:14px;color:var(--muted)}
+  .card .big{font-size:26px;font-weight:700;color:var(--accent2);margin-bottom:4px}
+
+  /* code block */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:12px;padding:20px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+  pre.code .c{color:#6e7681}
+  pre.code .k{color:#ff7b72}
+  pre.code .s{color:#a5d6ff}
+  pre.code .f{color:#d2a8ff}
+
+  /* table */
+  .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+  table{border-collapse:collapse;width:100%;font-size:14px;min-width:640px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--border)}
+  th{background:var(--panel);color:var(--muted);font-weight:600;font-size:13px}
+  tr:last-child td{border-bottom:none}
+  td.win{color:var(--accent2);font-weight:600}
+  td.lang{font-weight:600}
+  .note{font-size:13px;color:var(--muted);margin-top:12px}
+
+  /* install */
+  .install-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.install-grid{grid-template-columns:1fr}}
+  .install-grid pre{margin-top:8px}
+
+  /* ecosystem */
+  .eco{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .eco a{display:block;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;color:var(--text)}
+  .eco a:hover{border-color:var(--accent);text-decoration:none}
+  .eco b{display:block;margin-bottom:4px}
+  .eco span{font-size:13px;color:var(--muted)}
+
+  footer{padding:40px 0;color:var(--muted);font-size:14px;text-align:center}
+  footer .wrap{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="logo">VerBose<span>-Lang</span></div>
+    <div class="links">
+      <a href="#quick">Quick Taste</a>
+      <a href="#bench">Benchmarks</a>
+      <a href="#install">Install</a>
+      <a href="#eco">Ecosystem</a>
+      <a href="https://github.com/thetrung/verbose-lang">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <div class="badge-row">
+      <span class="pill">brace-free</span>
+      <span class="pill">zero GC</span>
+      <span class="pill">100% self-hosted</span>
+      <span class="pill">LLVM IR</span>
+      <span class="pill">v0.18.4</span>
+    </div>
+    <h1><span class="grad">VerBose-Lang</span></h1>
+    <p class="tagline">C speed, Visual Basic syntax, 14&nbsp;KB binaries.</p>
+    <p class="subtag">A brace-free, zero-garbage-collection systems language compiled directly to LLVM IR — and the compiler is written in itself.</p>
+    <div class="cta">
+      <a class="btn primary" href="#install">Get Started</a>
+      <a class="btn ghost" href="https://github.com/thetrung/verbose-lang/wiki/Tutorial">Read the Tutorial</a>
+      <a class="btn ghost" href="https://github.com/thetrung/verbose-lang">Star on GitHub</a>
+    </div>
+  </div>
+</header>
+
+<section id="why">
+  <div class="wrap">
+    <h2>Why VerBose</h2>
+    <p class="lede">Deterministic systems programming without a garbage collector, borrow checker, or C++ ceremony — in syntax that fits in your head.</p>
+    <div class="cards">
+      <div class="card"><div class="big">C speed</div><h3>Zero-overhead</h3><p>Compiles straight to LLVM IR via clang -O2. Monomorphized generics, no runtime, no GC pauses.</p></div>
+      <div class="card"><div class="big">14.5 KB</div><h3>Tiny binaries</h3><p>Stripped benchmark binaries as small as C — ~105&times; smaller than Go, ~39&times; smaller than Zig.</p></div>
+      <div class="card"><div class="big">0 GC</div><h3>Deterministic memory</h3><p>Arena, Static, Heap, and raw Pointers. No hidden allocation, no silent spills, no collector.</p></div>
+      <div class="card"><div class="big">100%</div><h3>Self-hosted</h3><p>The compiler is written in VerBose-Lang itself. Zero OCaml, zero Python, zero external toolchains.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="quick">
+  <div class="wrap">
+    <h2>Quick Taste</h2>
+    <p class="lede">Structs, operator overloading, <code>With</code>/<code>Match</code>, async/await, arenas, and C FFI — all in one brace-free program.</p>
+<pre class="code"><span class="c">' VerBose-Lang quick taste — brace-free, zero-GC, 100% self-hosted</span>
+<span class="k">Declare Function</span> sqrt(x <span class="k">As</span> Double) <span class="k">As</span> Double   <span class="c">' native C FFI</span>
+
+<span class="k">Public Structure</span> Vec2
+  <span class="k">Dim</span> x, y <span class="k">As</span> Single
+<span class="k">End Structure</span>
+
+<span class="k">Public Operator</span> +(a, b <span class="k">As</span> Vec2) <span class="k">As</span> Vec2        <span class="c">' operator overloading</span>
+  <span class="k">Return</span> Vec2(a.x + b.x, a.y + b.y)
+<span class="k">End Operator</span>
+
+<span class="k">Public Function</span> main() <span class="k">As</span> Integer
+  <span class="k">Dim</span> hero <span class="k">As</span> Vec2 <span class="k">With</span> (x = 1.5, y = 4.0)
+  hero = hero + Vec2(10.5, -2.25)
+
+  <span class="c">' deterministic arena memory</span>
+  <span class="k">Dim</span> scratch <span class="k">As</span> Arena = ArenaCreate(1024)
+  <span class="k">Dim</span> pts() <span class="k">As</span> Vec2 = ArenaAlloc(<span class="k">ByRef</span> scratch, Vec2, 2)
+  pts(0) = hero
+
+  <span class="c">' structured concurrency + string interpolation</span>
+  <span class="k">Dim</span> job <span class="k">As</span> Task(Integer) = SquareAsync(9)
+  <span class="k">Dim</span> banner <span class="k">As</span> String = $<span class="s">"VerBose: sq={Await job}"</span>
+  Printf(<span class="s">"%s\n"</span>, banner)
+  <span class="k">Return</span> 0
+<span class="k">End Function</span></pre>
+    <p class="note">The exhaustive &ldquo;every current feature&rdquo; tour lives in the <a href="https://github.com/thetrung/verbose-lang/wiki/Tutorial">Wiki Tutorial</a>.</p>
+  </div>
+</section>
+
+<section id="bench">
+  <div class="wrap">
+    <h2>Benchmarks</h2>
+    <p class="lede">1:1 ports of the benchLANG workloads, checksum-verified against a C reference. All six languages measured on the same machine — best of 3 runs, stripped binary sizes. Lower is better.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Benchmark</th><th>VerBose</th><th>C</th><th>Zig</th><th>Rust</th><th>Go</th><th>Odin</th></tr></thead>
+        <tbody>
+          <tr><td class="lang">Primes (8M)</td><td class="win">0.594 s · 14.5 KB</td><td>0.596 s · 14.5 KB</td><td>0.596 s · 565 KB</td><td>0.599 s · 342 KB</td><td>0.692 s · 1.5 MB</td><td>0.596 s · 216 KB</td></tr>
+          <tr><td class="lang">Fib (fib 43)</td><td>1.050 s · 14.5 KB</td><td>0.953 s · 14.5 KB</td><td>1.469 s · 565 KB</td><td class="win">0.952 s · 342 KB</td><td>1.811 s · 1.5 MB</td><td class="win">0.952 s · 216 KB</td></tr>
+          <tr><td class="lang">Mandelbrot (2048²×256)</td><td class="win">0.422 s · 14.5 KB</td><td>0.665 s · 14.5 KB</td><td>0.438 s · 565 KB</td><td class="win">0.421 s · 342 KB</td><td>0.425 s · 1.5 MB</td><td class="win">0.422 s · 216 KB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">VerBose is fastest on primes, effectively tied on mandelbrot, and ~10% behind the best on fib (the compiler-maturity gap) — with the smallest binaries of the set. Full methodology: <a href="https://github.com/thetrung/verbose-lang/blob/main/BENCHMARKS.md">BENCHMARKS.md</a>.</p>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="lede">Prerequisite: <code>clang</code> (LLVM 19+). No network, OCaml, or Python required — prebuilt binaries ship for Linux x86-64/arm64, macOS arm64, and Windows x86-64.</p>
+    <div class="install-grid">
+      <div>
+        <h3>Linux &amp; macOS</h3>
+        <pre class="code">curl -fsSL https://raw.githubusercontent.com/thetrung/verbose-lang/main/install.sh | sh</pre>
+      </div>
+      <div>
+        <h3>Arch Linux (pacman)</h3>
+        <pre class="code"><span class="c"># /etc/pacman.conf</span>
+[verbose-lang]
+SigLevel = Optional TrustAll
+Server = https://github.com/thetrung/verbose-lang/releases/latest/download
+
+<span class="c"># then</span>
+sudo pacman -Sy verbose-lang</pre>
+      </div>
+    </div>
+    <p class="note">Build from source: <code>make bootstrap</code> cold-bootstraps the compiler from the checked-in <code>verbose.ll</code>; <code>make build</code> runs the self-hosted fixpoint; <code>make test</code> runs all 48 suites.</p>
+  </div>
+</section>
+
+<section id="eco">
+  <div class="wrap">
+    <h2>Ecosystem</h2>
+    <p class="lede">Official companion repositories built for VerBose-Lang v0.18.4 — all pure VerBose, zero custom C shims where possible.</p>
+    <div class="eco">
+      <a href="https://github.com/thetrung/verbose-raylib"><b>verbose-raylib</b><span>100% pure-VerBose Raylib 5.x/6.x wrapper, zero C shims.</span></a>
+      <a href="https://github.com/thetrung/verbose.nvim"><b>verbose.nvim</b><span>Tree-sitter grammar + in-process LSP + compiler installer.</span></a>
+      <a href="https://github.com/thetrung/verbose-pkg"><b>verbose-pkg</b><span>vpm — a serverless Cargo-inspired package manager in pure VerBose.</span></a>
+      <a href="https://github.com/thetrung/verbose-tui"><b>verbose-tui</b><span>pure-VerBose zero-GC 24-bit TrueColor TUI framework.</span></a>
+      <a href="https://github.com/thetrung/verbose-openSKP"><b>verbose-openSKP</b><span>VerBose + C ABI loader for SketchUp .skp scenes.</span></a>
+      <a href="https://github.com/thetrung/verbose-viewSKP"><b>verbose-viewSKP</b><span>pure-VerBose CPU raytracing .skp studio (PBR, BVH, 2.5D toon).</span></a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a href="https://github.com/thetrung/verbose-lang">GitHub</a>
+    <a href="https://github.com/thetrung/verbose-lang/wiki/Tutorial">Tutorial</a>
+    <a href="https://github.com/thetrung/verbose-lang/blob/main/FEATURES.md">Features</a>
+    <a href="https://github.com/thetrung/verbose-lang/blob/main/BENCHMARKS.md">Benchmarks</a>
+    <span>VerBose-Lang · MIT · compiled directly to LLVM IR</span>
+  </div>
+</footer>
+
+</body>
+</html>
