@@ -7,6 +7,7 @@ Include "harness.vb"
 Declare Function getpid() As Integer
 Declare Function snprintf(buf As Pointer, sz As Long, fmt As Pointer, ...) As Integer
 Declare Function strcmp(a, b As Pointer) As Integer
+Declare Sub perror(msg As Pointer)
 
 Private Sub MakeTmpPath(dst As Pointer, cap As Integer, tag As Pointer)
   Dim pid As Integer = getpid()
@@ -303,25 +304,27 @@ Test "fd-level I/O: open, write-all, seek, read, close"
 
   fd = IoFdOpen(path, IoO_RDWR, 420)
   If fd < 0 Then
-    ' CI diagnostics: the reopen failed once on macos-arm64 while the
-    ' identical binary passed before. errno is not portable across
-    ' glibc/Darwin (no single symbol), so pin the failure class with the
-    ' file state plus a read-only reopen probe instead:
-    '   exists=0            -> the file was not created (first open/close issue)
-    '   exists=1, size=10   -> file is fine; the O_RDWR open failed for a
-    '                          resource (EMFILE/ENFILE) or permission reason
-    '   roFd < 0 too        -> all opens fail -> resource exhaustion
-    '   roFd >= 0           -> only O_RDWR fails -> flag/permission issue
+    ' errno of the failed reopen FIRST — perror is POSIX-portable (glibc,
+    ' Darwin, ucrt) and reads errno before anything else clobbers it
+    ' (roFd/IoFileExists/IoFileSize would).
+    perror("[fdio-diag] reopen-O_RDWR errno:")
     Dim roFd As Integer = IoFdOpen(path, IoO_RDONLY, 420)
-    Printf("[fdio-diag] reopen fd=%d exists=%d size=%ld roFd=%d\n", fd, IoFileExists(path), IoFileSize(path), roFd)
+    If roFd < 0 Then
+      perror("[fdio-diag] reopen-O_RDONLY errno:")
+    End If
+    ' access() is a separate syscall that needs no fd: it says whether the
+    ' path resolves at all, independently of the Fopen-based checks.
+    Printf("[fdio-diag] reopen fd=%d exists=%d size=%ld roFd=%d access=%d\n", fd, IoFileExists(path), IoFileSize(path), roFd, ProcAccess(path, 0))
     If roFd >= 0 Then
       IoFdClose(roFd)
     End If
     Printf("[fdio-diag] path=%s\n", path)
-    ' Discriminator: open a brand-new file right here. If it succeeds, fd
-    ' allocation works and the failure is specific to `path` (ENOENT/EACCES);
-    ' if it also fails, the process has no fds left (EMFILE/ENFILE) or is
-    ' globally blocked. No new Declares — pure Io* tier.
+    ' Discriminator A: open a brand-new file right here. If it succeeds, fd
+    ' allocation works and the failure is specific to `path` (ENOENT/EACCES),
+    ' not EMFILE/ENFILE.
+    ' Discriminator B: create-then-reopen THAT fresh file. If the fresh file
+    ' also fails to reopen, the create->write->close->reopen pattern itself
+    ' is what breaks on this host, not the history of `path`.
     Dim probePath(256) As Byte
     MakeTmpPath(probePath, 256, "fdio_probe.bin")
     IoRemoveFile(probePath)
@@ -329,6 +332,11 @@ Test "fd-level I/O: open, write-all, seek, read, close"
     Printf("[fdio-diag] probe-new-file fd=%d\n", probeFd)
     If probeFd >= 0 Then
       IoFdClose(probeFd)
+      Dim probeFd2 As Integer = IoFdOpen(probePath, IoO_RDWR, 420)
+      Printf("[fdio-diag] probe-reopen fd=%d\n", probeFd2)
+      If probeFd2 >= 0 Then
+        IoFdClose(probeFd2)
+      End If
       IoRemoveFile(probePath)
     End If
   End If
