@@ -308,3 +308,49 @@ Test "cli: @not-tail-call tag emits a volatile call barrier"
   snprintf(mkCmd, 512, "rm -rf '%s'", tmpDir)
   system(mkCmd)
 End Test
+
+Test "cli: conflicting duplicate Declare prototypes are rejected; identical ones are kept"
+  Dim comp(768), tmpDir(256), srcPath(300), src2(300) As Byte
+  GetCompilerAbs(comp, 768)
+  Dim pid As Integer = getpid()
+  snprintf(tmpDir, 256, "/tmp/vb_cli_dupe_%d", pid)
+  snprintf(srcPath, 300, "%s/dupe.vb", tmpDir)
+  snprintf(src2, 300, "%s/dupe2.vb", tmpDir)
+
+  Dim mkCmd(512) As Byte
+  snprintf(mkCmd, 512, "mkdir -p '%s'", tmpDir)
+  system(mkCmd)
+  Dim cmd(1536) As Byte
+
+  ' same C symbol via Alias, different return types -> hard error
+  WriteTextFile(srcPath, "Declare Function getA Alias \"strlen\"(s As Pointer) As Long\n" &
+    "Declare Function getB Alias \"strlen\"(s As Pointer) As Integer\n" &
+    "Public Function main() As Integer\n" &
+    "  Return 0\n" &
+    "End Function\n")
+  snprintf(cmd, 1536, "cd '%s' && '%s' dupe.vb --emit-only", tmpDir, comp)
+  Assert RunShell(cmd) <> 0
+  Assert OutHas("conflicting Declare prototypes")
+
+  ' same name, parameter count mismatch -> hard error
+  WriteTextFile(src2, "Declare Function open(path As Pointer, flags As Integer) As Integer\n" &
+    "Declare Function open(path As Pointer, flags As Integer, mode As Integer) As Integer\n" &
+    "Public Function main() As Integer\n" &
+    "  Return 0\n" &
+    "End Function\n")
+  snprintf(cmd, 1536, "cd '%s' && '%s' dupe2.vb --emit-only", tmpDir, comp)
+  Assert RunShell(cmd) <> 0
+  Assert OutHas("conflicting Declare prototypes")
+
+  ' identical duplicates stay legal: modules may restate the same prototype
+  WriteTextFile(src2, "Declare Function open(path As Pointer, flags As Integer, ...) As Integer\n" &
+    "Declare Function open(path As Pointer, flags As Integer, ...) As Integer\n" &
+    "Public Function main() As Integer\n" &
+    "  Return 0\n" &
+    "End Function\n")
+  snprintf(cmd, 1536, "cd '%s' && '%s' dupe2.vb --emit-only", tmpDir, comp)
+  Assert RunShell(cmd) = 0
+
+  snprintf(mkCmd, 512, "rm -rf '%s'", tmpDir)
+  system(mkCmd)
+End Test

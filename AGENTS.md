@@ -11,7 +11,7 @@ See also: [Wiki Tutorial](https://github.com/thetrung/verbose-lang/wiki/Tutorial
 - **Targets** (`--target` / `VERBOSE_TARGET`): `linux-x86_64`, `linux-arm64`, `macos-arm64`, `windows-x86_64`, and freestanding 32-bit `arm-m` (`thumbv7em-unknown-none-eabi`).
 - **Companion ecosystem repos** (sibling dirs in `../` when checked out): `verbose-raylib`, `verbose.nvim`, `verbose-pkg` (`vpm`), `verbose-tui`, `verbose-openSKP`, `verbose-viewSKP`, `verbose-sqlite3`, `verbose-curl`.
 
-## Architecture & Compiler Internals (`src/`, 48 files, 20,017 LOC)
+## Architecture & Compiler Internals (`src/`, 48 files, 20,065 LOC)
 
 Every compilation allocates a single **64 MiB deterministic `Arena`** in `RunSingleTarget` (`src/verbose.vb`) for source pools, tokens, AST nodes, and symbol tables:
 
@@ -40,7 +40,7 @@ All pure VerBose, zero-GC, Arena-backed:
 - `std/bignum.vb` — Fixed-capacity 512-bit signed `BigNum` (sign-magnitude value struct: 16×u32 limbs + count + sign, zero libc/arena, bare-metal safe): `BnZero`/`BnFromLong`/`BnFromULong`/`BnFromString`, `BnAdd`/`BnSub`/`BnMul`/`BnDiv`/`BnMod` (truncating toward zero, remainder takes dividend sign), `BnCmp`, `BnToString` (caller buffer, `-1` if too small), full operator overloads; documented 512-bit wrap + zero-divisor→0.
 
 ### Tests (`tests/`)
-- 47 native pure-VerBose `Test`/`Assert` suites (`tests/test_*.vb`, 326 `Test` blocks) + `tests/bootstrap_suite.vb` + `tests/harness.vb` + `tests/raylib/` (Raylib 5.x bindings, demos & headless C shim).
+- 48 native pure-VerBose `Test`/`Assert` suites (`tests/test_*.vb`, 328 `Test` blocks) + `tests/bootstrap_suite.vb` + `tests/harness.vb` + `tests/raylib/` (Raylib 5.x bindings, demos & headless C shim).
 
 ## Build, Bootstrap & Test Commands
 

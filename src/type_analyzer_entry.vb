@@ -233,6 +233,51 @@ Public Function AnalyzeProgram(ByRef arena As Arena, progRoot As Integer) As Int
           innerKind = bRetTy.kind
         )
       End If
+      ' v0.18.3+: reject conflicting duplicate Declare prototypes bound to the
+      ' same C symbol (name or Alias). First-wins used to hide signature
+      ' mismatches — include order alone decided whether a program compiled
+      ' (e.g. a 2-param open() declare shadowed by std/io.vb's variadic one).
+      ' Identical duplicates stay legal: modules may restate the same prototype.
+      If isExt = 1 Then
+        Dim mySymPos As Integer, mySymLen As Integer
+        If g_nodes(d).aliasLen > 0 Then
+          mySymPos = g_nodes(d).aliasPos
+          mySymLen = g_nodes(d).aliasLen
+        Else
+          mySymPos = g_nodes(d).intVal
+          mySymLen = g_nodes(d).lenVal
+        End If
+        Dim ei As Integer = 0
+        While ei < ta_funcCount Do
+          If ta_funcs(ei).isExtern = 1 Then
+            Dim oSymPos As Integer, oSymLen As Integer
+            If ta_funcs(ei).aliasLen > 0 Then
+              oSymPos = ta_funcs(ei).aliasPos
+              oSymLen = ta_funcs(ei).aliasLen
+            Else
+              oSymPos = ta_funcs(ei).namePos
+              oSymLen = ta_funcs(ei).nameLen
+            End If
+            If SlicesEqual(oSymPos, oSymLen, mySymPos, mySymLen) Then
+              Dim conflict As Boolean = (ta_funcs(ei).retTy.kind <> cRetTy.kind) Or (ta_funcs(ei).paramCount <> pc) Or (ta_funcs(ei).isVariadic <> isVar)
+              Dim pi As Integer = 0
+              While (Not conflict) And (pi < pc) Do
+                If ta_params(ta_funcs(ei).paramStart + pi).ty.kind <> ta_params(ps + pi).ty.kind Then
+                  conflict = True
+                End If
+                pi = pi + 1
+              End While
+              If conflict Then
+                Printf("Semantic Type Error: conflicting Declare prototypes for C symbol '")
+                PrintSlice(mySymPos, mySymLen)
+                Printf("' — return type / parameter list / variadic mismatch; an earlier declaration wins, so align or remove this one\n")
+                ta_errCount = ta_errCount + 1
+              End If
+            End If
+          End If
+          ei = ei + 1
+        End While
+      End If
       ta_funcs(ta_funcCount) = TaFuncInfo With (
         namePos = g_nodes(d).intVal,
         nameLen = g_nodes(d).lenVal,
@@ -244,7 +289,9 @@ Public Function AnalyzeProgram(ByRef arena As Arena, progRoot As Integer) As Int
         retTy = cRetTy,
         bodyRetTy = bRetTy,
         paramStart = ps,
-        paramCount = pc
+        paramCount = pc,
+        aliasPos = g_nodes(d).aliasPos,
+        aliasLen = g_nodes(d).aliasLen
       )
       ta_funcCount = ta_funcCount + 1
     End If

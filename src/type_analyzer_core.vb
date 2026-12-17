@@ -24,6 +24,7 @@ Structure TaParamInfo
 End Structure
 Structure TaFuncInfo
   Dim namePos, nameLen, isExtern, isVariadic, isPrivate, isAsync, modId, paramStart, paramCount As Integer
+  Dim aliasPos, aliasLen As Integer
   Dim retTy, bodyRetTy As TypeInfo
 End Structure
 Structure TaLocalSym
