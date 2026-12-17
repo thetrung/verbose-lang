@@ -257,15 +257,15 @@ All implemented language, memory, FFI, standard library, compiler, and tooling f
 
 ## Benchmarks
 
-VerBose-Lang ships a cross-language benchmark suite in [`benchmarks/`](benchmarks/) — 1:1 ports of the [benchLANG](https://github.com/GlebOlsen/benchLANG) workloads (primes below 8,000,000, naive `fib(43)`, 2048×2048 mandelbrot × 256 iterations), checksum-verified against a C reference. VerBose compiles with `clang -O2`; C and Zig are measured on the same machine with identical workloads. Lower is better.
+VerBose-Lang ships a cross-language benchmark suite in [`benchmarks/`](benchmarks/) — 1:1 ports of the [benchLANG](https://github.com/GlebOlsen/benchLANG) workloads (primes below 8,000,000, naive `fib(43)`, 2048×2048 mandelbrot × 256 iterations), checksum-verified against a C reference. **All six languages** — VerBose (`clang -O2`), C (`clang -O2`), Zig (`-O ReleaseSafe`), Rust (`rustc -O`), Go (`go build`), Odin (`-o:speed`) — are measured on the same machine with identical workloads; best of 3 runs, stripped binary sizes. Lower is better.
 
-| Benchmark | VerBose | C | Zig | Rust | Go |
-| --- | --- | --- | --- | --- | --- |
-| Primes (8M) | **0.594 s** · 14.5 KB | 0.595 s · 14.5 KB | 0.597 s · 565 KB | 0.75 s · 341 KB | 0.75 s · 1.5 MB |
-| Fib (fib 43) | 1.049 s · 14.5 KB | 0.952 s · 14.5 KB | 1.466 s · 565 KB | 1.22 s · 341 KB | 2.32 s · 1.5 MB |
-| Mandelbrot (2048² × 256) | **0.421 s** · 14.5 KB | 0.663 s · 14.5 KB | 0.437 s · 565 KB | 0.55 s · 341 KB | 0.56 s · 1.5 MB |
+| Benchmark | VerBose | C | Zig | Rust | Go | Odin |
+| --- | --- | --- | --- | --- | --- | --- |
+| Primes (8M) | **0.594 s** · 14.5 KB | 0.596 s · 14.5 KB | 0.596 s · 565 KB | 0.599 s · 342 KB | 0.692 s · 1.5 MB | 0.596 s · 216 KB |
+| Fib (fib 43) | 1.050 s · 14.5 KB | 0.953 s · 14.5 KB | 1.469 s · 565 KB | **0.952 s** · 342 KB | 1.811 s · 1.5 MB | **0.952 s** · 216 KB |
+| Mandelbrot (2048² × 256) | **0.422 s** · 14.5 KB | 0.665 s · 14.5 KB | 0.438 s · 565 KB | **0.421 s** · 342 KB | 0.425 s · 1.5 MB | **0.422 s** · 216 KB |
 
-VerBose beats Zig on all three workloads, ties C on primes, beats C on mandelbrot, and is faster than published Rust/Go on every workload — with binaries ~39× smaller than Zig's and ~100× smaller than Go's. VerBose/C/Zig measured on this x86-64 Linux machine (best of 3 runs); Rust/Go from the [benchLANG](https://github.com/GlebOlsen/benchLANG) published run (15 Nov 2026, Ryzen 9 5900X @ 3.5 GHz — different hardware, directional only). Full methodology and how to run them live in [BENCHMARKS.md](BENCHMARKS.md).
+VerBose is fastest on primes, effectively tied for fastest on mandelbrot (within noise of Rust/Go/Odin, beating C by 36%), and trails the best on fib by ~10% (the compiler-maturity gap — the naive exponential recursion dominates). Binaries are the smallest of the set: ~14.5 KB, tied with C, ~15× smaller than Odin's, ~105× smaller than Go's. Full methodology, toolchain versions, and the reproducible `cross.sh` runner (on the `bench-c-zig` branch) live in [BENCHMARKS.md](BENCHMARKS.md).
 
 ---
 
