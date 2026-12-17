@@ -285,12 +285,18 @@ End Function
 ' every hosted target. The accmode bits (0/1/2) are identical everywhere.
 ' =============================================================================
 
-' The fd-level prototypes carry @not-tail-call: codegen wraps every call to
-' them in a volatile store/load barrier, so clang -O2 cannot turn the call
-' into a tail call (arm64 Darwin miscompiles tail calls into variadic open()
-' at -O2 — the fdio suite died there with exists=0). uname stays untagged:
-' it is only ever used in condition position, never tail position.
-Declare @not-tail-call Function open(path As Pointer, flags As Integer, mode As Integer) As Integer
+' open() is VARIADIC in C (int open(const char*, int, ...)): the mode
+' argument is only read with O_CREAT, via va_arg. Calling it through a
+' non-variadic prototype loses the mode on arm64 Darwin — verified on a
+' real M4: mode 420 came out as a 0600 file, mode 511 as 001 with open()
+' returning -1, and the fdio suite died there (the created file came out
+' mode 000, so every reopen hit EACCES — "exists=0" was a Fopen failure,
+' not a missing file). The variadic prototype (`...`) is the fix; it also
+' reproduces at -O0, so it is a call-shape issue, not optimization.
+' The @not-tail-call tag stays as hardening (volatile barrier keeps the
+' call out of tail position). uname stays untagged: it is only ever used
+' in condition position, never tail position.
+Declare @not-tail-call Function open(path As Pointer, flags As Integer, ...) As Integer
 Declare @not-tail-call Function close(fd As Integer) As Integer
 Declare @not-tail-call Function read(fd As Integer, buf As Pointer, count As Long) As Long
 Declare @not-tail-call Function write(fd As Integer, buf As Pointer, count As Long) As Long

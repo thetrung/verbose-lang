@@ -3,7 +3,7 @@
 ' globbing). OS-aware: raw O_* bits selected from uname (Darwin 512/1024/8/
 ' 2048 vs Linux 64/512/1024/128), errno printed via portable perror.
 ' Run: ./verbose tests/fdio_mac_probe.vb
-Declare Function open(path As Pointer, flags As Integer, mode As Integer) As Integer
+Declare Function open(path As Pointer, flags As Integer, ...) As Integer
 Declare Function close(fd As Integer) As Integer
 Declare Function write(fd As Integer, buf As Pointer, count As Long) As Long
 Declare Function lseek(fd As Integer, offset As Long, whence As Integer) As Long
