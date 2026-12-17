@@ -10,20 +10,19 @@ A Human-Readable Language inspired by Visual Basic, compiled directly to LLVM-IR
 
 ## Overview
 
-Verbose-Lang pairs Visual Basic's brace-free readability with C-speed, zero-GC systems programming directly on LLVM IR. It compiles natively for Linux (x86-64, arm64), macOS (arm64), Windows (x86-64), and bare-metal 32-bit ARM-M, providing deterministic memory (`Static`, `Heap`, `Arena`), zero-overhead monomorphized generics (`(Of T, ...)` on `Structure`, `Function`, `Sub`, `Async`, and `Operator`), hardware MMIO (`Volatile`, `At`), native C FFI, built-in explicit scalar/pointer conversions (`Single(x)`, `Integer(x)`, etc.), strict compile-time stack-frame & constant array-bounds checks (`--max-stack`, opt-in `--bounds-check`, `std/span.vb`), structured `Async`/`Await` concurrency, a pure-VerBose standard library (`std/`), and built-in `Test`/`Assert` suites. The compiler (`./verbose`) is 100% self-hosted in VerBose-Lang itself with zero OCaml or Python dependencies.
+Verbose-Lang pairs Visual Basic's brace-free readability with C-speed, zero-GC systems programming on LLVM IR. It compiles natively for Linux (x86-64, arm64), macOS (arm64), Windows (x86-64), and bare-metal 32-bit ARM-M, with deterministic memory (`Static`/`Heap`/`Arena`), zero-overhead monomorphized generics, hardware MMIO, native C FFI, structured `Async`/`Await`, a pure-VerBose standard library, and built-in `Test`/`Assert` suites. The compiler is 100% self-hosted in VerBose-Lang itself — zero OCaml or Python.
 
-See **[FEATURES.md](FEATURES.md)** for the complete feature catalog.
+Full catalog: **[FEATURES.md](FEATURES.md)** · language tour: **[Wiki Tutorial](https://github.com/thetrung/verbose-lang/wiki/Tutorial)**.
 
 ---
 
-## Quick Taste (All Current Features)
+## Quick Taste
 
 ```vb
-' Multi-file modules & pure-VerBose stdlib (explicit bounds-checked spans)
-Include "std/span.vb"
+' VerBose-Lang quick taste — brace-free, zero-GC, 100% self-hosted
+Include "std/span.vb"                          ' pure-VerBose bounds-checked views
 
-' Native C FFI (supports variadic ..., ByRef out-pointers, and ByVal C structs)
-Declare Function sqrt(x As Double) As Double
+Declare Function sqrt(x As Double) As Double   ' native C FFI (variadic ..., ByRef, structs)
 
 Public Enum Status
   Idle = 0
@@ -35,229 +34,94 @@ Public Structure Vec2
   Dim x, y As Single
 End Structure
 
-' Operator overloading over Structure (binary, mixed struct/scalar, and unary)
-Public Operator +(a, b As Vec2) As Vec2
+Public Operator +(a, b As Vec2) As Vec2        ' operator overloading on structs
   Return Vec2(a.x + b.x, a.y + b.y)
-End Operator
-
-Public Operator *(v As Vec2, s As Single) As Vec2
-  Return Vec2(v.x * s, v.y * s)
-End Operator
-
-Public Operator -(v As Vec2) As Vec2
-  Return Vec2(-v.x, -v.y)
 End Operator
 
 Public Structure Entity
   Dim id As Integer
   Dim state As Status
   Dim pos As Vec2
-  Dim tags(3) As Integer
 End Structure
 
-' Module-level Static global (Public / Private / Default visibility)
-Private Static g_ticks As Long = 0
+Private Async Function SquareAsync(n As Integer) As Integer
+  Return n * n
+End Function
 
-' Function-local persistent Static + value/ByRef parameters + With + Match
-Private Sub StepEntity(ByRef e As Entity, dt As Single)
-  Static calls As Integer = 0
-  calls = calls + 1
-  g_ticks = g_ticks + 1
-
+Private Sub StepEntity(ByRef e As Entity)
   With e
-    .pos = .pos + Vec2(10.5, -2.25) * dt
-
+    .pos = .pos + Vec2(10.5, -2.25)
     Match .state With
       Case Idle Then .state = Active
-      Case Active When calls >= 2 Then .state = Done
+      Case Active Then .state = Done
       Case _ Then .state = Done
     End Match
   End With
 End Sub
 
-Private Function SumSlice(nums() As Integer, count As Integer) As Integer
-  Dim total As Integer = 0
-  For i = 0 To count - 1 Do
-    If nums(i) < 0 Then Continue
-    If total > 1000 Then Break
-    total = total + nums(i)
-  End For
-  Return total
-End Function
-
-' Structured Concurrency (OS pthread on Linux/macOS/Windows; deferred thunk on arm-m)
-Private Async Function SquareAsync(n As Integer) As Integer
-  Return n * n
-End Function
-
 Public Function main() As Integer
-  ' Named With ( ... ) initializer + nested struct + fixed VB () array + unqualified Enum
-  Dim hero As Entity With (
-    id = 42,
-    state = Idle,
-    pos = Vec2 With ( x = 1.5, y = 4.0 )
-  )
-  hero.tags(0) = 7
-  StepEntity(ByRef hero, 0.5)
-  StepEntity(ByRef hero, 0.5)
+  ' Structs, named initializers, enums, With blocks, Match, ByRef params
+  Dim hero As Entity With (id = 42, state = Idle, pos = Vec2 With (x = 1.5, y = 4.0))
+  StepEntity(ByRef hero)
 
-  ' Structured Async / Await + rvalue member access & unary struct operator
-  Dim job As Task(Integer) = SquareAsync(9)
-  Dim negX As Single = (-hero.pos).x
-
-  ' Authentic brace-free VB () array literals (fixed & inferred length) + Len()
-  Dim fixed(4) As Integer = (10, 20, 30, 40)
-  Dim inferred() As Integer = (1, 2, 3)
-  Dim mask As Integer = (1 Shl 4) Or (8 Shr 1) Xor (Not 0)
-  Dim root As Double = sqrt(16.0)
-
-  ' Deterministic Arena allocator with Mark / Rewind / Destroy
+  ' Zero-overhead monomorphized generics + deterministic Arena memory
   Dim scratch As Arena = ArenaCreate(1024)
   Dim mark As Long = ArenaMark(ByRef scratch)
   Dim pts() As Vec2 = ArenaAlloc(ByRef scratch, Vec2, 2)
-  pts(0) = Vec2(3.0, 4.0)
-  pts(1) = hero.pos
-
-  ' Raw pointer primitives + Volatile & MMIO primitives
-  Dim cell As Integer = 10
-  PtrWrite(AddressOf(cell), Integer, 99)
-  Dim cellVal As Integer = PtrRead(AddressOf(cell), Integer)
-  Volatile Dim ready As Integer = 1
-  VolatileStore(AddressOf(ready), Integer, 2)
-
-  Dim used As Long = ArenaUsed(ByRef scratch)
+  pts(0) = hero.pos
   ArenaRewind(ByRef scratch, mark)
-  ArenaDestroy(ByRef scratch)
-  ' Accessors on a destroyed arena are safe and read back 0 (allocation from a
-  ' destroyed arena fails loudly with an arena OOM error — never returns null)
-  Dim deadUsed As Long = ArenaUsed(ByRef scratch)
 
-  ' Explicit Heap + std/span.vb bounds-checked views + built-in primitive casts
-  Dim buf() As Integer = HeapAlloc(Integer, 3)
-  Dim sp As IntSpan = IntSpanFrom(buf, 3)
-  Assert IntSpanSet(sp, 0, 5) And IntSpanSet(sp, 1, 15) And IntSpanSet(sp, 2, 25)
-  Dim subSp As IntSpan = IntSpanSub(sp, 1, 2)
-  Dim oobVal As Integer = 0
-  Assert Not IntSpanGet(subSp, 5, ByRef oobVal), "Span rejects out-of-bounds cleanly"
-  Dim heapSum As Integer = SumSlice(buf, 3)
-  Dim avg As Single = Single(heapSum) / Single(Len(inferred))
+  ' Structured Async/Await concurrency (OS threads on Linux/macOS/Windows)
+  Dim job As Task(Integer) = SquareAsync(9)
   Dim sq As Integer = Await job
 
-  ' String type alias, native concat (&), and VB.NET-style string interpolation ($"...")
-  Dim banner As String = "VerBose" & " v0.18.4"
-  Dim summary As String = $"{banner}: hero#{hero.id} sq={sq} sub0={IntSpanAt(subSp, 0)} avg={Integer(avg)}"
-  Printf("%s\n", summary)
-  HeapFree(summary)
-  HeapFree(buf)
-
-  Printf("state=%d pos=(%.2f,%.2f) negX=%.2f ticks=%ld\n", hero.state, hero.pos.x, hero.pos.y, negX, g_ticks)
-  Printf("fixedLen=%d heapSum=%d cell=%d sqrt=%.1f sizeof(Entity)=%d\n", Len(fixed), heapSum, cellVal, root, SizeOf(Entity))
-  Printf("arenaUsed=%ld afterDestroyUsed=%ld mask=%d ready=%d\n", used, deadUsed, mask, VolatileLoad(AddressOf(ready), Integer))
+  ' Explicit casts, VB array literals, string interpolation, builtin C helpers
+  Dim nums() As Integer = (1, 2, 3)
+  Dim banner As String = $"VerBose: hero#{hero.id} sq={sq} avg={Integer(Single(6) / Single(Len(nums)))}"
+  Printf("%s\n", banner)
+  Printf("pos=(%.2f,%.2f) sqrt=%.1f\n", hero.pos.x, hero.pos.y, sqrt(16.0))
+  HeapFree(banner)
   Return 0
 End Function
 ```
 
----
-
-## Project Layout
-
-See **[LAYOUT.md](LAYOUT.md)** for the complete repository structure and directory descriptions.
+The exhaustive "every current feature" tour lives in the [Wiki Tutorial](https://github.com/thetrung/verbose-lang/wiki/Tutorial).
 
 ---
 
 ## Usage
 
-**Prerequisites**: `clang` (LLVM 19+ recommended). No prebuilt binary, network access, OCaml, or Python required — the repository includes a target-neutral `verbose.ll` for offline bootstrapping via `make bootstrap`! Prebuilt native binaries for **Linux x86-64**, **Linux arm64**, **macOS arm64**, and **Windows x86-64** are also published on [GitHub Releases](https://github.com/thetrung/verbose-lang/releases/latest).
+**Prerequisites**: `clang` (LLVM 19+ recommended). No network, OCaml, or Python — the repo ships a target-neutral `verbose.ll` for offline cold-bootstrap. Prebuilt binaries for all four platforms are on [GitHub Releases](https://github.com/thetrung/verbose-lang/releases/latest).
 
-### Quick Install
-
-**Linux & macOS (one-line installer):**
+**Install (Linux & macOS, one-line):**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/thetrung/verbose-lang/main/install.sh | sh
-# Optional: custom prefix or source cold-bootstrap from verbose.ll
-# curl -fsSL https://raw.githubusercontent.com/thetrung/verbose-lang/main/install.sh | sh -s -- --prefix /usr/local
-# curl -fsSL https://raw.githubusercontent.com/thetrung/verbose-lang/main/install.sh | sh -s -- --from-source
 ```
 
-**Arch Linux (`pacman` custom repo via GitHub Releases):**
-Add to `/etc/pacman.conf` (available starting from releases publishing the Arch repo assets):
+**Arch Linux (pacman repo via Releases)** — add to `/etc/pacman.conf`:
 ```ini
 [verbose-lang]
 SigLevel = Optional TrustAll
 Server = https://github.com/thetrung/verbose-lang/releases/latest/download
 ```
-Then install with:
+then `sudo pacman -Sy verbose-lang`.
+
+**Build & run:**
 ```bash
-sudo pacman -Sy verbose-lang
-```
-Or build & install locally from the repository using `makepkg`:
-```bash
-make pkg-arch
-sudo pacman -U packaging/arch/verbose-lang-*.pkg.tar.zst
-```
-
-### Build from Source & CLI Usage
-
-```bash
-# Cold-bootstrap ./verbose directly from checked-in verbose.ll using clang only (Stage 1 -> Stage 2 -> Stage 3 fixpoint)
-make bootstrap
-
-# Build & verify the self-hosted compiler (./verbose) via Stage 1 -> Stage 2 -> Stage 3 fixpoint
-# Uses existing ./verbose, `verbose` in PATH, BOOTSTRAP=/path/to/verbose, checked-in verbose.ll, or latest GitHub Release
-make build
-
-# Refresh checked-in target-neutral verbose.ll after compiler changes
-make bootstrap-ir
-
-# Compile and execute any .vb file with a main() function (default mode)
-./verbose your_file.vb
-
-# Link against C source/object files or system/static libraries (flags pass through to clang)
-./verbose tests/raylib/bouncing_ball.vb tests/raylib/raylib_headless_shim.c -lm
-./verbose tests/raylib/bouncing_ball.vb -lraylib -lm
-
-# Run built-in Test/Assert blocks (required for test files without a main() function)
-./verbose test tests/test_std_io.vb               # run a single test file
-./verbose test                                    # run all 48 tests/test_*.vb suites (`make test` runs them in parallel)
-./verbose test --bounds-check tests/test_bounds.vb # opt-in runtime bounds checking for debug/test builds
-./verbose --arena-strict your_file.vb             # fail the build if any created arena is never destroyed or transferred (opt-in; report prints on failure)
-
-# Enforce custom per-function stack frame budget (default: 64 KB hosted / 4 KB arm-m)
-./verbose --max-stack 16384 your_file.vb
-
-# Cross-compile for bare-metal ARM-M, Linux arm64, macOS arm64, or Windows x86-64 to object file
-./verbose --target arm-m -c your_file.vb -o your_file.o
-./verbose --target linux-arm64 -c your_file.vb -o your_file.o
-./verbose --target macos-arm64 -c your_file.vb -o your_file.o
-./verbose --target windows-x86_64 -c your_file.vb -o your_file.o
-
-# Compile and run a specific target (default: make build)
-make build
-
-# Install ./verbose globally (default: /usr/local/bin/verbose) or build release artifacts
-make install          # or: make install PREFIX=$HOME/.local
-make dist             # builds stripped platform binary in dist/ + dist/SHA256SUMS.txt
-
-# Run pure-VerBose test suites (zero Python!) — see TEST.md for full testing & C-linking guide
-make test             # runs ./verbose test
-make test-all         # Full pipeline: Stage 1-3 build fixpoint + make test
+make bootstrap     # cold-bootstrap ./verbose from verbose.ll (Stage 1→2→3 fixpoint)
+make build         # self-hosted fixpoint build + verify
+make test          # all 48 pure-VerBose suites (parallel)
+./verbose your_file.vb                    # compile & run
+./verbose --target arm-m -c f.vb -o f.o   # cross-compile to object
 ```
 
-### Compiler CLI Flags
-
-See **[FLAGS.md](FLAGS.md)** for the complete command-line interface flags and options reference.
-
----
-
-## Features
-
-All implemented language, memory, FFI, standard library, compiler, and tooling features are documented in **[FEATURES.md](FEATURES.md)**.
+All CLI flags: **[FLAGS.md](FLAGS.md)** · testing & C-linking: **[TEST.md](TEST.md)** · repo structure: **[LAYOUT.md](LAYOUT.md)**.
 
 ---
 
 ## Benchmarks
 
-VerBose-Lang ships a cross-language benchmark suite in [`benchmarks/`](benchmarks/) — 1:1 ports of the [benchLANG](https://github.com/GlebOlsen/benchLANG) workloads (primes below 8,000,000, naive `fib(43)`, 2048×2048 mandelbrot × 256 iterations), checksum-verified against a C reference. **All six languages** — VerBose (`clang -O2`), C (`clang -O2`), Zig (`-O ReleaseSafe`), Rust (`rustc -O`), Go (`go build`), Odin (`-o:speed`) — are measured on the same machine with identical workloads; best of 3 runs, stripped binary sizes. Lower is better.
+1:1 ports of the [benchLANG](https://github.com/GlebOlsen/benchLANG) workloads, checksum-verified against a C reference. All six languages are measured on the same machine with identical workloads — best of 3 runs, stripped binary sizes. Lower is better.
 
 | Benchmark | VerBose | C | Zig | Rust | Go | Odin |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -265,18 +129,18 @@ VerBose-Lang ships a cross-language benchmark suite in [`benchmarks/`](benchmark
 | Fib (fib 43) | 1.050 s · 14.5 KB | 0.953 s · 14.5 KB | 1.469 s · 565 KB | **0.952 s** · 342 KB | 1.811 s · 1.5 MB | **0.952 s** · 216 KB |
 | Mandelbrot (2048² × 256) | **0.422 s** · 14.5 KB | 0.665 s · 14.5 KB | 0.438 s · 565 KB | **0.421 s** · 342 KB | 0.425 s · 1.5 MB | **0.422 s** · 216 KB |
 
-VerBose is fastest on primes, effectively tied for fastest on mandelbrot (within noise of Rust/Go/Odin, beating C by 36%), and trails the best on fib by ~10% (the compiler-maturity gap — the naive exponential recursion dominates). Binaries are the smallest of the set: ~14.5 KB, tied with C, ~15× smaller than Odin's, ~105× smaller than Go's. Full methodology, toolchain versions, and the reproducible `cross.sh` runner (on the `bench-c-zig` branch) live in [BENCHMARKS.md](BENCHMARKS.md).
+VerBose is fastest on primes, effectively tied on mandelbrot, and ~10% behind the best on fib (the compiler-maturity gap) — with the smallest binaries of the set (~14.5 KB, tied with C). Full methodology, toolchain versions, and the reproducible `cross.sh` runner: **[BENCHMARKS.md](BENCHMARKS.md)**.
 
 ---
 
 ## Design Goals
 
 - Bootstrap minimally and stay 100% self-hosted.
-- Human-readable, brace-free, VisualBasic-inspired syntax that fits in your head.
+- Human-readable, brace-free, Visual Basic–inspired syntax that fits in your head.
 - Case-sensitive to eliminate C/DLL `Alias` boilerplate.
 - Fast as C/Rust with zero GC, native C-interop.
 - Deterministic memory (`Arena`, `Static`, `Heap`, raw `Pointer`).
-- Portable across LLVM targets — Linux (x86-64, arm64), macOS (arm64), Windows (x86-64), and bare-metal 32-bit ARM-M microcontrollers.
+- Portable across LLVM targets — up to bare-metal 32-bit ARM-M microcontrollers.
 
 ---
 
@@ -284,21 +148,32 @@ VerBose is fastest on primes, effectively tied for fastest on mandelbrot (within
 
 Official companion repositories built for VerBose-Lang `v0.18.4`:
 
-- **[verbose-raylib](https://github.com/thetrung/verbose-raylib)** — **100% pure VerBose-Lang** wrapper for Raylib 5.x/6.x (zero custom C shims!) with native ABI structs, 2D/3D math, color palettes, orbital camera helpers, pure-VerBose headless mock, and graphical demos.
-- **[verbose.nvim](https://github.com/thetrung/verbose.nvim)** — Neovim plugin with Tree-sitter grammar & queries, recursive `Include`-cached in-process LSP (completion, `gd`, hover, diagnostics), and `:VerboseInstall` latest compiler installer.
-- **[verbose-pkg](https://github.com/thetrung/verbose-pkg)** — Serverless Cargo-inspired package manager (`vpm v0.2.0`), written natively in VerBose-Lang with multithreaded `Async`/`Await` parallel `install`/`build`/`test`, `vpm run` argument forwarding, and git/path/`.vpkg.tar.gz` bundles.
-- **[verbose-tui](https://github.com/thetrung/verbose-tui)** — **100% pure VerBose-Lang** Ratatui-inspired zero-GC double-buffered 24-bit TrueColor TUI framework using direct POSIX `termios`/`ioctl`/`poll` FFI (zero `ncurses`, zero custom C shims) and Unicode widgets.
-- **[verbose-openSKP](https://github.com/thetrung/verbose-openSKP)** — VerBose-Lang + C ABI wrapper around vendored MIT OpenSKP for loading SketchUp `.skp` scenes (meshes, instanced hierarchy, materials, layers, scenes/pages) directly into flat RAM arrays.
-- **[verbose-viewSKP](https://github.com/thetrung/verbose-viewSKP)** — **100% pure VerBose-Lang** ZBrush-style multithreaded CPU Pixol + 2.5D Toon/Ink, Cook-Torrance GGX PBR, and 2-Level CPU BVH RayTracing `.skp` studio with 60 FPS GPU BBox / CPU monochrome line preview (`[F5]`), adjustable 2.5D Depth-of-Field focus blur (`[F6]`), progressive partial rendering (`[F7]`), draggable 3D lights, and object outliner (`verbose-openSKP` + `verbose-raylib` via `vpm`).
+- **[verbose-raylib](https://github.com/thetrung/verbose-raylib)** — 100% pure-VerBose Raylib 5.x/6.x wrapper, zero custom C shims.
+- **[verbose.nvim](https://github.com/thetrung/verbose.nvim)** — Tree-sitter grammar + in-process LSP + `:VerboseInstall` compiler installer.
+- **[verbose-pkg](https://github.com/thetrung/verbose-pkg)** — `vpm`, a serverless Cargo-inspired package manager written natively in VerBose.
+- **[verbose-tui](https://github.com/thetrung/verbose-tui)** — pure-VerBose Ratatui-inspired zero-GC 24-bit TrueColor TUI framework.
+- **[verbose-openSKP](https://github.com/thetrung/verbose-openSKP)** — VerBose + C ABI loader for SketchUp `.skp` scenes.
+- **[verbose-viewSKP](https://github.com/thetrung/verbose-viewSKP)** — pure-VerBose multithreaded CPU raytracing `.skp` studio (PBR, BVH, 2.5D toon).
 
 ---
 
-## Lesson Learned
+## Documentation
 
-See **[LESSON.md](LESSON.md)** for the full lessons learned from building and dogfooding the 6 ecosystem repositories.
+| File | What it covers |
+| --- | --- |
+| [FEATURES.md](FEATURES.md) | complete language, FFI, stdlib & tooling catalog |
+| [FLAGS.md](FLAGS.md) | every compiler CLI flag & option |
+| [LAYOUT.md](LAYOUT.md) | repository structure & directory descriptions |
+| [TEST.md](TEST.md) | testing, `Test`/`Assert` suites, C-linking guide |
+| [BENCHMARKS.md](BENCHMARKS.md) | cross-language benchmark methodology & results |
+| [TODO.md](TODO.md) | active roadmap & future extensions |
+| [LOGS.md](LOGS.md) | completed tasks & milestone history |
+| [STATE.md](STATE.md) | current project state |
+| [LESSON.md](LESSON.md) | lessons from building the 6 ecosystem repos |
+| [Wiki Tutorial](https://github.com/thetrung/verbose-lang/wiki/Tutorial) | full language tutorial + complete feature tour |
 
 ---
 
 ## Roadmap
 
-See **[TODO.md](TODO.md)** for the active roadmap and future extensions, and **[LOGS.md](LOGS.md)** for completed tasks and milestone history.
+Active work and future extensions live in **[TODO.md](TODO.md)**; milestone history in **[LOGS.md](LOGS.md)**.
