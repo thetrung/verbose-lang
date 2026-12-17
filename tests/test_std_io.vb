@@ -318,6 +318,19 @@ Test "fd-level I/O: open, write-all, seek, read, close"
       IoFdClose(roFd)
     End If
     Printf("[fdio-diag] path=%s\n", path)
+    ' Discriminator: open a brand-new file right here. If it succeeds, fd
+    ' allocation works and the failure is specific to `path` (ENOENT/EACCES);
+    ' if it also fails, the process has no fds left (EMFILE/ENFILE) or is
+    ' globally blocked. No new Declares — pure Io* tier.
+    Dim probePath(256) As Byte
+    MakeTmpPath(probePath, 256, "fdio_probe.bin")
+    IoRemoveFile(probePath)
+    Dim probeFd As Integer = IoFdOpen(probePath, IoO_WRONLY Or IoO_CREAT Or IoO_TRUNC, 420)
+    Printf("[fdio-diag] probe-new-file fd=%d\n", probeFd)
+    If probeFd >= 0 Then
+      IoFdClose(probeFd)
+      IoRemoveFile(probePath)
+    End If
   End If
   Assert fd >= 0
   Dim rb(16) As Byte
