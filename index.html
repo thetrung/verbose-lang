@@ -163,6 +163,7 @@
   <span class="k">Dim</span> scratch <span class="k">As</span> Arena = ArenaCreate(1024)
   <span class="k">Dim</span> pts() <span class="k">As</span> Vec2 = ArenaAlloc(<span class="k">ByRef</span> scratch, Vec2, 2)
   pts(0) = hero
+  ArenaDestroy(<span class="k">ByRef</span> scratch)
 
   <span class="c">' structured concurrency + string interpolation</span>
   <span class="k">Dim</span> job <span class="k">As</span> Task(Integer) = SquareAsync(9)
