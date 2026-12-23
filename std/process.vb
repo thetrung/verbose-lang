@@ -24,6 +24,11 @@ Declare Function fork() As Integer
 Declare Function execvp(file As Pointer, argv As Pointer) As Integer
 Declare Function waitpid(pid As Integer, status As Pointer, options As Integer) As Integer
 Declare Function kill(pid As Integer, sig As Integer) As Integer
+' signal(2) with an Integer handler slot: the C ABI passes a handler POINTER,
+' but on every supported target (SysV x86-64, AAPCS64, Win64 x64) it rides in
+' the same register class as an i64, so SIG_IGN=1 / SIG_DFL=0 / a function
+' address pass through unchanged. Verified empirically (SIGPIPE probe).
+Declare Function signal(sig As Integer, handler As Integer) As Integer
 Declare Function pipe(fds As Pointer) As Integer
 Declare Function dup2(oldfd As Integer, newfd As Integer) As Integer
 Declare Function access(path As Pointer, mode As Integer) As Integer
@@ -35,7 +40,10 @@ Declare Function getcwd(buf As Pointer, cap As Long) As Pointer
 ' --- constants (POSIX values; identical on Linux/macOS) ---
 Public Static PROC_SIGINT As Integer = 2
 Public Static PROC_SIGKILL As Integer = 9
+Public Static PROC_SIGPIPE As Integer = 13
 Public Static PROC_SIGTERM As Integer = 15
+Public Static PROC_SIGUSR1 As Integer = 10
+Public Static PROC_SIGUSR2 As Integer = 12
 Public Static PROC_WNOHANG As Integer = 1
 Public Static PROC_F_OK As Integer = 0
 Public Static PROC_X_OK As Integer = 1
@@ -156,3 +164,19 @@ End Function
 Public Function ProcGetCwd(buf As Pointer, cap As Long) As Boolean
   Return Not IsNull(getcwd(buf, cap))
 End Function
+
+' Ignore SIGPIPE process-wide (idempotent; call once at startup).
+'
+' A write() to a pipe whose reader is gone (a dead engine, a closed socket
+' peer) raises SIGPIPE, whose DEFAULT ACTION TERMINATES THE PROCESS — a
+' supervisor that checks write return codes never gets the chance: the
+' signal lands first. With SIG_IGN the write simply answers EPIPE (short
+' write / false) and the caller detects the dead peer normally.
+'
+' Found lifting the engine supervisor (verbose-engine): EngSendCtrl/EngRunEx
+' write QUIT/STOP/request bytes to the engine stdin; after a crash those
+' writes hit a closed pipe and would kill the whole server.
+Public Sub ProcIgnoreSigpipe()
+  ' SIG_IGN = 1; see the signal() Declare note above for the Integer slot.
+  signal(PROC_SIGPIPE, 1)
+End Sub
