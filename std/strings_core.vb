@@ -459,8 +459,17 @@ Public Function StrToDouble(s As Pointer) As Double
   End If
   Dim netExp As Integer = expVal - fracScale
   Dim val As Double = mant
-  If (val <> 0.0) And (netExp <> 0) Then
-    val = val * StrPow10(netExp)
+  If val <> 0.0 Then
+    If netExp < 0 Then
+      ' Divide by an exact power of ten: IEEE division rounds once, so
+      ' small decimals land on the correctly rounded double. Multiplying
+      ' by StrPow10(netExp) instead computes mant times 1 over 10 to the
+      ' k (two roundings), 1 ulp off for values like 2.675.
+      val = val / StrPow10(0 - netExp)
+    End If
+    If netExp > 0 Then
+      val = val * StrPow10(netExp)
+    End If
   End If
   If neg Then
     Return 0.0 - val
