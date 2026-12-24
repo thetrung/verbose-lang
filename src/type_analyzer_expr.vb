@@ -124,7 +124,7 @@ Public Function TaTypeOfExpr(id As Integer) As TypeInfo
     If TaHasPrivateGlobalOther(nPos, nLen) Or TaHasPrivateFuncOther(nPos, nLen) Then
       Printf("Semantic Type Error: Cannot access Private symbol '")
       PrintSlice(nPos, nLen)
-      Printf("' from included module\n")
+      Printf("' from included module (mark it Internal to share across files)\n")
       ta_errCount = ta_errCount + 1
       Return TaMakePrim(TyInt)
     End If
@@ -591,7 +591,7 @@ Public Function TaTypeOfExpr2(id As Integer) As TypeInfo
         If TaHasPrivateFuncOther(vp, vl) Then
           Printf("Semantic Type Error: Cannot access Private function '")
           PrintSlice(vp, vl)
-          Printf("' from included module\n")
+          Printf("' from included module (mark it Internal to share across files)\n")
           ta_errCount = ta_errCount + 1
           Return TaMakePrim(TyPointer)
         End If

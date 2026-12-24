@@ -47,6 +47,10 @@ Structure CgOpInfo
 End Structure
 Structure CgLocalSym
   Dim namePos, nameLen, slotReg, isIndirect, staticPlusOne, isVolatile As Integer, ty As TypeInfo
+  ' v0.19.0: function-level Dim scoping — 1 for Dim/Static declarations, which
+  ' survive block ends via CgCompactLocals; loop variables and Match payload
+  ' bindings (isDim = 0) stay block-local.
+  Dim isDim As Integer
 End Structure
 Structure CgStaticLocal
   Dim ty As TypeInfo, initNode, isVolatile As Integer

@@ -169,10 +169,6 @@ Public Function JsonDocNew(ByRef a As Arena, maxNodes As Integer) As JsonDoc
     cap = 4
   End If
   Dim pool() As JsonNode = ArenaAlloc(ByRef a, JsonNode, cap)
-  If IsNull(pool) Then
-    doc.errMsg = "arena out of memory"
-    Return doc
-  End If
   doc.nodes = pool
   doc.cap = cap
   doc.ok = True

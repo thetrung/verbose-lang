@@ -243,6 +243,13 @@ Public Function LexerLoadFile(ByRef arena As Arena, pathPos, pathLen As Integer)
           Case (c = 62) And (nc1 = 61) Then
             LxEmitTok(TkGe, pos, 2, 0, line)
             pos = pos + 2
+          Case (c = 60) And (nc1 = 60) Then
+            ' v0.19.0 C-style bitwise shift operators: << -> Shl, >> -> Shr
+            LxEmitTok(TkShl, pos, 2, 0, line)
+            pos = pos + 2
+          Case (c = 62) And (nc1 = 62) Then
+            LxEmitTok(TkShr, pos, 2, 0, line)
+            pos = pos + 2
           Case _ Then
             Match c With
               Case 40 Then LxEmitTok(TkLParen, pos, 1, 0, line)
@@ -257,6 +264,12 @@ Public Function LexerLoadFile(ByRef arena As Arena, pathPos, pathLen As Integer)
               Case 42 Then LxEmitTok(TkStar, pos, 1, 0, line)
               Case 47 Then LxEmitTok(TkSlash, pos, 1, 0, line)
               Case 38 Then LxEmitTok(TkAmp, pos, 1, 0, line)
+              ' v0.19.0 C-style bitwise operator sugar (lexer-level desugar onto
+              ' the existing And/Or/Xor/Not/Shl/Shr semantics; '&' stays string
+              ' concatenation as in VB, bitwise AND is the 'And' keyword)
+              Case 124 Then LxEmitTok(TkOr, pos, 1, 0, line)
+              Case 94 Then LxEmitTok(TkXor, pos, 1, 0, line)
+              Case 126 Then LxEmitTok(TkNot, pos, 1, 0, line)
               Case _ Then
                 Printf(MSG_LEX_UNEXPECTED_CHAR, c, line)
                 Return -1

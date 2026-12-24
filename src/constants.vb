@@ -1,7 +1,7 @@
 ' VerBose Self-Hosting Compiler (verbose) - Shared Diagnostics, Messages & LLVM IR Templates
 
 ' --- Compiler Version & CLI Driver Messages ---
-Public Static MSG_CLI_VERSION As Pointer = "verbose 0.18.4 (VerBose-Lang Self-Hosted Compiler)\n"
+Public Static MSG_CLI_VERSION As Pointer = "verbose 0.19.0 (VerBose-Lang Self-Hosted Compiler)\n"
 Public Static MSG_CLI_USAGE As Pointer = "Usage: verbose <filename>.vb [options]\n" &
   "       verbose test [file.vb | dir] [options]\n" &
   "  test         Run built-in Test/Assert blocks in a .vb file or directory (default: tests)\n" &
@@ -68,7 +68,7 @@ Public Static MSG_PARSE_EXPECT = "verbose parse error: expected token %s, got %s
 Public Static MSG_TA_ARRAY_SIZE_POS = "Semantic Type Error: Array size must be greater than 0\n",
   MSG_TA_PRIVATE_TYPE = "Semantic Type Error: Cannot access Private type '",
   MSG_TA_UNKNOWN_TYPE = "Semantic Type Error: Unknown type '",
-  MSG_TA_FROM_MOD_SUFFIX = "' from included module\n",
+  MSG_TA_FROM_MOD_SUFFIX = "' from included module (mark it Internal to share across files)\n",
   MSG_TA_BYREF_LVALUE = "Semantic Type Error: ByRef argument must be a variable, struct field, or array element\n",
   MSG_TA_INDEX_INT = "Semantic Type Error: Array index must be an integer type\n",
   MSG_TA_INDEX_NON_ARR = "Semantic Type Error: Cannot index non-array, non-pointer expression\n",

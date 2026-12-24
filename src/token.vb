@@ -134,6 +134,9 @@ Public Enum TokenKind
 
   ' Codegen tags on Declare prototypes (v0.18.3)
   TkNotTailCall = 124
+
+  ' v0.19.0: Internal visibility keyword (Public/Private/Internal triad)
+  TkInternal = 125
 End Enum
 
 Public Structure Token
@@ -157,6 +160,7 @@ Public Function TokenKindName(kind As Integer) As String
     Case TkInclude Then Return "Include"
     Case TkPublic Then Return "Public"
     Case TkPrivate Then Return "Private"
+    Case TkInternal Then Return "Internal"
     Case TkDeclare Then Return "Declare"
     Case TkStructure Then Return "Structure"
     Case TkEnum Then Return "Enum"

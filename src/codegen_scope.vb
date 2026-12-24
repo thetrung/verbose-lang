@@ -48,6 +48,21 @@ Public Sub CgResetScopes()
   cg_scopeDeferBase(0) = 0
   cg_nextScopeId = 1
 End Sub
+Public Sub CgCompactLocals(baseIdx As Integer)
+  ' v0.19.0: function-level Dim scoping. At a block end, keep only the
+  ' Dim/Static declarations registered inside the block (their allocas are
+  ' hoisted to the entry block, so the IR stays valid) and drop block-local
+  ' symbols (For loop variables, Match payload bindings). Mirrors the TA's
+  ' TaCompactLocals so both symbol tables stay in sync.
+  Dim w As Integer = baseIdx
+  For i = baseIdx To cg_localCount - 1 Do
+    If cg_locals(i).isDim = 1 Then
+      cg_locals(w) = cg_locals(i)
+      w = w + 1
+    End If
+  End For
+  cg_localCount = w
+End Sub
 Public Sub CgPushScope()
   If cg_inDeferEmit > 0 Then
     Return

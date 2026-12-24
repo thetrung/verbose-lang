@@ -29,6 +29,11 @@ Structure TaFuncInfo
 End Structure
 Structure TaLocalSym
   Dim namePos, nameLen As Integer, ty As TypeInfo
+  ' v0.19.0: function-level Dim scoping. scopeId = block scope the local was
+  ' declared in (drives the shadow-vs-redeclare rule); isDim = 1 for Dim/Static
+  ' declarations, which survive block ends (compacted to function scope) while
+  ' loop variables and Match payload bindings stay block-local.
+  Dim scopeId, isDim As Integer
 End Structure
 Structure TaLabelInfo
   Dim namePos, nameLen, scopeId, deferCnt, totalDefers As Integer

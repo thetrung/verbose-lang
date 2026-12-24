@@ -167,9 +167,6 @@ End Function
 Public Function StrCopy(ByRef a As Arena, s As Pointer) As Pointer
   Dim n As Integer = StrLen(s)
   Dim dst As Pointer = ArenaAllocBytes(ByRef a, n + 1)
-  If IsNull(dst) Then
-    Return 0
-  End If
   If Not IsNull(s) Then
     For i = 0 To n - 1 Do
       dst(i) = s(i)
@@ -196,9 +193,6 @@ Public Function StrSubstr(ByRef a As Arena, s As Pointer, start As Integer, leng
     take = avail
   End If
   Dim dst As Pointer = ArenaAllocBytes(ByRef a, take + 1)
-  If IsNull(dst) Then
-    Return 0
-  End If
   For i = 0 To take - 1 Do
     dst(i) = s(st + i)
   End For
@@ -209,9 +203,6 @@ Public Function StrConcat(ByRef a As Arena, aStr As Pointer, bStr As Pointer) As
   Dim lenA As Integer = StrLen(aStr)
   Dim lenB As Integer = StrLen(bStr)
   Dim dst As Pointer = ArenaAllocBytes(ByRef a, lenA + lenB + 1)
-  If IsNull(dst) Then
-    Return 0
-  End If
   If Not IsNull(aStr) Then
     For i = 0 To lenA - 1 Do
       dst(i) = aStr(i)
@@ -261,9 +252,6 @@ End Function
 Public Function StrToUpper(ByRef a As Arena, s As Pointer) As Pointer
   Dim n As Integer = StrLen(s)
   Dim dst As Pointer = ArenaAllocBytes(ByRef a, n + 1)
-  If IsNull(dst) Then
-    Return 0
-  End If
   If Not IsNull(s) Then
     For i = 0 To n - 1 Do
       Dim c As Integer = ByteAt(s, i)
@@ -281,9 +269,6 @@ End Function
 Public Function StrToLower(ByRef a As Arena, s As Pointer) As Pointer
   Dim n As Integer = StrLen(s)
   Dim dst As Pointer = ArenaAllocBytes(ByRef a, n + 1)
-  If IsNull(dst) Then
-    Return 0
-  End If
   If Not IsNull(s) Then
     For i = 0 To n - 1 Do
       Dim c As Integer = ByteAt(s, i)
@@ -500,9 +485,6 @@ Public Function IntToStr(ByRef a As Arena, n As Integer) As Pointer
     total = total + 1
   End If
   Dim dst As Pointer = ArenaAllocBytes(ByRef a, total + 1)
-  If IsNull(dst) Then
-    Return 0
-  End If
   Dim pos As Integer = 0
   If neg Then
     dst(0) = 45

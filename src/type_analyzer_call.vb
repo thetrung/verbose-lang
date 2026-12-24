@@ -475,7 +475,7 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
   If TaHasPrivateFuncOther(nPos, nLen) Then
     Printf("Semantic Type Error: Cannot access Private function '")
     PrintSlice(nPos, nLen)
-    Printf("' from included module\n")
+    Printf("' from included module (mark it Internal to share across files)\n")
     ta_errCount = ta_errCount + 1
     Return TaMakePrim(TyInt)
   End If

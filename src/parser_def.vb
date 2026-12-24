@@ -77,7 +77,7 @@ Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
     PAdvance()
     PSkipNewlines()
     Dim dK As Integer = PPeekKind()
-    If (dK = TkStructure) Or (dK = TkEnum) Or (dK = TkStatic) Or (dK = TkDeclare) Or (dK = TkFunction) Or (dK = TkSub) Or (dK = TkOperator) Or (dK = TkPublic) Or (dK = TkPrivate) Or (dK = TkAsync) Or (dK = TkVolatile) Then
+    If (dK = TkStructure) Or (dK = TkEnum) Or (dK = TkStatic) Or (dK = TkDeclare) Or (dK = TkFunction) Or (dK = TkSub) Or (dK = TkOperator) Or (dK = TkPublic) Or (dK = TkPrivate) Or (dK = TkInternal) Or (dK = TkAsync) Or (dK = TkVolatile) Then
       defLine = g_tokens(p_pos).line
     Else
       Dim dn As Integer = NewNode(NdDescription)
@@ -97,6 +97,15 @@ Public Sub PParseDefInto(defBuf() As Integer, ByRef defCount As Integer)
     If PPeekKind() = TkPrivate Then
       vis = 2
       PAdvance()
+    Else
+      ' v0.19.0: Internal — third visibility level. Mechanically Public today
+      ' (no package boundary exists yet; everything is Include), but marks the
+      ' intent "shared across the files of this program". Private stays
+      ' file-local; a future vpm/Import boundary will enforce it.
+      If PPeekKind() = TkInternal Then
+        vis = 3
+        PAdvance()
+      End If
     End If
   End If
 

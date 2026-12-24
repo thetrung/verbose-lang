@@ -86,7 +86,8 @@ Public Sub CgEmitStmt(id As Integer)
       isIndirect = isInd,
       staticPlusOne = sid + 1,
       isVolatile = cg_staticLocals(sid).isVolatile,
-      ty = ty
+      ty = ty,
+      isDim = 1
     )
     cg_localCount = cg_localCount + 1
     Return
@@ -110,7 +111,8 @@ Public Sub CgEmitStmt(id As Integer)
       slotReg = slot,
       isIndirect = isInd,
       isVolatile = isVol,
-      ty = ty
+      ty = ty,
+      isDim = 1
     )
     cg_localCount = cg_localCount + 1
 
@@ -308,7 +310,7 @@ Public Sub CgEmitStmt(id As Integer)
     End If
     CgPopScope()
     cg_deferCount = savedD1
-    cg_localCount = saved1
+    CgCompactLocals(saved1)
 
     fprintf(cg_out, "L%d:\n", lElse)
     cg_blockEnded = 0
@@ -325,7 +327,7 @@ Public Sub CgEmitStmt(id As Integer)
     End If
     CgPopScope()
     cg_deferCount = savedD2
-    cg_localCount = saved2
+    CgCompactLocals(saved2)
 
     If thenEnded And elseEnded Then
       cg_blockEnded = 1
@@ -373,7 +375,7 @@ Public Sub CgEmitStmt(id As Integer)
     cg_loopDepth = cg_loopDepth - 1
     CgPopScope()
     cg_deferCount = savedD
-    cg_localCount = saved
+    CgCompactLocals(saved)
     fprintf(cg_out, "L%d:\n", lEnd)
     cg_blockEnded = 0
     Return
@@ -390,6 +392,7 @@ Public Sub CgEmitStmt(id As Integer)
 
     Dim saved As Integer = cg_localCount
     Dim slot As Integer = -1
+    Dim loopSym As Integer = 0
     Dim existing As Integer = CgFindLocal(g_nodes(id).intVal, g_nodes(id).lenVal)
     If existing >= 0 Then
       slot = cg_locals(existing).slotReg
@@ -404,6 +407,7 @@ Public Sub CgEmitStmt(id As Integer)
         ty = intTy
       )
       cg_localCount = cg_localCount + 1
+      loopSym = 1
     End If
     fprintf(cg_out, "  store i32 %%r%d, ptr %%r%d, align 4\n", s32, slot)
     fprintf(cg_out, "  br label %%L%d\n", lCond)
@@ -438,7 +442,7 @@ Public Sub CgEmitStmt(id As Integer)
     cg_loopDepth = cg_loopDepth - 1
     CgPopScope()
     cg_deferCount = savedD
-    cg_localCount = savedBody
+    CgCompactLocals(savedBody)
 
     fprintf(cg_out, "L%d:\n", lInc)
     cg_blockEnded = 0
@@ -451,7 +455,13 @@ Public Sub CgEmitStmt(id As Integer)
 
     fprintf(cg_out, "L%d:\n", lEnd)
     cg_blockEnded = 0
-    cg_localCount = saved
+    ' Drop the loop-variable symbol (block-local); keep compacted Dim entries.
+    If loopSym = 1 Then
+      For i = saved + 1 To cg_localCount - 1 Do
+        cg_locals(i - 1) = cg_locals(i)
+      End For
+      cg_localCount = cg_localCount - 1
+    End If
     Return
   End If
   If k = NdWith Then
@@ -473,7 +483,7 @@ Public Sub CgEmitStmt(id As Integer)
     End If
     CgPopScope()
     cg_deferCount = savedD
-    cg_localCount = savedW
+    CgCompactLocals(savedW)
     cg_withDepth = cg_withDepth - 1
     Return
   End If
@@ -701,7 +711,7 @@ Public Sub CgEmitStmt2(id As Integer)
         End If
         CgPopScope()
         cg_deferCount = savedD
-        cg_localCount = savedB
+        CgCompactLocals(savedB)
         If Not hasUncondWild Then
           fprintf(cg_out, "L%d:\n", lNext)
           cg_blockEnded = 0
@@ -834,7 +844,7 @@ Public Sub CgEmitStmt2(id As Integer)
       End If
       CgPopScope()
       cg_deferCount = savedD
-      cg_localCount = savedB
+      CgCompactLocals(savedB)
       If Not hasUncondWild Then
         fprintf(cg_out, "L%d:\n", lNext)
         cg_blockEnded = 0

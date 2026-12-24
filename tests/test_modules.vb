@@ -41,3 +41,8 @@ Test "08_circular_include_err.vb — Detect and reject circular Include cycle"
   Assert RunVb("tests/modules/08_circular_include_err.vb", "") <> 0
   Assert OutHas("Circular Include detected")
 End Test
+
+Test "09_internal_shared.vb — Internal members are visible across included files"
+  Assert RunVb("tests/modules/09_internal_shared.vb", "") = 0
+  Assert OutHas("internal=10 seed=21 via=2")
+End Test

@@ -19,6 +19,34 @@ Public Function TaPushScope() As Integer
   End If
   Return prev
 End Function
+Public Sub TaCompactLocals(baseIdx As Integer)
+  ' v0.19.0: function-level Dim scoping. At a block end, keep only the
+  ' Dim/Static declarations registered inside the block (function-level
+  ' visibility, VB.NET semantics) and drop block-local symbols (loop
+  ' variables, Match payload bindings). Order is preserved, so shadowing
+  ' still resolves to the most recent declaration.
+  Dim w As Integer = baseIdx
+  For i = baseIdx To ta_localCount - 1 Do
+    If ta_locals(i).isDim = 1 Then
+      ta_locals(w) = ta_locals(i)
+      w = w + 1
+    End If
+  End For
+  ta_localCount = w
+End Sub
+Public Function TaFindSameScopeLocal(nPos, nLen As Integer) As Integer
+  ' v0.19.0: scope-aware duplicate check for function-level Dim scoping.
+  ' Returns the index of a same-name local declared in the current block
+  ' scope (a true redeclaration -> error), or -1 when only other-scope
+  ' entries exist (shadowing, allowed) or no entry exists.
+  Dim found As Integer = -1
+  For i = 0 To ta_localCount - 1 Do
+    If SlicesEqual(ta_locals(i).namePos, ta_locals(i).nameLen, nPos, nLen) And (ta_locals(i).scopeId = ta_curScopeId) Then
+      found = i
+    End If
+  End For
+  Return found
+End Function
 Public Function TaFindLabel(pos, slen As Integer) As Integer
   For i = 0 To ta_labelCount - 1 Do
     If SlicesEqual(ta_labels(i).namePos, ta_labels(i).nameLen, pos, slen) Then

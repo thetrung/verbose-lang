@@ -192,12 +192,12 @@ Public Function GmResolveTypeSpec(rawKind, rawInner, arrLen, nPos, nLen, taStart
       If GmHasPrivateStructTmplOther(nPos, nLen) Then
         Printf("Generic Error: Cannot instantiate Private generic structure '")
         PrintSlice(nPos, nLen)
-        Printf("' from included module\n")
+        Printf("' from included module (mark it Internal to share across files)\n")
       Else
         If GmHasPrivateUnionTmplOther(nPos, nLen) Then
           Printf("Generic Error: Cannot instantiate Private generic union '")
           PrintSlice(nPos, nLen)
-          Printf("' from included module\n")
+          Printf("' from included module (mark it Internal to share across files)\n")
         Else
           Printf("Generic Error: Unknown generic structure or union '")
           PrintSlice(nPos, nLen)

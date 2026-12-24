@@ -33,9 +33,6 @@ Public Function IntVecNew(ByRef a As Arena, cap As Integer) As IntVec
     Return empty
   End If
   Dim buf() As Integer = ArenaAlloc(ByRef a, Integer, cap)
-  If IsNull(buf) Then
-    Return empty
-  End If
   Dim v As IntVec With ( data = buf, length = 0, cap = cap )
   Return v
 End Function
@@ -163,9 +160,6 @@ Public Function PtrVecNew(ByRef a As Arena, cap As Integer) As PtrVec
     Return empty
   End If
   Dim buf() As Pointer = ArenaAlloc(ByRef a, Pointer, cap)
-  If IsNull(buf) Then
-    Return empty
-  End If
   Dim v As PtrVec With ( data = buf, length = 0, cap = cap )
   Return v
 End Function
@@ -244,9 +238,6 @@ Public Function IntRingNew(ByRef a As Arena, cap As Integer) As IntRing
     Return empty
   End If
   Dim buf() As Integer = ArenaAlloc(ByRef a, Integer, cap)
-  If IsNull(buf) Then
-    Return empty
-  End If
   Dim r As IntRing With ( data = buf, head = 0, tail = 0, count = 0, cap = cap )
   Return r
 End Function
@@ -328,17 +319,8 @@ Public Function IntMapNew(ByRef a As Arena, cap As Integer) As IntMap
     Return empty
   End If
   Dim kBuf() As Integer = ArenaAlloc(ByRef a, Integer, cap)
-  If IsNull(kBuf) Then
-    Return empty
-  End If
   Dim vBuf() As Integer = ArenaAlloc(ByRef a, Integer, cap)
-  If IsNull(vBuf) Then
-    Return empty
-  End If
   Dim sBuf As Pointer = ArenaAllocBytes(ByRef a, cap)
-  If IsNull(sBuf) Then
-    Return empty
-  End If
   Dim m As IntMap With ( keys = kBuf, vals = vBuf, states = sBuf, count = 0, cap = cap )
   Return m
 End Function
@@ -473,9 +455,6 @@ Public Function VecNew(Of T)(ByRef a As Arena, cap As Integer) As Vec(Of T)
     Return empty
   End If
   Dim buf() As T = ArenaAlloc(ByRef a, T, cap)
-  If IsNull(buf) Then
-    Return empty
-  End If
   Return Vec(Of T) With ( data = buf, length = 0, cap = cap )
 End Function
 
@@ -536,9 +515,6 @@ Public Function RingNew(Of T)(ByRef a As Arena, cap As Integer) As Ring(Of T)
     Return empty
   End If
   Dim buf() As T = ArenaAlloc(ByRef a, T, cap)
-  If IsNull(buf) Then
-    Return empty
-  End If
   Return Ring(Of T) With ( data = buf, head = 0, tail = 0, count = 0, cap = cap )
 End Function
 
@@ -595,9 +571,6 @@ Public Function BufferNew(Of T)(ByRef a As Arena, cap As Integer) As Buffer(Of T
     Return empty
   End If
   Dim buf() As T = ArenaAlloc(ByRef a, T, cap)
-  If IsNull(buf) Then
-    Return empty
-  End If
   Return Buffer(Of T) With ( data = buf, head = 0, count = 0, cap = cap )
 End Function
 

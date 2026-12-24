@@ -90,7 +90,7 @@ Public Sub TaCheckStmt(id As Integer)
   If k = NdDim Then
     Dim nPos As Integer = g_nodes(id).intVal
     Dim nLen As Integer = g_nodes(id).lenVal
-    If TaFindLocal(nPos, nLen) >= 0 Then
+    If TaFindSameScopeLocal(nPos, nLen) >= 0 Then
       Printf("Semantic Type Error: Variable '")
       PrintSlice(nPos, nLen)
       Printf("' is already declared\n")
@@ -148,14 +148,14 @@ Public Sub TaCheckStmt(id As Integer)
       End If
     End If
     TaAccountStackLocal(nPos, nLen, ty)
-    ta_locals(ta_localCount) = TaLocalSym With ( namePos = nPos, nameLen = nLen, ty = ty )
+    ta_locals(ta_localCount) = TaLocalSym With ( namePos = nPos, nameLen = nLen, ty = ty, scopeId = ta_curScopeId, isDim = 1 )
     ta_localCount = ta_localCount + 1
     Return
   End If
   If k = NdStaticDim Then
     Dim nPos As Integer = g_nodes(id).intVal
     Dim nLen As Integer = g_nodes(id).lenVal
-    If TaFindLocal(nPos, nLen) >= 0 Then
+    If TaFindSameScopeLocal(nPos, nLen) >= 0 Then
       Printf("Semantic Type Error: Variable '")
       PrintSlice(nPos, nLen)
       Printf("' is already declared\n")
@@ -175,7 +175,7 @@ Public Sub TaCheckStmt(id As Integer)
         ta_errCount = ta_errCount + 1
       End If
     End If
-    ta_locals(ta_localCount) = TaLocalSym With ( namePos = nPos, nameLen = nLen, ty = ty )
+    ta_locals(ta_localCount) = TaLocalSym With ( namePos = nPos, nameLen = nLen, ty = ty, scopeId = ta_curScopeId, isDim = 1 )
     ta_localCount = ta_localCount + 1
     Return
   End If
@@ -320,7 +320,7 @@ Public Sub TaCheckStmt(id As Integer)
     End While
     ta_curScopeId = prevScope1
     ta_curDeferTotal = savedTot1
-    ta_localCount = savedLocals
+    TaCompactLocals(savedLocals)
     Dim savedTot2 As Integer = ta_curDeferTotal
     Dim prevScope2 As Integer = TaPushScope()
     i = 0
@@ -330,7 +330,7 @@ Public Sub TaCheckStmt(id As Integer)
     End While
     ta_curScopeId = prevScope2
     ta_curDeferTotal = savedTot2
-    ta_localCount = savedLocals
+    TaCompactLocals(savedLocals)
     Return
   End If
   If k = NdWhile Then
@@ -353,7 +353,7 @@ Public Sub TaCheckStmt(id As Integer)
     ta_loopDepth = ta_loopDepth - 1
     ta_curScopeId = prevScope
     ta_curDeferTotal = savedTot
-    ta_localCount = savedLocals
+    TaCompactLocals(savedLocals)
     Return
   End If
   If k = NdFor Then
@@ -366,7 +366,7 @@ Public Sub TaCheckStmt(id As Integer)
     Dim savedLocals As Integer = ta_localCount
     Dim savedTot As Integer = ta_curDeferTotal
     Dim prevScope As Integer = TaPushScope()
-    ta_locals(ta_localCount) = TaLocalSym With ( namePos = g_nodes(id).intVal, nameLen = g_nodes(id).lenVal, ty = TaMakePrim(TyInt) )
+    ta_locals(ta_localCount) = TaLocalSym With ( namePos = g_nodes(id).intVal, nameLen = g_nodes(id).lenVal, ty = TaMakePrim(TyInt), scopeId = ta_curScopeId )
     ta_localCount = ta_localCount + 1
     ta_loopDepth = ta_loopDepth + 1
     For i = 0 To g_nodes(id).childCount - 1 Do
@@ -375,7 +375,7 @@ Public Sub TaCheckStmt(id As Integer)
     ta_loopDepth = ta_loopDepth - 1
     ta_curScopeId = prevScope
     ta_curDeferTotal = savedTot
-    ta_localCount = savedLocals
+    TaCompactLocals(savedLocals)
     Return
   End If
   If k = NdWith Then
@@ -403,7 +403,7 @@ Public Sub TaCheckStmt(id As Integer)
       End For
       ta_curScopeId = prevScope
       ta_curDeferTotal = savedTot
-      ta_localCount = savedLocals
+      TaCompactLocals(savedLocals)
       ta_withDepth = ta_withDepth - 1
     End If
     Return
@@ -602,7 +602,7 @@ Public Sub TaCheckStmt2(id As Integer)
         End For
         ta_curScopeId = prevScope
         ta_curDeferTotal = savedTot
-        ta_localCount = savedLocals
+        TaCompactLocals(savedLocals)
       End For
 
       If Not hasWild Then
@@ -657,7 +657,7 @@ Public Sub TaCheckStmt2(id As Integer)
       End For
       ta_curScopeId = prevScope
       ta_curDeferTotal = savedTot
-      ta_localCount = savedLocals
+      TaCompactLocals(savedLocals)
     End For
     Return
   End If

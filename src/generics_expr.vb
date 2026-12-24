@@ -75,7 +75,7 @@ Public Function GmProcessExpr(srcId, doClone As Integer, ByRef outTy As GmType) 
         If GmHasPrivateFuncTmplOther(nPos, nLen) Then
           Printf("Generic Error: Cannot instantiate Private generic function '")
           PrintSlice(nPos, nLen)
-          Printf("' from included module\n")
+          Printf("' from included module (mark it Internal to share across files)\n")
         Else
           Printf("Generic Error: Unknown generic function '")
           PrintSlice(nPos, nLen)
@@ -699,7 +699,7 @@ Public Function GmProcessExpr2(srcId As Integer, doClone As Integer, id As Integ
       If GmHasPrivateStructTmplOther(nPos, nLen) Or GmHasPrivateFuncTmplOther(nPos, nLen) Then
         Printf("Generic Error: Cannot instantiate Private generic symbol '")
         PrintSlice(nPos, nLen)
-        Printf("' from included module\n")
+        Printf("' from included module (mark it Internal to share across files)\n")
       Else
         Printf("Generic Error: Unknown generic function or structure '")
         PrintSlice(nPos, nLen)

@@ -53,10 +53,6 @@ Public Function IoReadFile(ByRef a As Arena, path As Pointer) As IoBuf
 
   Dim fsize As Long = fsizeLong
   Dim buf As Pointer = ArenaAllocBytes(ByRef a, fsize + 1)
-  If IsNull(buf) Then
-    Fclose(fp)
-    Return IoFailBuf()
-  End If
 
   If fsize > 0 Then
     Dim nread As Long = Fread(buf, 1, fsizeLong, fp)
@@ -225,9 +221,6 @@ Public Function IoReadLine(ByRef a As Arena, fp As Pointer) As IoBuf
         If (length + 1) >= curCap Then
           Dim newCap As Integer = curCap * 2
           Dim nextBuf As Pointer = ArenaAllocBytes(ByRef a, newCap)
-          If IsNull(nextBuf) Then
-            Return IoFailBuf()
-          End If
           Dim i As Integer = 0
           While i < length Do
             nextBuf(i) = curBuf(i)
@@ -253,9 +246,6 @@ Public Function IoReadLine(ByRef a As Arena, fp As Pointer) As IoBuf
 
   If Not inArena Then
     Dim outBuf As Pointer = ArenaAllocBytes(ByRef a, length + 1)
-    If IsNull(outBuf) Then
-      Return IoFailBuf()
-    End If
     Dim j As Integer = 0
     While j < length Do
       outBuf(j) = curBuf(j)

@@ -85,9 +85,6 @@ Public Function JsonStrEqBytes(a As Pointer, aLen As Integer, b As Pointer, bLen
 End Function
 Public Function JsonCopyBytes(ByRef a As Arena, src As Pointer, n As Integer) As Pointer
   Dim dst As Pointer = ArenaAllocBytes(ByRef a, n + 1)
-  If IsNull(dst) Then
-    Return 0
-  End If
   If (Not IsNull(src)) And (n > 0) Then
     For i = 0 To n - 1 Do
       dst(i) = src(i)
@@ -228,10 +225,6 @@ Public Function JpParseRawString(ByRef a As Arena, ByRef doc As JsonDoc, ByRef p
 
   Dim rawLen As Integer = scan - startPos
   Dim dst As Pointer = ArenaAllocBytes(ByRef a, rawLen + 1)
-  If IsNull(dst) Then
-    JpFail(ByRef doc, ByRef p, "arena out of memory")
-    Return False
-  End If
 
   Dim w As Integer = 0
   While p.pos < scan Do
