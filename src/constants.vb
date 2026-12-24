@@ -1,7 +1,7 @@
 ' VerBose Self-Hosting Compiler (verbose) - Shared Diagnostics, Messages & LLVM IR Templates
 
 ' --- Compiler Version & CLI Driver Messages ---
-Public Static MSG_CLI_VERSION As Pointer = "verbose 0.20.0 (VerBose-Lang Self-Hosted Compiler)\n"
+Public Static MSG_CLI_VERSION As Pointer = "verbose 0.21.0 (VerBose-Lang Self-Hosted Compiler)\n"
 Public Static MSG_CLI_USAGE As Pointer = "Usage: verbose <filename>.vb [options]\n" &
   "       verbose test [file.vb | dir] [options]\n" &
   "  test         Run built-in Test/Assert blocks in a .vb file or directory (default: tests)\n" &
@@ -19,6 +19,7 @@ Public Static MSG_CLI_USAGE As Pointer = "Usage: verbose <filename>.vb [options]
   "  -c, --emit-obj Compile to object file (.o) via clang -c (skip linking & run)\n" &
   "  --target <t> Target: linux-x86_64, linux-arm64, macos-arm64, windows-x86_64, arm-m\n" &
   "  --no-run     Compile binary with clang without executing it\n" &
+  "  --incremental Cache by source+flags hash; reuse prior .ll/binary on hit\n" &
   "  -I <dir>     Add module Include search directory\n" &
   "  -o <path>    Specify output binary path (or .ll path with --emit-only)\n" &
   "  -l<lib>      Link external C library (e.g. -lm, -lraylib)\n" &

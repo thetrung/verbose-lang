@@ -134,6 +134,49 @@ Public Function LexerLoadFile(ByRef arena As Arena, pathPos, pathLen As Integer)
             LxEmitTok(TkNewline, pos, 1, 0, line)
           End If
         Else
+          If kw = TkImport Then
+          ' Import ModuleA (v0.21.0): bare module name, .vb appended.
+          ' Same resolution order as Include (current file dir, -I dirs, CWD)
+          ' and same load (diamond-once, circular detection, modId).
+          ' Explicit module boundary marker on top of raw Include; visibility
+          ' rules are unchanged (Public/Internal program-wide, Private file-local).
+          While (pos < fileEnd) And ((g_srcPool(pos) = 32) Or (g_srcPool(pos) = 9)) Do
+            pos = pos + 1
+          End While
+          Dim modStart As Integer = pos
+          While (pos < fileEnd) And LxIsAlnum(g_srcPool(pos)) Do
+            pos = pos + 1
+          End While
+          Dim modLen As Integer = pos - modStart
+          If modLen > 0 Then
+            Dim candStart As Integer = g_srcPoolLen
+            Dim ci As Integer = 0
+            While ci < modLen Do
+              g_srcPool(g_srcPoolLen) = g_srcPool(modStart + ci)
+              g_srcPoolLen = g_srcPoolLen + 1
+              ci = ci + 1
+            End While
+            g_srcPool(g_srcPoolLen) = 46
+            g_srcPoolLen = g_srcPoolLen + 1
+            g_srcPool(g_srcPoolLen) = 118
+            g_srcPoolLen = g_srcPoolLen + 1
+            g_srcPool(g_srcPoolLen) = 98
+            g_srcPoolLen = g_srcPoolLen + 1
+            Dim candLen As Integer = modLen + 3
+            Dim resLen As Integer = 0
+            Dim resPos As Integer = LxResolveIncludePath(pathPos, pathLen, candStart, candLen, ByRef resLen)
+            If resPos < 0 Then
+              Return -1
+            End If
+            If LexerLoadFile(ByRef arena, resPos, resLen) < 0 Then
+              Return -1
+            End If
+            LxEmitTok(TkNewline, pos, 1, 0, line)
+          Else
+            Printf(MSG_LEX_INC_NOT_FOUND, "")
+            Return -1
+          End If
+        Else
           ' Line continuation: a trailing "_" at end of line joins with the next line
           Dim isCont As Boolean = False
           If (idLen = 1) And (g_srcPool(idStart) = 95) Then
@@ -160,6 +203,7 @@ Public Function LexerLoadFile(ByRef arena As Arena, pathPos, pathLen As Integer)
           If Not isCont Then
             LxEmitTok(kw, idStart, idLen, 0, line)
           End If
+        End If
         End If
       Case LxIsDigit(c) Then
         Dim nStart As Integer = pos

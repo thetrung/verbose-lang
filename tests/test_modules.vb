@@ -46,3 +46,18 @@ Test "09_internal_shared.vb — Internal members are visible across included fil
   Assert RunVb("tests/modules/09_internal_shared.vb", "") = 0
   Assert OutHas("internal=10 seed=21 via=2")
 End Test
+
+Test "10_import_bare.vb — Import ModuleA resolves ModuleA.vb in current dir"
+  Assert RunVb("tests/modules/10_import_bare.vb", "") = 0
+  Assert OutHas("importbare=42 pt=13,24")
+End Test
+
+Test "11_import_search_dir.vb — Import ModuleA resolves via -I search directory"
+  Assert RunVb("tests/modules/11_import_search_dir.vb", "-I tests/modules/common") = 0
+  Assert OutHas("importdir=25")
+End Test
+
+Test "12_import_missing_err.vb — Reject Import of a missing module"
+  Assert RunVb("tests/modules/12_import_missing_err.vb", "") <> 0
+  Assert OutHas("Included file not found")
+End Test

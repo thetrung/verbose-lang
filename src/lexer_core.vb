@@ -86,6 +86,7 @@ End Function
 Public Function LxClassifyKeyword(pos, slen As Integer) As Integer
   Match With
     Case SliceEqualsStr(pos, slen, "Include", 7) Then Return TkInclude
+    Case SliceEqualsStr(pos, slen, "Import", 6) Then Return TkImport
     Case SliceEqualsStr(pos, slen, "Public", 6) Then Return TkPublic
     Case SliceEqualsStr(pos, slen, "Private", 7) Then Return TkPrivate
     Case SliceEqualsStr(pos, slen, "Internal", 8) Then Return TkInternal

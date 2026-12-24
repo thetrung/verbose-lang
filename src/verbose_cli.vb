@@ -10,12 +10,14 @@ Declare Function fflush(fp As Pointer) As Integer
 Declare Function snprintf(buf As Pointer, sz As Long, fmt As Pointer, ...) As Integer
 Declare Function getenv(name As Pointer) As Pointer
 Declare Function strstr(haystack, needle As Pointer) As Pointer
+Declare Function fwrite(buf As Pointer, size As Long, count As Long, fp As Pointer) As Long
 Public Static cli_hostTarget As Integer = -1
 Public Static cli_maxStackOverride As Long = -1
 Public Static cli_boundsCheck As Integer = 0
 Public Static cli_debugInfo As Integer = 0
 Public Static cli_arenaReport As Integer = 0
 Public Static cli_arenaStrict As Integer = 0
+Public Static cli_incremental As Integer = 0
 Public Function CliParseNonNegLong(s As Pointer) As Long
   If IsNull(s) Or (s(0) = 0) Then
     Return -1
@@ -206,6 +208,90 @@ Public Sub CliPrintFile(path As Pointer)
   End While
   fclose(fp)
 End Sub
+' --incremental (v0.21.0): CLI cache. Hash = FNV-1a over the whole
+' loaded source pool (entry + every Include/Import, in load order) mixed
+' with target/flags/output/extra inputs. Stored as decimal in
+' "<llPath>.inc". On hit, parse/TA/codegen/clang are skipped and the
+' existing binary is run (or .ll/object returned). Any source, flag,
+' target, or extra-input change invalidates the cache. testMode and
+' diagnostic modes (--ast/--ir/--ta) never use the cache.
+Public Function CliPathExists(path As Pointer) As Boolean
+  Dim fp As Pointer = Fopen(path, "rb")
+  If IsNull(fp) Then
+    Return False
+  End If
+  fclose(fp)
+  Return True
+End Function
+Public Function CliIncMixInt(ByRef h As Integer, v As Integer) As Integer
+  h = (h Xor v) * 16777619
+  h = (h Xor (v Shr 16)) * 16777619
+  Return h
+End Function
+Public Function CliIncMixStr(ByRef h As Integer, s As Pointer) As Integer
+  If Not IsNull(s) Then
+    Dim i As Integer = 0
+    While s(i) <> 0 Do
+      h = (h Xor (Integer(s(i)) And 255)) * 16777619
+      i = i + 1
+    End While
+  End If
+  h = (h Xor 10) * 16777619
+  Return h
+End Function
+Public Function CliIncComputeHash(inPath As Pointer, testMode, showAst, showIr, showTa, skipTa, emitOnly, emitObj, noRun, targetId As Integer, outPath As Pointer, extraInputs() As Pointer, extraInputCount As Integer, clangFlags() As Pointer, clangFlagCount As Integer) As Integer
+  Dim h As Integer = 2166136261
+  Dim i As Integer = 0
+  While i < g_srcPoolLen Do
+    h = (h Xor (Integer(g_srcPool(i)) And 255)) * 16777619
+    i = i + 1
+  End While
+  CliIncMixInt(ByRef h, targetId)
+  CliIncMixInt(ByRef h, emitOnly)
+  CliIncMixInt(ByRef h, emitObj)
+  CliIncMixInt(ByRef h, noRun)
+  CliIncMixInt(ByRef h, testMode)
+  CliIncMixInt(ByRef h, skipTa)
+  CliIncMixInt(ByRef h, cli_boundsCheck)
+  CliIncMixInt(ByRef h, cli_debugInfo)
+  CliIncMixInt(ByRef h, cli_arenaStrict)
+  CliIncMixInt(ByRef h, cli_arenaReport)
+  CliIncMixInt(ByRef h, Integer(cli_maxStackOverride))
+  CliIncMixStr(ByRef h, inPath)
+  CliIncMixStr(ByRef h, outPath)
+  For i = 0 To extraInputCount - 1 Do
+    CliIncMixStr(ByRef h, extraInputs(i))
+  End For
+  For i = 0 To clangFlagCount - 1 Do
+    CliIncMixStr(ByRef h, clangFlags(i))
+  End For
+  ' Mask to positive so decimal write/read round-trips (CliIncReadHash
+  ' parses digits only).
+  Return h And 2147483647
+End Function
+Public Function CliIncReadHash(cachePath As Pointer) As Integer
+  Dim fp As Pointer = Fopen(cachePath, "rb")
+  If IsNull(fp) Then
+    Return -1
+  End If
+  Dim val As Integer = 0
+  Dim ch As Integer = Getc(fp)
+  While (ch >= 48) And (ch <= 57) Do
+    val = val * 10 + (ch - 48)
+    ch = Getc(fp)
+  End While
+  fclose(fp)
+  Return val
+End Function
+Public Sub CliIncWriteHash(cachePath As Pointer, h As Integer)
+  Dim buf(32) As Byte
+  snprintf(buf, 32, "%d", h)
+  Dim fp As Pointer = Fopen(cachePath, "w")
+  If Not IsNull(fp) Then
+    fwrite(buf, 1, Long(strlen(buf)), fp)
+    fclose(fp)
+  End If
+End Sub
 Public Function CliIsDir(path As Pointer) As Boolean
   Dim cmd(1024) As Byte
   Dim pos As Integer = 0
@@ -236,6 +322,107 @@ Public Function RunSingleTarget(inPath As Pointer, testMode, showAst, showIr, sh
   If tokCount < 0 Then
     ArenaDestroy(ByRef arena)
     Return 1
+  End If
+
+  ' --incremental cache check (lexing only; skips parse/TA/codegen/clang)
+  Dim hostTgt As Integer = CliDetectHostTarget()
+  Dim effEmitObj As Integer = emitObj
+  Dim effNoRun As Integer = noRun
+  If targetId = TgtArmM Then
+    If emitOnly = 0 Then
+      effEmitObj = 1
+    End If
+    effNoRun = 1
+  Else
+    If targetId <> hostTgt Then
+      effNoRun = 1
+    End If
+  End If
+  Dim baseBuf(512), llPathBuf(512), binPathBuf(512), cacheBuf(512) As Byte
+  CliStripVbExt(inPath, baseBuf, 512)
+  Dim llPos = 0, cleanupLl = 0, cleanupBin = 0, pid = getpid() As Integer
+  If (emitOnly = 1) And (Not IsNull(outPath)) Then
+    CliAppendStr(llPathBuf, ByRef llPos, 512, outPath)
+  Else
+    If (testMode = 1) And (emitOnly = 0) Then
+      snprintf(llPathBuf, 512, "%s/vb_test_%d.ll", CliTempDir(), pid)
+      cleanupLl = 1
+    Else
+      CliAppendStr(llPathBuf, ByRef llPos, 512, baseBuf)
+      CliAppendStr(llPathBuf, ByRef llPos, 512, ".ll")
+    End If
+  End If
+  Dim binPos As Integer = 0
+  If Not IsNull(outPath) Then
+    CliAppendStr(binPathBuf, ByRef binPos, 512, outPath)
+  Else
+    If effEmitObj = 1 Then
+      CliAppendStr(binPathBuf, ByRef binPos, 512, baseBuf)
+      CliAppendStr(binPathBuf, ByRef binPos, 512, ".o")
+    Else
+      If testMode = 1 Then
+        If targetId = TgtWindowsX64 Then
+          snprintf(binPathBuf, 512, "%s/vb_test_%d.exe", CliTempDir(), pid)
+        Else
+          snprintf(binPathBuf, 512, "%s/vb_test_%d", CliTempDir(), pid)
+        End If
+        If effNoRun = 0 Then
+          cleanupBin = 1
+        End If
+      Else
+        CliAppendStr(binPathBuf, ByRef binPos, 512, baseBuf)
+        If (targetId = TgtWindowsX64) And (Not CliHasSuffix(binPathBuf, ".exe")) Then
+          CliAppendStr(binPathBuf, ByRef binPos, 512, ".exe")
+        End If
+      End If
+    End If
+  End If
+  Dim incHash As Integer = 0
+  Dim incHit As Integer = 0
+  If (cli_incremental = 1) And (testMode = 0) And (showAst = 0) And (showIr = 0) And (showTa = 0) Then
+    incHash = CliIncComputeHash(inPath, testMode, showAst, showIr, showTa, skipTa, emitOnly, emitObj, noRun, targetId, outPath, extraInputs, extraInputCount, clangFlags, clangFlagCount)
+    Dim cPos As Integer = 0
+    CliAppendStr(cacheBuf, ByRef cPos, 512, llPathBuf)
+    CliAppendStr(cacheBuf, ByRef cPos, 512, ".inc")
+    If (CliIncReadHash(cacheBuf) = incHash) And CliPathExists(llPathBuf) Then
+      If (emitOnly = 1) Or (effEmitObj = 1) Or (effNoRun = 1) Or CliPathExists(binPathBuf) Then
+        incHit = 1
+      End If
+    End If
+    If incHit = 1 Then
+      Printf("[incremental] cache hit: %s\n", llPathBuf)
+      ArenaDestroy(ByRef arena)
+      If (emitOnly = 1) Or (effEmitObj = 1) Or (effNoRun = 1) Then
+        Return 0
+      End If
+      Dim runBuf(1024) As Byte
+      Dim runPos As Integer = 0
+      If Not CliHasSlash(binPathBuf) Then
+        Dim relBuf(520) As Byte
+        Dim relPos As Integer = 0
+        If hostTgt = TgtWindowsX64 Then
+          CliAppendStr(relBuf, ByRef relPos, 520, ".\\")
+        Else
+          CliAppendStr(relBuf, ByRef relPos, 520, "./")
+        End If
+        CliAppendStr(relBuf, ByRef relPos, 520, binPathBuf)
+        CliAppendQuoted(runBuf, ByRef runPos, 1024, relBuf)
+      Else
+        CliAppendQuoted(runBuf, ByRef runPos, 1024, binPathBuf)
+      End If
+      Dim execRc As Integer = system(runBuf)
+      If execRc <> 0 Then
+        If hostTgt = TgtWindowsX64 Then
+          Return execRc
+        End If
+        Dim exitCode As Integer = (execRc Shr 8) And 255
+        If exitCode = 0 Then
+          Return 1
+        End If
+        Return exitCode
+      End If
+      Return 0
+    End If
   End If
 
   AstInit(ByRef arena)
@@ -287,37 +474,9 @@ Public Function RunSingleTarget(inPath As Pointer, testMode, showAst, showIr, sh
   CgSetDebugInfo(cli_debugInfo)
   CgSetTarget(targetId)
 
-  ' Cross-target execution/linking rules
-  Dim hostTgt As Integer = CliDetectHostTarget()
-  Dim effEmitObj As Integer = emitObj
-  Dim effNoRun As Integer = noRun
-  If targetId = TgtArmM Then
-    If emitOnly = 0 Then
-      effEmitObj = 1
-    End If
-    effNoRun = 1
-  Else
-    If targetId <> hostTgt Then
-      effNoRun = 1
-    End If
-  End If
-
-  ' Determine .ll and binary output paths
-  Dim baseBuf(512), llPathBuf(512) As Byte
-  CliStripVbExt(inPath, baseBuf, 512)
-  Dim llPos = 0, cleanupLl = 0, cleanupBin = 0, pid = getpid() As Integer
-
-  If (emitOnly = 1) And (Not IsNull(outPath)) Then
-    CliAppendStr(llPathBuf, ByRef llPos, 512, outPath)
-  Else
-    If (testMode = 1) And (emitOnly = 0) Then
-      snprintf(llPathBuf, 512, "%s/vb_test_%d.ll", CliTempDir(), pid)
-      cleanupLl = 1
-    Else
-      CliAppendStr(llPathBuf, ByRef llPos, 512, baseBuf)
-      CliAppendStr(llPathBuf, ByRef llPos, 512, ".ll")
-    End If
-  End If
+  ' Cross-target execution/linking rules and output paths were computed
+  ' in the --incremental cache check above (hostTgt/effEmitObj/effNoRun,
+  ' baseBuf/llPathBuf/binPathBuf, llPos/cleanupLl/cleanupBin/pid).
 
   Dim rc As Integer = EmitProgramToFile(ByRef arena, progRoot, llPathBuf)
   ' --arena-strict: treat unpaired ArenaCreate sites (created arena never
@@ -352,35 +511,14 @@ Public Function RunSingleTarget(inPath As Pointer, testMode, showAst, showIr, sh
   End If
 
   If emitOnly = 1 Then
-    Return 0
-  End If
-
-  ' Determine output binary or object path
-  Dim binPathBuf(512) As Byte
-  Dim binPos As Integer = 0
-  If Not IsNull(outPath) Then
-    CliAppendStr(binPathBuf, ByRef binPos, 512, outPath)
-  Else
-    If effEmitObj = 1 Then
-      CliAppendStr(binPathBuf, ByRef binPos, 512, baseBuf)
-      CliAppendStr(binPathBuf, ByRef binPos, 512, ".o")
-    Else
-      If testMode = 1 Then
-        If targetId = TgtWindowsX64 Then
-          snprintf(binPathBuf, 512, "%s/vb_test_%d.exe", CliTempDir(), pid)
-        Else
-          snprintf(binPathBuf, 512, "%s/vb_test_%d", CliTempDir(), pid)
-        End If
-        If effNoRun = 0 Then
-          cleanupBin = 1
-        End If
-      Else
-        CliAppendStr(binPathBuf, ByRef binPos, 512, baseBuf)
-        If (targetId = TgtWindowsX64) And (Not CliHasSuffix(binPathBuf, ".exe")) Then
-          CliAppendStr(binPathBuf, ByRef binPos, 512, ".exe")
-        End If
-      End If
+    ' Arena already destroyed above: reuse incHash captured at cache check.
+    If (cli_incremental = 1) And (incHash <> 0) Then
+      Dim cPos2 As Integer = 0
+      CliAppendStr(cacheBuf, ByRef cPos2, 512, llPathBuf)
+      CliAppendStr(cacheBuf, ByRef cPos2, 512, ".inc")
+      CliIncWriteHash(cacheBuf, incHash)
     End If
+    Return 0
   End If
 
   ' Build clang command (-O0 -g when debug info enabled, else -O2)
@@ -430,6 +568,13 @@ Public Function RunSingleTarget(inPath As Pointer, testMode, showAst, showIr, sh
     End If
     Printf(MSG_CLI_CLANG_STATUS, clangRc)
     Return 1
+  End If
+
+  If (cli_incremental = 1) And (incHash <> 0) Then
+    Dim cPos3 As Integer = 0
+    CliAppendStr(cacheBuf, ByRef cPos3, 512, llPathBuf)
+    CliAppendStr(cacheBuf, ByRef cPos3, 512, ".inc")
+    CliIncWriteHash(cacheBuf, incHash)
   End If
 
   If (effEmitObj = 1) Or (effNoRun = 1) Then

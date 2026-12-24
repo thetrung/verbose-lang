@@ -59,6 +59,7 @@ Public Function main(argc As Integer, argv() As Pointer) As Integer
       Case "--emit-only" Then emitOnly = 1
       Case "-c", "--emit-obj" Then emitObj = 1
       Case "--no-run" Then noRun = 1
+      Case "--incremental" Then cli_incremental = 1
       Case "--target" Then
         If (i + 1) >= argc Then
           Printf(MSG_CLI_ERR_TARGET_ARG)

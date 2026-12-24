@@ -22,6 +22,7 @@ Command-line interface options and usage reference for `./verbose`.
 | `-g`, `--debug` | Emit LLVM DWARF debug metadata (`!DICompileUnit`, `!DIFile`, `!DISubprogram`, `!DILocation`) mapping instructions to `.vb` files & line numbers, and compile with `clang -O0 -g` for GDB/LLDB debugging |
 | `--emit-only` | Emit LLVM IR (`.ll`) only; skip `clang` compilation and execution |
 | `--no-run` | Compile native executable with `clang`, skip execution |
+| `--incremental` | Cache by source+flags hash (`<ll>.inc`); reuse prior `.ll`/binary on hit, full compile on any change (never in `test` mode or `--ast`/`--ir`/`--ta`) |
 | `-o <path>` | Output binary path (or `.ll` path with `--emit-only`, or `.o` path with `-c`) |
 | `-I <dir>` / `-I<dir>` | Add `Include` module search directory (current working directory `.` is searched as fallback) |
 | `-l<lib>` / `-L<dir>` / `-W<flag>` | Forward linker/warning flags to `clang` (e.g. `-lm`, `-lraylib`) |

@@ -137,6 +137,9 @@ Public Enum TokenKind
 
   ' v0.19.0: Internal visibility keyword (Public/Private/Internal triad)
   TkInternal = 125
+
+  ' v0.21.0: Import ModuleA (bare module name, .vb appended, -I search)
+  TkImport = 126
 End Enum
 
 Public Structure Token
@@ -161,6 +164,7 @@ Public Function TokenKindName(kind As Integer) As String
     Case TkPublic Then Return "Public"
     Case TkPrivate Then Return "Private"
     Case TkInternal Then Return "Internal"
+    Case TkImport Then Return "Import"
     Case TkDeclare Then Return "Declare"
     Case TkStructure Then Return "Structure"
     Case TkEnum Then Return "Enum"
