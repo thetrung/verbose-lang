@@ -37,6 +37,24 @@ Sharpen the axe before the qwen4 rewrite: every milestone feeds these back. Orde
 
 Future roadmap items will be tracked here as they are scoped._
 
+## Battle-test feedback — verbose-qwen4 (2026-12-24)
+
+Issues hit while building the verbose-qwen4 parity port (T1/T2 gates green, T3 live-GPU parity gate in progress). Ordered by pain, decisions from the user 2026-12-24 folded in.
+
+1. **Private across includes (duplication tax)** — included modules cannot reach each other's `Private` members, so helpers get duplicated or Public-ified across files (serve.vb / stream.vb / wire_engine.vb). Proposal A: privacy domain = include-tree (Private enforced per top-level Include root, all files of one program share it; external packages still sealed). Proposal B: an `Internal` keyword for opt-in cross-file sharing. Decision pending.
+2. **`Dim` scoping** — a `Dim` inside a `While`/`If` body is invisible after the block (later references fail to compile); variables had to be hoisted with comments. Direction: function-level visibility (VB.NET semantics — declared in a block, visible for the rest of the function), inner blocks may shadow. Closures can layer on later. Decision pending.
+3. **Arena OOM consistency** — user: "very important to fix first". Most paths print + exit(1) (arena runtime trap); some std functions return null instead (e.g. `StrSubstr` on OOM). Must be ONE model. Recommendation: trap everywhere, never return null silently (null invites unchecked deref; a server should die loudly on arena exhaustion). Alternative: checked Option-based allocs everywhere (graceful degradation, bigger API churn). Decision pending.
+4. **Pointer type friction** — every raw-memory access is `PtrRead(p, Long, off)` + manual Integer/Long casts; digit parsers clamp by hand. (`ByRef` is orthogonal — call-site binding sugar since v0.18.0, not a pointer type.) Proposal: generic `Ptr(Of T)` Structure over Pointer with `.Read(off)` / `.Write(off, v)` — monomorphized (zero runtime cost), gives `*int`/`*char` ergonomics, no ABI change. User alternative for FFI: carry the pointee size in the signature (Declare prototypes already do per-target via `c_long` etc.).
+5. **Std gaps force hand-rolling** — user rule: never hand-roll what std/ or the ecosystem libs should provide; refine std instead. Two gaps found: (a) no string→value map — verbose-tokenizer hand-rolls a string hash (candidate: std/collections.vb); (b) no slice-level JSON access — `JsonParseWithCap` has a 400k DOM cap, so the tokenizer loader hand-bracket-matches the `added_tokens` slice (candidate: `JsonParseSlice` in std/json.vb — bracket-match one range, parse only that). Then de-hand-roll the consumers.
+6. **Callback context** — `FuncPtr` signatures are fixed with no user/ctx arg, so engine state lives in file statics behind one lock (g_ps/g_ns). Add a ctx-carrying callback type alongside `FuncPtr` (no breaking change); must be tested against `Async`/`Await` — user: "should have done/tested it since Async/Await".
+7. **Build ergonomics / project setup** — verbose-qwen4 was set up as 9 sibling repos + hand-written `-I` chains in the makefile. `vpm` (verbose-pkg 0.1.0, installed) already covers this: path deps, staged `.vpkg/include`, parallel build, workspace members. Action: migrate verbose-qwen4 to vpm (adoption task, not a compiler feature). Note: vpm parallelizes across members/deps but there is still no incremental compile within one compile.
+8. **Smaller items** —
+   - `<<` / `>>`: not operators. Verified 2026-12-24: `x << 2` lexes as two `<` and dies with "unexpected token Lt in primary" (no silent misread). Fix: lexer recognizes `<<`/`>>` and emits a diagnostic suggesting `Shl`/`Shr` (no syntax change).
+   - `ElseIf`: stays DROPPED (2026-12-12 decision; `Match With` ladder + `Else If` chains covered it fine in practice; adding it would force re-vamping existing `Else If` code).
+   - `Printf` block-buffering: live logs need `stdbuf -o0`. Fix: line-buffered stdout when writing to a TTY, or a flush variant/flag.
+   - Unreliable binary exit codes: simple cases verified fine (parse error → RC 1, 2026-12-24); user suspects the same root as (3) Arena OOM — investigate together.
+   - Compiler hang: two `verbose` processes sat at 100% CPU ~5.7 h compiling a small smoke test (2026-12-24, zero output, killed by hand). Needs a repro, identification of the hanging pass, and a watchdog/timeout + diagnostic.
+
 ## Extensions
 
 _All completed ecosystem extensions (`verbose-raylib`, `verbose.nvim`, `verbose-pkg`, `verbose-tui`, `verbose-openSKP`, `verbose-viewSKP`, `verbose-sqlite3`, `verbose-curl`) have been moved to **[LOGS.md](LOGS.md)**._
