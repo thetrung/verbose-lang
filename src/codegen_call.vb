@@ -502,6 +502,9 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
       j = j + 1
     End While
     fprintf(cg_out, ")\n")
+    If (CgPrintfLitEndsNewline(id, 1) = 1) And (cg_isFreestanding = 0) Then
+      fprintf(cg_out, "  call i32 @fflush(ptr null)\n")
+    End If
     outTy = TypeInfo With ( kind = TyInt, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
     Return r
   End If

@@ -73,7 +73,7 @@ End Structure
 Public Static cg_out, cg_saved_out, cg_alloca_fp, cg_body_fp As Pointer, cg_curRetTy As TypeInfo
 Public Static cg_reg = 1, cg_lbl = 1, cg_usesArena = 0, cg_usesAssert = 0, cg_usesStrConcat = 0, cg_usesStrInterp = 0, cg_usesStrEq = 0, cg_usesAsync = 0, cg_boundsCheck = 0, cg_usesBoundsCheck = 0, cg_debugInfo = 0, cg_emittedExit = 0, cg_emittedFflush = 0, cg_emittedStrLen = 0, cg_trapDeclEmitted = 0, cg_blockEnded = 0, cg_testMode = 0, cg_inTestFn = 0, cg_testCount = 0, cg_curModId = 0 As Integer
 Public Static cg_target = 0, cg_ptrSize = 8, cg_ptrAlign = 8, cg_isFreestanding = 0 As Integer
-Public Static cg_usesPrintf = 0, cg_usesMalloc = 0, cg_usesCalloc = 0, cg_usesRealloc = 0, cg_usesFree = 0, cg_usesFopen = 0, cg_usesGetc = 0, cg_usesPutc = 0, cg_usesFclose = 0, cg_usesFseek = 0, cg_usesFtell = 0, cg_usesFread = 0, cg_usesFwrite = 0, cg_usesRemove = 0, cg_usesStrLen = 0, cg_usesGetEnv = 0 As Integer
+Public Static cg_usesPrintf = 0, cg_usesPrintfFlush = 0, cg_usesMalloc = 0, cg_usesCalloc = 0, cg_usesRealloc = 0, cg_usesFree = 0, cg_usesFopen = 0, cg_usesGetc = 0, cg_usesPutc = 0, cg_usesFclose = 0, cg_usesFseek = 0, cg_usesFtell = 0, cg_usesFread = 0, cg_usesFwrite = 0, cg_usesRemove = 0, cg_usesStrLen = 0, cg_usesGetEnv = 0 As Integer
 Public Sub CgSetTestMode(enabled As Integer)
   cg_testMode = enabled
 End Sub

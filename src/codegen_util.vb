@@ -49,6 +49,7 @@ Public Sub CgResetEmitCounters()
   cg_usesAsync = 0
   cg_blockEnded = 0
   cg_usesPrintf = 0
+  cg_usesPrintfFlush = 0
   cg_usesMalloc = 0
   cg_usesCalloc = 0
   cg_usesRealloc = 0

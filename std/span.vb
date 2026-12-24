@@ -81,6 +81,38 @@ Public Function SpanSub(Of T)(s As Span(Of T), start, count As Long) As Span(Of 
 End Function
 
 ' =============================================================================
+' Ptr(Of T): typed raw pointer (v0.20.0)
+' =============================================================================
+' A pointer that carries its pointee type, so reads/writes need no explicit
+' type argument and no manual SizeOf/offset arithmetic (the element index is
+' scaled by SizeOf(T) internally). This replaces the raw
+' PtrRead(PtrAdd(buf, Long(i) * 8), Long) + manual casts pattern. Unlike
+' Span(Of T) there is no length/bounds check — the caller guarantees the
+' index is valid. PtrFrom needs an explicit (Of T) (no inference source);
+' PtrLoad/PtrStore/PtrAt infer T from the Ptr(Of T) receiver.
+' =============================================================================
+
+Public Structure Ptr(Of T)
+  Dim data As Pointer
+End Structure
+
+Public Function PtrFrom(Of T)(p As Pointer) As Ptr(Of T)
+  Return Ptr(Of T) With ( data = p )
+End Function
+
+Public Function PtrLoad(Of T)(p As Ptr(Of T), idx As Long) As T
+  Return PtrRead(PtrAdd(p.data, idx * Long(SizeOf(T))), T)
+End Function
+
+Public Sub PtrStore(Of T)(p As Ptr(Of T), idx As Long, v As T)
+  PtrWrite(PtrAdd(p.data, idx * Long(SizeOf(T))), T, v)
+End Sub
+
+Public Function PtrAt(Of T)(p As Ptr(Of T), idx As Long) As Ptr(Of T)
+  Return Ptr(Of T) With ( data = PtrAdd(p.data, idx * Long(SizeOf(T))) )
+End Function
+
+' =============================================================================
 ' ByteSpan
 ' =============================================================================
 

@@ -243,6 +243,35 @@ Public Function CgRegisterString(srcPos As Integer, srcLen As Integer) As Intege
   cg_strCount = cg_strCount + 1
   Return idx
 End Function
+' True when a Printf call's format is a string literal ending in \n
+' (or a raw newline byte). useOp=1 reads the registered string table
+' (emission phase); useOp=0 reads the raw token fields (prescan phase).
+Public Function CgPrintfLitEndsNewline(callId As Integer, useOp As Integer) As Integer
+  If g_nodes(callId).childCount < 1 Then
+    Return 0
+  End If
+  Dim first As Integer = g_kids(g_nodes(callId).firstChild)
+  If g_nodes(first).kind <> NdStrLit Then
+    first = g_nodes(first).left
+  End If
+  If g_nodes(first).kind <> NdStrLit Then
+    Return 0
+  End If
+  Dim sp As Integer = g_nodes(first).intVal
+  Dim sl As Integer = g_nodes(first).lenVal
+  If useOp = 1 Then
+    sp = cg_strs(g_nodes(first).op).srcPos
+    sl = cg_strs(g_nodes(first).op).srcLen
+  End If
+  If (sl >= 2) And ((g_srcPool(sp + sl - 2) And 255) = 92) And ((g_srcPool(sp + sl - 1) And 255) = 110) Then
+    Return 1
+  End If
+  If (sl >= 1) And ((g_srcPool(sp + sl - 1) And 255) = 10) Then
+    Return 1
+  End If
+  Return 0
+End Function
+
 Public Sub CgCollectStrings(id As Integer)
   If id < 0 Then
     Return
@@ -326,6 +355,9 @@ Public Sub CgCollectStrings(id As Integer)
     End If
     If SliceEqualsStr(cnPos, cnLen, "Printf", 6) Then
       cg_usesPrintf = 1
+      If CgPrintfLitEndsNewline(id, 0) = 1 Then
+        cg_usesPrintfFlush = 1
+      End If
     End If
     If SliceEqualsStr(cnPos, cnLen, "Malloc", 6) Then
       cg_usesMalloc = 1

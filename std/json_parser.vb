@@ -214,6 +214,128 @@ Public Function JsonParse(ByRef a As Arena, src As Pointer) As JsonDoc
   End If
   Return JsonParseWithCap(ByRef a, src, est)
 End Function
+
+' JsonFindValueEnd: find the end of the JSON value starting at the first
+' non-whitespace character at or after start. Returns the offset just past
+' the value's last character, or -1 if the value is malformed or
+' unterminated. Pure byte scan (no DOM, no allocation); handles strings
+' with escapes and bracket nesting.
+Public Function JsonFindValueEnd(src As Pointer, start As Integer) As Integer
+  If IsNull(src) Or (start < 0) Then
+    Return -1
+  End If
+  Dim len As Integer = StrLen(src)
+  Dim i As Integer = start
+  While (i < len) And (ByteAt(src, i) = 32 Or ByteAt(src, i) = 9 Or ByteAt(src, i) = 10 Or ByteAt(src, i) = 13) Do
+    i = i + 1
+  End While
+  If i >= len Then
+    Return -1
+  End If
+  Dim c As Integer = ByteAt(src, i)
+  If c = 34 Then
+    ' String value: scan to the closing quote, honouring backslash escapes.
+    i = i + 1
+    While i < len Do
+      Dim b As Integer = ByteAt(src, i)
+      If b = 92 Then
+        i = i + 2
+      Else
+        If b = 34 Then
+          Return i + 1
+        End If
+        i = i + 1
+      End If
+    End While
+    Return -1
+  End If
+  If (c = 123) Or (c = 91) Then
+    ' Bracketed value: track depth, skipping string contents.
+    Dim depth As Integer = 0
+    Dim inStr As Boolean = False
+    While i < len Do
+      Dim b As Integer = ByteAt(src, i)
+      If inStr Then
+        If b = 92 Then
+          i = i + 2
+        Else
+          If b = 34 Then
+            inStr = False
+          End If
+          i = i + 1
+        End If
+      Else
+        If b = 34 Then
+          inStr = True
+          i = i + 1
+        Else
+          If (b = 123) Or (b = 91) Then
+            depth = depth + 1
+            i = i + 1
+          Else
+            If (b = 125) Or (b = 93) Then
+              depth = depth - 1
+              i = i + 1
+              If depth = 0 Then
+                Return i
+              End If
+            Else
+              i = i + 1
+            End If
+          End If
+        End If
+      End If
+    End While
+    Return -1
+  End If
+  If (c = 45) Or (c >= 48) And (c <= 57) Or (c = 116) Or (c = 102) Or (c = 110) Then
+    ' Scalar (number / true / false / null): scan until a value terminator.
+    While (i < len) And (ByteAt(src, i) <> 32) And (ByteAt(src, i) <> 9) And (ByteAt(src, i) <> 10) And (ByteAt(src, i) <> 13) And (ByteAt(src, i) <> 44) And (ByteAt(src, i) <> 125) And (ByteAt(src, i) <> 93) Do
+      i = i + 1
+    End While
+    Return i
+  End If
+  Return -1
+End Function
+
+' JsonParseSlice: parse exactly one JSON value from src[start..endPos)
+' (endPos = the result of JsonFindValueEnd, or any position where the value
+' ends exactly). The node cap is proportional to the slice, so a huge
+' document with one small slice of interest parses without a whole-document
+' cap (the JsonParseWithCap 400k-node workaround). Trailing content
+' outside the slice is ignored; the value must consume the slice exactly.
+Public Function JsonParseSlice(ByRef a As Arena, src As Pointer, start, endPos As Integer) As JsonDoc
+  Dim doc As JsonDoc = JsonDocNew(ByRef a, ((endPos - start) / 2) + 8)
+  If Not doc.ok Then
+    Return doc
+  End If
+  If IsNull(src) Or (start < 0) Or (endPos < start) Or (endPos > StrLen(src)) Then
+    doc.ok = False
+    doc.errMsg = "invalid slice range"
+    Return doc
+  End If
+  Dim p As JsonParser With (
+    src = src,
+    srcLen = endPos,
+    pos = start,
+    depth = 0,
+    maxDepth = 64
+  )
+  Dim rootId As Integer = JpParseValue(ByRef a, ByRef doc, ByRef p)
+  If (rootId < 0) Or (Not doc.ok) Then
+    doc.ok = False
+    doc.root = -1
+    Return doc
+  End If
+  JpSkipWs(ByRef p)
+  If p.pos <> endPos Then
+    JpFail(ByRef doc, ByRef p, "slice does not end at value boundary")
+    doc.root = -1
+    Return doc
+  End If
+  doc.root = rootId
+  Return doc
+End Function
 Public Function JsonIsValid(ByRef doc As JsonDoc, id As Integer) As Boolean
   If IsNull(doc.nodes) Then
     Return False

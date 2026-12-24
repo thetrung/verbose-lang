@@ -443,6 +443,10 @@ Public Function EmitProgramToFile(ByRef arena As Arena, progRoot As Integer, out
   If ((cg_isFreestanding = 0) Or (cg_usesPrintf = 1)) And (Not CgHasExtern("printf", 6)) Then
     fprintf(cg_out, "declare i32 @printf(ptr, ...)\n")
   End If
+  If (cg_usesPrintfFlush = 1) And (cg_isFreestanding = 0) And (Not CgHasExtern("fflush", 6)) Then
+    fputs("declare i32 @fflush(ptr)\n", cg_out)
+    cg_emittedFflush = 1
+  End If
   If ((cg_isFreestanding = 0) Or (cg_usesMalloc = 1)) And (Not CgHasExtern("malloc", 6)) Then
     fprintf(cg_out, "declare ptr @malloc(i32)\n")
   End If

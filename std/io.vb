@@ -185,6 +185,13 @@ Public Sub IoPrint(s As Pointer)
   fflush(0)
 End Sub
 
+' FlushStdout: flush stdout explicitly (v0.20.0). Printf with a
+' newline-terminated literal format flushes automatically; use this for
+' dynamic formats or partial lines that must appear immediately.
+Public Sub FlushStdout()
+  fflush(0)
+End Sub
+
 Public Sub IoPrintLn(s As Pointer)
   If Not IsNull(s) Then
     Printf("%s\n", s)
