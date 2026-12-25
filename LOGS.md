@@ -2,6 +2,8 @@
 
 Historical log of finished tasks and completed roadmap milestones for **VerBose-Lang**. For open roadmap items and future extensions, see **[TODO.md](TODO.md)**.
 
+- [x] **Freestanding arm-m hosted-only builtin gate (2026-12-25)**: `TaSetTarget` sets `ta_isFreestanding`; `TaIsHostOnlyBuiltin`/`TaRejectHostOnlyBuiltin` reject Printf/Malloc/Calloc/Realloc/Free/Fopen/Getc/Putc/Fclose/Fseek/Ftell/Fread/Fwrite/Remove/StrLen/GetEnv on arm-m with a diagnostic (hosted-only, no libc provider). User-defined same-name functions resolve before builtin tiers, so shadowing still works; Arena/HeapAlloc* paths stay allowed (internal Async/Arena emits legitimately declare calloc/free). New test in `tests/test_targets.vb` (Malloc/Printf/Fopen rejected on arm-m, accepted hosted, libc-free arm-m still compiles); volatile/MMIO arm-m probe made libc-free. Verified: `make build` fixpoint byte-identical, `make test` 59/59 suites, `verbose.ll` refreshed. Codegen-entry suppression of all freestanding libc declares was tried and reverted — it broke Async/Arena `-c` (internal runtimes need those declares).
+
 ---
 
 ## Ecosystem Extensions (Separate Repositories)

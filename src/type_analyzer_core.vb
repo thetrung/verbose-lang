@@ -57,16 +57,18 @@ Public Static ta_scopeParent() As Integer, ta_scopeDeferCnt() As Integer
 Public Static ta_labels(128) As TaLabelInfo
 Public Static ta_withTys(16) As TypeInfo
 Public Static ta_enumCount, ta_enumMemCount, ta_structCount, ta_fieldCount, ta_unionCount, ta_unionVarCount, ta_globalCount, ta_funcCount, ta_opCount, ta_paramCount, ta_fpSigCount, ta_fpParamCount, ta_localCount, ta_labelCount, ta_withDepth, ta_loopDepth, ta_deferDepth, ta_curScopeId, ta_nextScopeId, ta_curDeferTotal, ta_curModId, ta_errCount As Integer = 0
-Public Static ta_altModId = -1, ta_ptrSize = 8, ta_curFrameReported = 0 As Integer
+Public Static ta_altModId = -1, ta_ptrSize = 8, ta_curFrameReported = 0, ta_isFreestanding = 0 As Integer
 Public Static ta_maxStackBytes = 65536, ta_curFrameBytes = 0 As Long
 Public Static ta_curRetTy As TypeInfo
 Public Sub TaSetTarget(targetId As Integer)
   If targetId = TgtArmM Then
     ta_ptrSize = 4
     ta_maxStackBytes = 4096
+    ta_isFreestanding = 1
   Else
     ta_ptrSize = 8
     ta_maxStackBytes = 65536
+    ta_isFreestanding = 0
   End If
 End Sub
 Public Sub TaSetMaxStack(bytes As Long)

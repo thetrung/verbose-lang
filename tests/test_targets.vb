@@ -207,6 +207,22 @@ Test "targets: arm-m --emit-only and -c produces freestanding Thumb ELF .o"
   system(mkCmd)
 End Test
 
+Test "targets: arm-m rejects hosted-only builtins (Malloc/Printf/Fopen), hosted accepts them"
+  Dim p(256) As Byte
+  Dim pid As Integer = getpid()
+  snprintf(p, 256, "%s/vb_arm_host_%d.vb", GetTempDir(), pid)
+  WriteTextFile(p, "Public Function main() As Integer\n  Dim q As Pointer = Malloc(16)\n  Printf(\"x\\n\")\n  Dim fp As Pointer = Fopen(\"x\", \"r\")\n  Return 0\nEnd Function\n")
+  Dim rcArm As Integer = RunVb(p, "--target arm-m --emit-only")
+  Assert rcArm <> 0, "arm-m must reject hosted-only builtins"
+  Assert OutHas("hosted-only builtin"), "arm-m rejection must name the hosted-only builtin"
+  Dim rcHost As Integer = RunVb(p, "--emit-only")
+  Assert rcHost = 0, "hosted target must still accept Malloc/Printf/Fopen"
+  WriteTextFile(p, "Public Function main() As Integer\n  Dim sz As Integer = SizeOf(Pointer)\n  Return sz\nEnd Function\n")
+  Dim rcFree As Integer = RunVb(p, "--target arm-m --emit-only")
+  Assert rcFree = 0, "libc-free arm-m program must still compile"
+  unlink(p)
+End Test
+
 Test "volatile and mmio: Volatile Dim, Static, At addr lowering and runtime"
   Dim comp(768), tmpDir(256), srcPath(300), llPathLinux(300), llPathArm(300), binPath(300) As Byte
   GetCompilerAbs(comp, 768)
@@ -222,7 +238,7 @@ Test "volatile and mmio: Volatile Dim, Static, At addr lowering and runtime"
   system(mkCmd)
 
   ' MMIO peripheral registers (0x40020014 and 0xE000E010)
-  WriteTextFile(srcPath, "Public Volatile Static GPIOA_ODR As Integer At 0x40020014\nPublic Volatile Static SYS_CTRL As Integer At 0xE000E010\nPublic Volatile Static g_count As Integer = 10\n\nPublic Function main() As Integer\n  Volatile Dim localVal As Integer = 5\n  localVal = localVal + 1\n  Dim x As Integer = GPIOA_ODR\n  SYS_CTRL = x + localVal\n  g_count = g_count + 1\n\n  Dim p As Pointer = HeapAlloc(Integer, 1)\n  VolatileStore(p, Integer, 999)\n  Dim loaded As Integer = VolatileLoad(p, Integer)\n  HeapFree(p)\n\n  If loaded <> 999 Then\n    Return 1\n  End If\n  If g_count <> 11 Then\n    Return 2\n  End If\n  If localVal <> 6 Then\n    Return 3\n  End If\n  Printf(\"volatile ok: %d\\n\", loaded)\n  Return 0\nEnd Function\n")
+  WriteTextFile(srcPath, "Public Volatile Static GPIOA_ODR As Integer At 0x40020014\nPublic Volatile Static SYS_CTRL As Integer At 0xE000E010\nPublic Volatile Static g_count As Integer = 10\n\nPublic Function main() As Integer\n  Volatile Dim localVal As Integer = 5\n  localVal = localVal + 1\n  Dim x As Integer = GPIOA_ODR\n  SYS_CTRL = x + localVal\n  g_count = g_count + 1\n\n  Dim p As Pointer = HeapAlloc(Integer, 1)\n  VolatileStore(p, Integer, 999)\n  Dim loaded As Integer = VolatileLoad(p, Integer)\n  HeapFree(p)\n\n  If loaded <> 999 Then\n    Return 1\n  End If\n  If g_count <> 11 Then\n    Return 2\n  End If\n  If localVal <> 6 Then\n    Return 3\n  End If\n  Return 0\nEnd Function\n")
 
   Dim cmd(1536) As Byte
   ' 1. Verify Linux IR lowering
