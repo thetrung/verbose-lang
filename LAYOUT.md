@@ -38,7 +38,7 @@ verbose-lang/
 
 ## Directory Descriptions
 
-- **`src/`**: The complete 48-file self-hosted compiler (`20,017 LOC`) written entirely in VerBose-Lang:
+- **`src/`**: The complete 48-file self-hosted compiler (`20,423 LOC`) written entirely in VerBose-Lang:
   - `verbose.vb`: CLI entry point, host target auto-detection, argument parsing, pipeline orchestration, test runner synthesis, and clang invocation.
   - `constants.vb`: Version metadata, global limits, token constants, target configurations (`linux-x86_64`, `linux-arm64`, `macos-arm64`, `windows-x86_64`, `arm-m`), and diagnostics.
   - `token.vb`: Token types, keywords (`Of`, `Break`, `Continue`, `Operator`, `Match`, `When`, `String`, `Volatile`, `VolatileLoad`, `VolatileStore`, `Async`, `Await`, etc.; `ByVal` removed), string-interpolation tokens, and token structure.
@@ -67,7 +67,7 @@ verbose-lang/
 - **`tests/`**: Native pure-VerBose test suites and regression tests run natively via `./verbose test`:
   - `harness.vb`: Shared cross-platform test runner helpers and assertion macros.
   - `bootstrap_suite.vb`: Comprehensive compiler self-hosting feature verification suite.
-  - `test_*.vb`: 47 domain-specific test suites (`test_arena`, `test_arrays`, `test_assert`, `test_bignum`, `test_bounds`, `test_break_continue`, `test_byref`, `test_casts`, `test_c_interop`, `test_cli`, `test_compress`, `test_core`, `test_debug_info`, `test_defer`, `test_description`, `test_ergonomics`, `test_expressions`, `test_funcptr`, `test_generics`, `test_interp`, `test_lang_ext`, `test_line_continuation`, `test_literals`, `test_loop_alloca`, `test_loopdo`, `test_match`, `test_modules`, `test_operators`, `test_raylib`, `test_single_line_if`, `test_stack_limit`, `test_static_heap`, `test_std_collections`, `test_std_env`, `test_std_io`, `test_std_json`, `test_std_math`, `test_std_process`, `test_std_strings`, `test_std_sync`, `test_std_threads`, `test_std_time`, `test_syntax`, `test_targets`, `test_type_analyzer`, `test_unions`, `test_unsigned`).
+  - `test_*.vb`: 59 domain-specific test suites (`test_arena`, `test_arrays`, `test_assert`, `test_bignum`, `test_bounds`, `test_break_continue`, `test_byref`, `test_casts`, `test_c_interop`, `test_cli`, `test_compress`, `test_core`, `test_debug_info`, `test_defer`, `test_description`, `test_ergonomics`, `test_expressions`, `test_funcptr`, `test_generics`, `test_interp`, `test_lang_ext`, `test_line_continuation`, `test_literals`, `test_loop_alloca`, `test_loopdo`, `test_match`, `test_modules`, `test_operators`, `test_raylib`, `test_single_line_if`, `test_stack_limit`, `test_static_heap`, `test_std_collections`, `test_std_env`, `test_std_io`, `test_std_json`, `test_std_math`, `test_std_process`, `test_std_strings`, `test_std_sync`, `test_std_threads`, `test_std_time`, `test_syntax`, `test_targets`, `test_type_analyzer`, `test_unions`, `test_unsigned`).
   - `raylib/`: Raylib 5.x C FFI bindings (`raylib.vb`), 2D/3D graphical demos (`bouncing_ball.vb`, `camera3d_demo.vb`), `README.md`, and headless test shim (`raylib_headless_shim.c`).
 
 > **Stage 0 archive**: The original OCaml bootstrap compiler (`stage0/`) has been moved off `main` into the [`stage0`](../../tree/stage0) branch.

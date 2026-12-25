@@ -20,6 +20,12 @@ Public Function CgEmitIndirectCall(fpReg As Integer, fpTy As TypeInfo, aStart, a
       End If
     End If
     If isByRef = 1 Then
+      ' Unknown callee (function pointer): resolved-by-default edge so an
+      ' unpaired create passed through an FP is not a hard error (v1 stays
+      ' conservative against false positives).
+      If g_nodes(exprId).kind = NdVar Then
+        CgArenaRecordEdge(cg_curFuncTag, cg_curFuncAux, g_nodes(exprId).intVal, g_nodes(exprId).lenVal, -1, i)
+      End If
       argRegs(i) = CgEmitByRefArg(exprId)
       argIsPtr(i) = 1
       argTys(i) = TypeInfo With ( kind = TyPointer, typeIdx = -1, arrLen = 0, namePos = 0, nameLen = 0 )
@@ -79,6 +85,9 @@ Public Function CgEmitIndirectCallOne(fpReg As Integer, fpTy As TypeInfo, argExp
   Dim aReg As Integer = 0
   If pInfo.isByRef = 1 Then
     ' v0.18.0: implicit ByRef binding — pass the argument's address.
+    If g_nodes(argExpr).kind = NdVar Then
+      CgArenaRecordEdge(cg_curFuncTag, cg_curFuncAux, g_nodes(argExpr).intVal, g_nodes(argExpr).lenVal, -1, 0)
+    End If
     aReg = CgEmitByRefArg(argExpr)
     argIsPtr = 1
   Else
@@ -471,7 +480,7 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
   End If
 
   ' Builtin: Printf
-  If SliceEqualsStr(nPos, nLen, "Printf", 6) Then
+  If CgBuiltinId(nPos, nLen) = 1 Then
     Dim argRegs(64) As Integer
     Dim argTys(64) As TypeInfo
     Dim i As Integer = 0
@@ -510,7 +519,7 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
   End If
 
   ' Builtin: Calloc(n, sz)
-  If SliceEqualsStr(nPos, nLen, "Calloc", 6) Then
+  If CgBuiltinId(nPos, nLen) = 3 Then
     Dim nTy As TypeInfo
     Dim nReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart)).left, ByRef nTy)
     Dim n64 As Integer = CgWidenToI64(nReg, nTy)
@@ -524,7 +533,7 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
   End If
 
   ' Builtin: Realloc(p, sz)
-  If SliceEqualsStr(nPos, nLen, "Realloc", 7) Then
+  If CgBuiltinId(nPos, nLen) = 4 Then
     Dim pTy As TypeInfo
     Dim pReg As Integer = CgEmitExpr(g_nodes(g_kids(aStart)).left, ByRef pTy)
     Dim szTy As TypeInfo
@@ -604,43 +613,22 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
     retTy = cg_funcs(fnIdx).retTy
     isVar = cg_funcs(fnIdx).isVariadic
   Else
-    Match With
-      Case SliceEqualsStr(nPos, nLen, "Fopen", 5) Then
+    Dim bid As Integer = CgBuiltinId(nPos, nLen)
+    If bid <> 0 Then
+      cBuiltin = bid
+      If (bid = 2) Or (bid = 3) Or (bid = 4) Or (bid = 6) Or (bid = 16) Then
         retTy.kind = TyPointer
-        cBuiltin = 1
-      Case SliceEqualsStr(nPos, nLen, "Malloc", 6) Then
-        retTy.kind = TyPointer
-        cBuiltin = 2
-      Case SliceEqualsStr(nPos, nLen, "Free", 4) Then
+      End If
+      If bid = 5 Then
         retTy.kind = TyNothing
-        cBuiltin = 3
-      Case SliceEqualsStr(nPos, nLen, "Getc", 4) Then cBuiltin = 4
-      Case SliceEqualsStr(nPos, nLen, "Putc", 4) Then cBuiltin = 5
-      Case SliceEqualsStr(nPos, nLen, "Fclose", 6) Then
+      End If
+      If (bid = 7) Or (bid = 8) Or (bid = 9) Or (bid = 10) Or (bid = 14) Then
         retTy.kind = TyInt
-        cBuiltin = 6
-      Case SliceEqualsStr(nPos, nLen, "Fseek", 5) Then
-        retTy.kind = TyInt
-        cBuiltin = 7
-      Case SliceEqualsStr(nPos, nLen, "Ftell", 5) Then
+      End If
+      If (bid <> 2) And (bid <> 3) And (bid <> 4) And (bid <> 5) And (bid <> 6) And (bid <> 7) And (bid <> 8) And (bid <> 9) And (bid <> 10) And (bid <> 14) And (bid <> 16) Then
         retTy.kind = TyLong
-        cBuiltin = 8
-      Case SliceEqualsStr(nPos, nLen, "Fread", 5) Then
-        retTy.kind = TyLong
-        cBuiltin = 9
-      Case SliceEqualsStr(nPos, nLen, "Fwrite", 6) Then
-        retTy.kind = TyLong
-        cBuiltin = 10
-      Case SliceEqualsStr(nPos, nLen, "Remove", 6) Then
-        retTy.kind = TyInt
-        cBuiltin = 11
-      Case SliceEqualsStr(nPos, nLen, "StrLen", 6) Then
-        retTy.kind = TyLong
-        cBuiltin = 12
-      Case SliceEqualsStr(nPos, nLen, "GetEnv", 6) Then
-        retTy.kind = TyPointer
-        cBuiltin = 13
-    End Match
+      End If
+    End If
   End If
   Dim argRegs(64) As Integer
   Dim argTys(64) As TypeInfo
@@ -654,6 +642,12 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
     Dim isByRef As Integer = g_nodes(aNode).op
     Dim exprId As Integer = g_nodes(aNode).left
     If isByRef = 1 Then
+      ' Arena ownership tracking: record the ByRef pass so --arena-strict can
+      ' resolve whether the chain reaches a destroy/escape at a leaf. Known
+      ' user callees only (extern = C borrow; builtins never reach here).
+      If (fnIdx >= 0) And (Not isExternFn) And (i < cg_funcs(fnIdx).paramCount) And (g_nodes(exprId).kind = NdVar) Then
+        CgArenaRecordEdge(cg_curFuncTag, cg_curFuncAux, g_nodes(exprId).intVal, g_nodes(exprId).lenVal, fnIdx, i)
+      End If
       argRegs(emitArgCnt) = CgEmitByRefArg(exprId)
       argIsPtr(emitArgCnt) = 1
       argCAbi(emitArgCnt) = 0
@@ -763,7 +757,7 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
           aReg = CgPromoteVariadic(aReg, ByRef aTy)
         End If
         If (cBuiltin > 0) And (CgIntBits(aTy.kind) > 0) And (aTy.arrLen = 0) Then
-          If ((cBuiltin = 7) And (i = 1)) Or ((cBuiltin = 9) And ((i = 1) Or (i = 2))) Or ((cBuiltin = 10) And ((i = 1) Or (i = 2))) Then
+          If ((cBuiltin = 10) And (i = 1)) Or ((cBuiltin = 12) And ((i = 1) Or (i = 2))) Or ((cBuiltin = 13) And ((i = 1) Or (i = 2))) Then
             aReg = CgWidenToI64(aReg, aTy)
             aTy = wLongTy
           End If
@@ -824,19 +818,22 @@ Public Function CgEmitCall(id As Integer, ByRef outTy As TypeInfo) As Integer
     End If
   Else
     Match cBuiltin With
-      Case 1 Then fprintf(cg_out, "fopen")
+      Case 1 Then fprintf(cg_out, "printf")
       Case 2 Then fprintf(cg_out, "malloc")
-      Case 3 Then fprintf(cg_out, "free")
-      Case 4 Then fprintf(cg_out, "getc")
-      Case 5 Then fprintf(cg_out, "putc")
-      Case 6 Then fprintf(cg_out, "fclose")
-      Case 7 Then fprintf(cg_out, "fseek")
-      Case 8 Then fprintf(cg_out, "ftell")
-      Case 9 Then fprintf(cg_out, "fread")
-      Case 10 Then fprintf(cg_out, "fwrite")
-      Case 11 Then fprintf(cg_out, "remove")
-      Case 12 Then fprintf(cg_out, "strlen")
-      Case 13 Then fprintf(cg_out, "getenv")
+      Case 3 Then fprintf(cg_out, "calloc")
+      Case 4 Then fprintf(cg_out, "realloc")
+      Case 5 Then fprintf(cg_out, "free")
+      Case 6 Then fprintf(cg_out, "fopen")
+      Case 7 Then fprintf(cg_out, "getc")
+      Case 8 Then fprintf(cg_out, "putc")
+      Case 9 Then fprintf(cg_out, "fclose")
+      Case 10 Then fprintf(cg_out, "fseek")
+      Case 11 Then fprintf(cg_out, "ftell")
+      Case 12 Then fprintf(cg_out, "fread")
+      Case 13 Then fprintf(cg_out, "fwrite")
+      Case 14 Then fprintf(cg_out, "remove")
+      Case 15 Then fprintf(cg_out, "strlen")
+      Case 16 Then fprintf(cg_out, "getenv")
       Case _ Then CgEmitSlice(nPos, nLen)
     End Match
   End If

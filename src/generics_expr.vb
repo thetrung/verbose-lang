@@ -739,10 +739,11 @@ Public Function GmProcessExpr2(srcId As Integer, doClone As Integer, id As Integ
         If SliceEqualsStr(nPos, nLen, "ArenaCreate", 11) Or SliceEqualsStr(nPos, nLen, "ArenaFromBuffer", 15) Then
           outTy = GmMakePrim(TyArena)
         Else
-          If SliceEqualsStr(nPos, nLen, "ArenaMark", 9) Or SliceEqualsStr(nPos, nLen, "ArenaUsed", 9) Or SliceEqualsStr(nPos, nLen, "ArenaRemaining", 14) Or SliceEqualsStr(nPos, nLen, "ArenaCapacity", 13) Or SliceEqualsStr(nPos, nLen, "Ftell", 5) Or SliceEqualsStr(nPos, nLen, "Fread", 5) Or SliceEqualsStr(nPos, nLen, "Fwrite", 6) Or SliceEqualsStr(nPos, nLen, "StrLen", 6) Then
+          Dim bid As Integer = CgBuiltinId(nPos, nLen)
+          If SliceEqualsStr(nPos, nLen, "ArenaMark", 9) Or SliceEqualsStr(nPos, nLen, "ArenaUsed", 9) Or SliceEqualsStr(nPos, nLen, "ArenaRemaining", 14) Or SliceEqualsStr(nPos, nLen, "ArenaCapacity", 13) Or (bid = 11) Or (bid = 12) Or (bid = 13) Or (bid = 15) Then
             outTy = GmMakePrim(TyLong)
           Else
-            If SliceEqualsStr(nPos, nLen, "ArenaAllocBytes", 15) Or SliceEqualsStr(nPos, nLen, "HeapAllocBytes", 14) Or SliceEqualsStr(nPos, nLen, "Malloc", 6) Or SliceEqualsStr(nPos, nLen, "Calloc", 6) Or SliceEqualsStr(nPos, nLen, "Realloc", 7) Or SliceEqualsStr(nPos, nLen, "Fopen", 5) Or SliceEqualsStr(nPos, nLen, "GetEnv", 6) Then
+            If SliceEqualsStr(nPos, nLen, "ArenaAllocBytes", 15) Or SliceEqualsStr(nPos, nLen, "HeapAllocBytes", 14) Or (bid = 2) Or (bid = 3) Or (bid = 4) Or (bid = 6) Or (bid = 16) Then
               outTy = GmMakePrim(TyPointer)
             Else
               outTy = GmMakePrim(TyInt)

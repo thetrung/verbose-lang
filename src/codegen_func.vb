@@ -2,7 +2,7 @@ Public Sub CgEmitAsyncFunc(fnNodeId As Integer, fnIdx As Integer)
   Dim fi As CgFuncInfo = cg_funcs(fnIdx)
   cg_curFuncIdx = fnIdx
   cg_curFuncTag = 1
-  cg_curFuncAux = -1
+  cg_curFuncAux = fnIdx
   Dim hasRes As Integer = 0
   If fi.bodyRetTy.kind <> TyNothing Then
     hasRes = 1
@@ -231,7 +231,7 @@ Public Sub CgEmitFunc(fnNodeId As Integer, fnIdx As Integer)
   Dim fi As CgFuncInfo = cg_funcs(fnIdx)
   cg_curFuncIdx = fnIdx
   cg_curFuncTag = 1
-  cg_curFuncAux = -1
+  cg_curFuncAux = fnIdx
   If fi.isAsync = 1 Then
     CgEmitAsyncFunc(fnNodeId, fnIdx)
     Return

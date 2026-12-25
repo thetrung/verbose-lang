@@ -193,6 +193,9 @@ Public Sub CgEmitStmt(id As Integer)
     Dim tmpIa As Integer = NewNode(NdIndexAccess)
     g_nodes(tmpIa).left = g_nodes(id).left
     g_nodes(tmpIa).right = g_nodes(id).right
+    If g_nodes(g_nodes(id).third).kind = NdVar Then
+      CgArenaMarkTransferred(g_nodes(g_nodes(id).third).intVal, g_nodes(g_nodes(id).third).lenVal)
+    End If
     Dim vTy As TypeInfo
     Dim vReg As Integer = CgEmitExpr(g_nodes(id).third, ByRef vTy)
     Dim dstTy As TypeInfo

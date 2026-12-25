@@ -27,3 +27,4 @@ benchmarks/zig/*
 *.credentials
 *.env
 *.token
+src/verbose

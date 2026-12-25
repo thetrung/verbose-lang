@@ -42,16 +42,7 @@ End Sub
 ' paths and stay allowed on arm-m. User-defined functions of the same name
 ' resolve before the builtin tiers below, so shadowing still works.
 Public Function TaIsHostOnlyBuiltin(nPos, nLen As Integer) As Boolean
-  If SliceEqualsStr(nPos, nLen, "Printf", 6) Or SliceEqualsStr(nPos, nLen, "Malloc", 6) Or SliceEqualsStr(nPos, nLen, "Calloc", 6) Or SliceEqualsStr(nPos, nLen, "Realloc", 7) Or SliceEqualsStr(nPos, nLen, "Free", 4) Then
-    Return True
-  End If
-  If SliceEqualsStr(nPos, nLen, "Fopen", 5) Or SliceEqualsStr(nPos, nLen, "Getc", 4) Or SliceEqualsStr(nPos, nLen, "Putc", 4) Or SliceEqualsStr(nPos, nLen, "Fclose", 6) Or SliceEqualsStr(nPos, nLen, "Fseek", 5) Or SliceEqualsStr(nPos, nLen, "Ftell", 5) Then
-    Return True
-  End If
-  If SliceEqualsStr(nPos, nLen, "Fread", 5) Or SliceEqualsStr(nPos, nLen, "Fwrite", 6) Or SliceEqualsStr(nPos, nLen, "Remove", 6) Or SliceEqualsStr(nPos, nLen, "StrLen", 6) Or SliceEqualsStr(nPos, nLen, "GetEnv", 6) Then
-    Return True
-  End If
-  Return False
+  Return CgBuiltinId(nPos, nLen) <> 0
 End Function
 Public Sub TaRejectHostOnlyBuiltin(nPos, nLen As Integer)
   If ta_isFreestanding = 1 Then
@@ -295,7 +286,7 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
   End If
 
   ' Printf(...)
-  If SliceEqualsStr(nPos, nLen, "Printf", 6) Then
+  If CgBuiltinId(nPos, nLen) = 1 Then
     TaRejectHostOnlyBuiltin(nPos, nLen)
     For i = 0 To aCount - 1 Do
       Dim aNode As Integer = g_kids(aStart + i)
@@ -445,40 +436,21 @@ Public Function TaTypeOfCall(id As Integer) As TypeInfo
     Return ta_funcs(fnIdx).retTy
   End If
 
-  ' Built-in C runtime defaults: Malloc, Fopen, Calloc, Realloc, Free, Getc, Putc
-  If SliceEqualsStr(nPos, nLen, "Malloc", 6) Or SliceEqualsStr(nPos, nLen, "Fopen", 5) Or SliceEqualsStr(nPos, nLen, "Calloc", 6) Or SliceEqualsStr(nPos, nLen, "Realloc", 7) Then
+  ' Built-in C runtime defaults (canonical CgBuiltinId table; Printf handled above).
+  Dim bid As Integer = CgBuiltinId(nPos, nLen)
+  If (bid <> 0) And (bid <> 1) Then
     TaRejectHostOnlyBuiltin(nPos, nLen)
     TaCheckBuiltinArgs(aStart, aCount)
-    Return TaMakePrim(TyPointer)
-  End If
-
-  If SliceEqualsStr(nPos, nLen, "Free", 4) Then
-    TaRejectHostOnlyBuiltin(nPos, nLen)
-    TaCheckBuiltinArgs(aStart, aCount)
-    Return TaMakePrim(TyNothing)
-  End If
-
-  If SliceEqualsStr(nPos, nLen, "Getc", 4) Or SliceEqualsStr(nPos, nLen, "Putc", 4) Then
-    TaRejectHostOnlyBuiltin(nPos, nLen)
-    TaCheckBuiltinArgs(aStart, aCount)
-    Return TaMakePrim(TyInt)
-  End If
-
-  ' Built-in stdio FILE* tier: Fclose, Fseek, Remove (int) / Ftell, Fread, Fwrite, StrLen (long) / GetEnv (pointer)
-  If SliceEqualsStr(nPos, nLen, "Fclose", 6) Or SliceEqualsStr(nPos, nLen, "Fseek", 5) Or SliceEqualsStr(nPos, nLen, "Remove", 6) Then
-    TaRejectHostOnlyBuiltin(nPos, nLen)
-    TaCheckBuiltinArgs(aStart, aCount)
-    Return TaMakePrim(TyInt)
-  End If
-  If SliceEqualsStr(nPos, nLen, "Ftell", 5) Or SliceEqualsStr(nPos, nLen, "Fread", 5) Or SliceEqualsStr(nPos, nLen, "Fwrite", 6) Or SliceEqualsStr(nPos, nLen, "StrLen", 6) Then
-    TaRejectHostOnlyBuiltin(nPos, nLen)
-    TaCheckBuiltinArgs(aStart, aCount)
+    If (bid = 2) Or (bid = 3) Or (bid = 4) Or (bid = 6) Or (bid = 16) Then
+      Return TaMakePrim(TyPointer)
+    End If
+    If bid = 5 Then
+      Return TaMakePrim(TyNothing)
+    End If
+    If (bid = 7) Or (bid = 8) Or (bid = 9) Or (bid = 10) Or (bid = 14) Then
+      Return TaMakePrim(TyInt)
+    End If
     Return TaMakePrim(TyLong)
-  End If
-  If SliceEqualsStr(nPos, nLen, "GetEnv", 6) Then
-    TaRejectHostOnlyBuiltin(nPos, nLen)
-    TaCheckBuiltinArgs(aStart, aCount)
-    Return TaMakePrim(TyPointer)
   End If
 
   Dim uIdx = -1, vIdx = -1 As Integer

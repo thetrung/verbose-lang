@@ -353,58 +353,59 @@ Public Sub CgCollectStrings(id As Integer)
       cg_usesArena = 1
       cg_usesFree = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Printf", 6) Then
+    Dim bid As Integer = CgBuiltinId(cnPos, cnLen)
+    If bid = 1 Then
       cg_usesPrintf = 1
       If CgPrintfLitEndsNewline(id, 0) = 1 Then
         cg_usesPrintfFlush = 1
       End If
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Malloc", 6) Then
+    If bid = 2 Then
       cg_usesMalloc = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Calloc", 6) Or SliceEqualsStr(cnPos, cnLen, "HeapAllocBytes", 14) Then
+    If (bid = 3) Or SliceEqualsStr(cnPos, cnLen, "HeapAllocBytes", 14) Then
       cg_usesCalloc = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Realloc", 7) Then
+    If bid = 4 Then
       cg_usesRealloc = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Free", 4) Or SliceEqualsStr(cnPos, cnLen, "HeapFree", 8) Then
+    If (bid = 5) Or SliceEqualsStr(cnPos, cnLen, "HeapFree", 8) Then
       cg_usesFree = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Fopen", 5) Then
+    If bid = 6 Then
       cg_usesFopen = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Getc", 4) Then
+    If bid = 7 Then
       cg_usesGetc = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Putc", 4) Then
+    If bid = 8 Then
       cg_usesPutc = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Fclose", 6) Then
+    If bid = 9 Then
       cg_usesFclose = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Fseek", 5) Then
+    If bid = 10 Then
       cg_usesFseek = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Ftell", 5) Then
+    If bid = 11 Then
       cg_usesFtell = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Fread", 5) Then
+    If bid = 12 Then
       cg_usesFread = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Fwrite", 6) Then
+    If bid = 13 Then
       cg_usesFwrite = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "Remove", 6) Then
+    If bid = 14 Then
       cg_usesRemove = 1
     End If
     ' StrLen/GetEnv have pure-VerBose std counterparts (strings_core.vb, env.vb);
     ' when a user function shadows the builtin, no C extern is emitted, so the
     ' usage flag must stay off (And short-circuits: CgFindFunc only runs on a name hit).
-    If SliceEqualsStr(cnPos, cnLen, "StrLen", 6) And (CgFindFunc(cnPos, cnLen) < 0) Then
+    If (bid = 15) And (CgFindFunc(cnPos, cnLen) < 0) Then
       cg_usesStrLen = 1
     End If
-    If SliceEqualsStr(cnPos, cnLen, "GetEnv", 6) And (CgFindFunc(cnPos, cnLen) < 0) Then
+    If (bid = 16) And (CgFindFunc(cnPos, cnLen) < 0) Then
       cg_usesGetEnv = 1
     End If
   End If

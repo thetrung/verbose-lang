@@ -105,6 +105,13 @@ Structure CgArenaSite
   Dim varPos, varLen As Integer
   Dim cap As Long
 End Structure
+Structure CgArenaEdge
+  ' One ByRef pass of a named variable at a call site: the variable's owner
+  ' (callerTag/callerAux) hands it to calleeIdx's paramSlot parameter.
+  ' calleeIdx < 0 = unknown callee (function pointer) — resolves, never errors.
+  Dim callerTag, callerAux, varPos, varLen As Integer
+  Dim calleeIdx, paramSlot As Integer
+End Structure
 Public Static cg_enums() As CgEnumInfo, cg_enumMems() As CgEnumMem
 Public Static cg_structs() As CgStructInfo, cg_fields() As CgFieldInfo
 Public Static cg_unions() As CgUnionInfo, cg_unionVars() As CgUnionVar
@@ -122,6 +129,9 @@ Public Static cg_dbgSubs() As CgDbgSub, cg_dbgLocs() As CgDbgLoc
 Public Static cg_arenaSites() As CgArenaSite
 Public Static cg_arenaDestroySites() As CgArenaSite
 Public Static cg_arenaTransferred() As Integer
+Public Static cg_arenaEdges() As CgArenaEdge, cg_arenaXferRecs() As CgArenaSite
+Public Static cg_arenaEdgeCount = 0, cg_arenaXferCount = 0 As Integer
+Public Static cg_arenaVisited() As Integer, cg_arenaVisitedEpoch = 0 As Integer
 Public Static cg_arenaSiteCount = 0, cg_curFuncIdx = -1, cg_curFuncTag = 0, cg_curFuncAux = -1 As Integer
 Public Static cg_arenaDestroyCount = 0, cg_curArenaVarPos = 0, cg_curArenaVarLen = 0 As Integer
 Public Static cg_dbgNextId = 0, cg_dbgEmptyTupleId = 0, cg_dbgSubTypeId = 0, cg_dbgSubCount = 0, cg_dbgLocCount = 0, cg_curDbgSub = -1, cg_curDbgFnLoc = -1 As Integer
@@ -188,12 +198,118 @@ Public Sub CgArenaRecordDestroy(callId As Integer, varPos As Integer, varLen As 
   cg_arenaDestroyCount = cg_arenaDestroyCount + 1
 End Sub
 
+' Record one ByRef pass of a named variable at a call site (ownership may
+' have moved to the callee). calleeIdx < 0 marks an unknown callee
+' (function pointer) — the chain resolver treats those as resolved.
+Public Sub CgArenaRecordEdge(callerTag As Integer, callerAux As Integer, varPos As Integer, varLen As Integer, calleeIdx As Integer, paramSlot As Integer)
+  If cg_arenaEdgeCount >= 2048 Then
+    Return
+  End If
+  cg_arenaEdges(cg_arenaEdgeCount) = CgArenaEdge With (
+    callerTag = callerTag,
+    callerAux = callerAux,
+    varPos = varPos,
+    varLen = varLen,
+    calleeIdx = calleeIdx,
+    paramSlot = paramSlot
+  )
+  cg_arenaEdgeCount = cg_arenaEdgeCount + 1
+End Sub
+
+Public Function CgArenaHasDestroyIn(tag As Integer, aux As Integer, varPos As Integer, varLen As Integer) As Boolean
+  Dim di As Integer = 0
+  While di < cg_arenaDestroyCount Do
+    Dim d As CgArenaSite = cg_arenaDestroySites(di)
+    If (d.tag = tag) And (d.aux = aux) And (d.varLen = varLen) And SlicesEqual(d.varPos, d.varLen, varPos, varLen) Then
+      Return True
+    End If
+    di = di + 1
+  End While
+  Return False
+End Function
+
+Public Function CgArenaHasXferIn(tag As Integer, aux As Integer, varPos As Integer, varLen As Integer) As Boolean
+  Dim xi As Integer = 0
+  While xi < cg_arenaXferCount Do
+    Dim x As CgArenaSite = cg_arenaXferRecs(xi)
+    If (x.tag = tag) And (x.aux = aux) And (x.varLen = varLen) And SlicesEqual(x.varPos, x.varLen, varPos, varLen) Then
+      Return True
+    End If
+    xi = xi + 1
+  End While
+  Return False
+End Function
+
+' Follow ByRef pass edges from an owner variable: the arena is accounted for
+' when some path reaches a callee that destroys the parameter, lets it escape
+' (return / field store / array slot), or hands it to an unknown callee.
+' Drops (no path resolves) return 0. Cycles without a destroy are drops;
+' depth-guarded.
+Private Function CgArenaChainResolve(tag As Integer, aux As Integer, varPos As Integer, varLen As Integer, depth As Integer) As Integer
+  If depth > 16 Then
+    Return 0
+  End If
+  Dim ei As Integer = 0
+  Dim anyEdge As Integer = 0
+  Dim anyResolved As Integer = 0
+  While ei < cg_arenaEdgeCount Do
+    Dim e As CgArenaEdge = cg_arenaEdges(ei)
+    If (e.callerTag = tag) And (e.callerAux = aux) And (e.varLen = varLen) And SlicesEqual(e.varPos, e.varLen, varPos, varLen) Then
+      anyEdge = 1
+      If e.calleeIdx < 0 Then
+        anyResolved = 1
+      End If
+      If (anyResolved = 0) And (e.calleeIdx >= 0) And (e.calleeIdx < cg_funcCount) And (e.paramSlot < cg_funcs(e.calleeIdx).paramCount) Then
+        Dim p As CgParamInfo = cg_params(cg_funcs(e.calleeIdx).paramStart + e.paramSlot)
+        If CgArenaHasDestroyIn(1, e.calleeIdx, p.namePos, p.nameLen) Then
+          anyResolved = 1
+        End If
+        If (anyResolved = 0) And CgArenaHasXferIn(1, e.calleeIdx, p.namePos, p.nameLen) Then
+          anyResolved = 1
+        End If
+        If (anyResolved = 0) And (cg_arenaVisited(e.calleeIdx) <> cg_arenaVisitedEpoch) Then
+          cg_arenaVisited(e.calleeIdx) = cg_arenaVisitedEpoch
+          If CgArenaChainResolve(1, e.calleeIdx, p.namePos, p.nameLen, depth + 1) = 1 Then
+            anyResolved = 1
+          End If
+        End If
+      End If
+    End If
+    ei = ei + 1
+  End While
+  If anyEdge = 0 Then
+    Return 0
+  End If
+  Return anyResolved
+End Function
+
+Public Function CgArenaChainResolved(tag As Integer, aux As Integer, varPos As Integer, varLen As Integer) As Integer
+  cg_arenaVisitedEpoch = cg_arenaVisitedEpoch + 1
+  Return CgArenaChainResolve(tag, aux, varPos, varLen, 0)
+End Function
+
 ' Mark the create site(s) in the current owner whose variable `varPos/varLen`
-' escapes it (returned, stored to a field, or used as a struct-init field
-' value). Escaped arenas are not leaks — ownership has moved out.
+' escapes it (returned, stored to a field, used as a struct-init field value,
+' or stored into an array slot). Escaped arenas are not leaks — ownership has
+' moved out. The escape is also recorded for the --arena-strict chain
+' resolver (an escape inside a callee accounts for the passed arena).
 Public Sub CgArenaMarkTransferred(varPos As Integer, varLen As Integer)
   If varLen <= 0 Then
     Return
+  End If
+  If cg_arenaXferCount < 4096 Then
+    cg_arenaXferRecs(cg_arenaXferCount) = CgArenaSite With (
+      tag = cg_curFuncTag,
+      aux = cg_curFuncAux,
+      modId = 0,
+      line = 0,
+      namePos = 0,
+      nameLen = 0,
+      varPos = varPos,
+      varLen = varLen,
+      cap = -1
+    )
+    cg_arenaXferCount = cg_arenaXferCount + 1
   End If
   Dim si As Integer = 0
   While si < cg_arenaSiteCount Do
@@ -216,14 +332,14 @@ Public Function CgArenaIsLeak(siteIdx As Integer) As Boolean
   If cg_arenaTransferred(siteIdx) = 1 Then
     Return False
   End If
-  Dim di As Integer = 0
-  While di < cg_arenaDestroyCount Do
-    Dim d As CgArenaSite = cg_arenaDestroySites(di)
-    If (d.tag = s.tag) And (d.aux = s.aux) And (d.varLen = s.varLen) And SlicesEqual(d.varPos, d.varLen, s.varPos, s.varLen) Then
-      Return False
-    End If
-    di = di + 1
-  End While
+  If CgArenaHasDestroyIn(s.tag, s.aux, s.varPos, s.varLen) Then
+    Return False
+  End If
+  ' Unpaired in the owner: ownership may still have left via a ByRef pass —
+  ' resolve the chain; reaching a destroy/escape (or an unknown callee) is OK.
+  If CgArenaChainResolved(s.tag, s.aux, s.varPos, s.varLen) = 1 Then
+    Return False
+  End If
   Return True
 End Function
 

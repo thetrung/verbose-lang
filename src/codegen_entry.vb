@@ -20,6 +20,14 @@ Public Function EmitProgramToFile(ByRef arena As Arena, progRoot As Integer, out
   cg_arenaSites = ArenaAlloc(ByRef arena, CgArenaSite, 4096)
   cg_arenaDestroySites = ArenaAlloc(ByRef arena, CgArenaSite, 4096)
   cg_arenaTransferred = ArenaAlloc(ByRef arena, Integer, 4096)
+  cg_arenaEdges = ArenaAlloc(ByRef arena, CgArenaEdge, 2048)
+  cg_arenaXferRecs = ArenaAlloc(ByRef arena, CgArenaSite, 4096)
+  cg_arenaVisited = ArenaAlloc(ByRef arena, Integer, 4096)
+  Dim avi As Integer = 0
+  While avi < 4096 Do
+    cg_arenaVisited(avi) = 0
+    avi = avi + 1
+  End While
 
   cg_dbgSubCount = 0
   cg_dbgLocCount = 0
@@ -27,6 +35,8 @@ Public Function EmitProgramToFile(ByRef arena As Arena, progRoot As Integer, out
   cg_curDbgFnLoc = -1
   cg_arenaSiteCount = 0
   cg_arenaDestroyCount = 0
+  cg_arenaEdgeCount = 0
+  cg_arenaXferCount = 0
   cg_curArenaVarPos = 0
   cg_curArenaVarLen = 0
   cg_curFuncIdx = -1

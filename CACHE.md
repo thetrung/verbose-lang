@@ -2,7 +2,7 @@
 
 ## Project Summary
 
-**VerBose-Lang** (`v0.18.3`) is a brace-free, case-sensitive, Visual Basic–inspired systems programming language compiled directly to LLVM IR via `clang -O2` (zero GC, native C ABI, **100% self-hosted**). It targets Linux (`x86-64`, `arm64`), macOS (`arm64`), Windows (`x86-64`), and bare-metal 32-bit `arm-m`, shipping a 48-file self-hosted compiler (`src/`, including zero-overhead monomorphized generics in `src/generics.vb`) and an 18-file zero-GC, Arena-backed pure-VerBose standard library (`std/`).
+**VerBose-Lang** (`v0.21.0`) is a brace-free, case-sensitive, Visual Basic–inspired systems programming language compiled directly to LLVM IR via `clang -O2` (zero GC, native C ABI, **100% self-hosted**). It targets Linux (`x86-64`, `arm64`), macOS (`arm64`), Windows (`x86-64`), and bare-metal 32-bit `arm-m`, shipping a 48-file self-hosted compiler (`src/`, including zero-overhead monomorphized generics in `src/generics.vb`) and a 22-file zero-GC, Arena-backed pure-VerBose standard library (`std/`).
 
 ---
 

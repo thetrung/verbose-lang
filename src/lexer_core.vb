@@ -83,6 +83,30 @@ Public Function SlicesEqual(p1, l1, p2, l2 As Integer) As Boolean
   End For
   Return True
 End Function
+' Canonical hosted-only C-runtime builtin table (single source of truth).
+' ids: 1 Printf, 2 Malloc, 3 Calloc, 4 Realloc, 5 Free, 6 Fopen,
+' 7 Getc, 8 Putc, 9 Fclose, 10 Fseek, 11 Ftell, 12 Fread, 13 Fwrite,
+' 14 Remove, 15 StrLen, 16 GetEnv. 0 = not a builtin. All are
+' host-only (no libc provider on freestanding arm-m).
+Public Function CgBuiltinId(pos, slen As Integer) As Integer
+  If SliceEqualsStr(pos, slen, "Printf", 6) Then Return 1
+  If SliceEqualsStr(pos, slen, "Malloc", 6) Then Return 2
+  If SliceEqualsStr(pos, slen, "Calloc", 6) Then Return 3
+  If SliceEqualsStr(pos, slen, "Realloc", 7) Then Return 4
+  If SliceEqualsStr(pos, slen, "Free", 4) Then Return 5
+  If SliceEqualsStr(pos, slen, "Fopen", 5) Then Return 6
+  If SliceEqualsStr(pos, slen, "Getc", 4) Then Return 7
+  If SliceEqualsStr(pos, slen, "Putc", 4) Then Return 8
+  If SliceEqualsStr(pos, slen, "Fclose", 6) Then Return 9
+  If SliceEqualsStr(pos, slen, "Fseek", 5) Then Return 10
+  If SliceEqualsStr(pos, slen, "Ftell", 5) Then Return 11
+  If SliceEqualsStr(pos, slen, "Fread", 5) Then Return 12
+  If SliceEqualsStr(pos, slen, "Fwrite", 6) Then Return 13
+  If SliceEqualsStr(pos, slen, "Remove", 6) Then Return 14
+  If SliceEqualsStr(pos, slen, "StrLen", 6) Then Return 15
+  If SliceEqualsStr(pos, slen, "GetEnv", 6) Then Return 16
+  Return 0
+End Function
 Public Function LxClassifyKeyword(pos, slen As Integer) As Integer
   Match With
     Case SliceEqualsStr(pos, slen, "Include", 7) Then Return TkInclude
