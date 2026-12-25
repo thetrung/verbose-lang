@@ -111,7 +111,7 @@ then `sudo pacman -Sy verbose-lang`.
 ```bash
 make bootstrap     # cold-bootstrap ./verbose from verbose.ll (Stage 1→2→3 fixpoint)
 make build         # self-hosted fixpoint build + verify
-make test          # all 48 pure-VerBose suites (parallel)
+make test          # all 59 pure-VerBose suites (parallel)
 ./verbose your_file.vb                    # compile & run
 ./verbose --target arm-m -c f.vb -o f.o   # cross-compile to object
 ```
@@ -126,11 +126,11 @@ All CLI flags: **[FLAGS.md](FLAGS.md)** · testing & C-linking: **[TEST.md](TEST
 
 | Benchmark | VerBose | C | Zig | Rust | Go | Odin |
 | --- | --- | --- | --- | --- | --- | --- |
-| Primes (8M) | **0.594 s** · 14.5 KB | 0.596 s · 14.5 KB | 0.596 s · 565 KB | 0.599 s · 342 KB | 0.692 s · 1.5 MB | 0.596 s · 216 KB |
-| Fib (fib 43) | 1.050 s · 14.5 KB | 0.953 s · 14.5 KB | 1.469 s · 565 KB | **0.952 s** · 342 KB | 1.811 s · 1.5 MB | **0.952 s** · 216 KB |
-| Mandelbrot (2048² × 256) | **0.422 s** · 14.5 KB | 0.665 s · 14.5 KB | 0.438 s · 565 KB | **0.421 s** · 342 KB | 0.425 s · 1.5 MB | **0.422 s** · 216 KB |
+| Primes (8M) | **2.351 s** · 14.5 KB | 2.360 s · 14.5 KB | 2.349 s · 565 KB | 2.349 s · 342 KB | 2.777 s · 1.5 MB | 2.351 s · 216 KB |
+| Fib (fib 43) | 4.166 s · 14.5 KB | **3.759 s** · 14.5 KB | 5.786 s · 565 KB | 3.757 s · 342 KB | 7.163 s · 1.5 MB | 3.768 s · 216 KB |
+| Mandelbrot (2048² × 256) | **1.670 s** · 14.5 KB | 2.615 s · 14.5 KB | 1.725 s · 565 KB | 1.655 s · 342 KB | 1.679 s · 1.5 MB | 1.667 s · 216 KB |
 
-VerBose is fastest on primes, effectively tied on mandelbrot, and ~10% behind the best on fib (the compiler-maturity gap) — with the smallest binaries of the set (~14.5 KB, tied with C). Full methodology, toolchain versions, and the reproducible `cross.sh` runner: **[BENCHMARKS.md](BENCHMARKS.md)**.
+VerBose is tied for fastest on primes and mandelbrot, and ~11% behind the best on fib (the compiler-maturity gap) — with the smallest binaries of the set (~14.5 KB, tied with C). Full methodology, toolchain versions, and the reproducible `cross.sh` runner: **[BENCHMARKS.md](BENCHMARKS.md)**.
 
 ---
 
