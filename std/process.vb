@@ -24,11 +24,12 @@ Declare Function fork() As Integer
 Declare Function execvp(file As Pointer, argv As Pointer) As Integer
 Declare Function waitpid(pid As Integer, status As Pointer, options As Integer) As Integer
 Declare Function kill(pid As Integer, sig As Integer) As Integer
-' signal(2) with an Integer handler slot: the C ABI passes a handler POINTER,
-' but on every supported target (SysV x86-64, AAPCS64, Win64 x64) it rides in
-' the same register class as an i64, so SIG_IGN=1 / SIG_DFL=0 / a function
-' address pass through unchanged. Verified empirically (SIGPIPE probe).
-Declare Function signal(sig As Integer, handler As Integer) As Integer
+' signal(2) with a Pointer handler slot: the C ABI passes a handler pointer,
+' and a real handler (AddressOf(fn)) flows through it. SIG_IGN=1 / SIG_DFL=0
+' pass through as inttoptr'd constants — verified at runtime (SIGINT probe:
+' default action dies, SIG_IGN survives). One prototype per C symbol, so this
+' is the only signal() declaration in the tree (subliminal procguard uses it).
+Declare Function signal(sig As Integer, handler As Pointer) As Pointer
 Declare Function pipe(fds As Pointer) As Integer
 Declare Function dup2(oldfd As Integer, newfd As Integer) As Integer
 Declare Function access(path As Pointer, mode As Integer) As Integer
