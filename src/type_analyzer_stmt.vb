@@ -235,6 +235,26 @@ Public Sub TaCheckStmt(id As Integer)
     Dim baseTy As TypeInfo = TaTypeOfExpr(g_nodes(id).left)
     Dim elemTy As TypeInfo = TaCheckIndex(baseTy, g_nodes(id).right)
     Dim valTy As TypeInfo = TaTypeOfExpr(g_nodes(id).third)
+    ' Raw pointer store (p(i) = lit where p is a Pointer): a byte of memory
+    ' has no signed interpretation — every value whose bit pattern is a byte
+    ' (-128..255, i.e. i8 ∪ u8) is a valid store, and 128..255 is exactly
+    ' what raw-byte code (UTF-8 sequences, binary buffers) writes. Only
+    ' genuinely out-of-byte literals are errors. Typed arrays keep the
+    ' strict per-kind range check (Byte = -128..127 etc.).
+    If (baseTy.arrLen = 0) And (baseTy.kind = TyPointer) Then
+      Dim vNode As Integer = g_nodes(id).third
+      If (vNode >= 0) And (g_nodes(vNode).kind = NdIntLit) Then
+        Dim lv As Long = g_nodes(vNode).longVal
+        If (lv >= -128) And (lv <= 255) Then
+          Return
+        End If
+        Printf("Semantic Type Error: integer literal ")
+        Printf("%lld", lv)
+        Printf(" does not fit in a byte store (valid range -128..255)\n")
+        ta_errCount = ta_errCount + 1
+        Return
+      End If
+    End If
     If Not TaIsAssignable(elemTy, valTy, g_nodes(id).third) Then
       Printf("Semantic Type Error: Type assignment mismatch in array index assignment\n")
       ta_errCount = ta_errCount + 1

@@ -102,3 +102,14 @@ Test "17_ta_lit_bounds_ok.vb — All integer widths accept their boundary litera
   Assert RunVb("tests/type_analyzer/17_ta_lit_bounds_ok.vb", "--ta") = 0
   Assert OutHas("LITOK 255 65535 4294967295 9223372036854775807 2147483647 9223372036854775807 127 32767 0")
 End Test
+
+Test "18_ta_ptr_store_overflow_err.vb — Reject literal outside byte range in pointer store"
+  Assert RunVb("tests/type_analyzer/18_ta_ptr_store_overflow_err.vb", "--ta") <> 0
+  Assert OutHas("integer literal 300 does not fit in a byte store")
+  Assert OutHas("valid range -128..255")
+End Test
+
+Test "19_ta_ptr_store_bytes_ok.vb — Pointer stores accept the full byte range"
+  Assert RunVb("tests/type_analyzer/19_ta_ptr_store_bytes_ok.vb", "") = 0
+  Assert OutHas("PTROK 243 255 255")
+End Test
