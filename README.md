@@ -147,7 +147,7 @@ VerBose is tied for fastest on primes and mandelbrot, and ~11% behind the best o
 
 ## Ecosystem
 
-Official companion repositories built for VerBose-Lang `v0.21.0`:
+Official companion repositories built for VerBose-Lang `v0.21.1`:
 
 - **[verbose-raylib](https://github.com/thetrung/verbose-raylib)** — 100% pure-VerBose Raylib 5.x/6.x wrapper, zero custom C shims.
 - **[verbose.nvim](https://github.com/thetrung/verbose.nvim)** — Tree-sitter grammar + in-process LSP + `:VerboseInstall` compiler installer.
