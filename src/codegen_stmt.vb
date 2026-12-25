@@ -452,7 +452,7 @@ Public Sub CgEmitStmt(id As Integer)
     Dim relV As Integer = CgNextReg()
     fprintf(cg_out, "  %%r%d = load i32, ptr %%r%d, align 4\n", relV, slot)
     Dim incV As Integer = CgNextReg()
-    fprintf(cg_out, "  %%r%d = add nsw i32 %%r%d, 1\n", incV, relV)
+    fprintf(cg_out, "  %%r%d = add i32 %%r%d, 1\n", incV, relV)
     fprintf(cg_out, "  store i32 %%r%d, ptr %%r%d, align 4\n", incV, slot)
     fprintf(cg_out, "  br label %%L%d\n", lCond)
 

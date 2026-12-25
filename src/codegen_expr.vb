@@ -428,7 +428,7 @@ Public Function CgEmitExpr(id As Integer, ByRef outTy As TypeInfo) As Integer
       CgEmitLlvmType(t)
       fprintf(cg_out, " %%r%d\n", v)
     Else
-      fprintf(cg_out, "  %%r%d = sub nsw ", r)
+      fprintf(cg_out, "  %%r%d = sub ", r)
       CgEmitLlvmType(t)
       fprintf(cg_out, " 0, %%r%d\n", v)
     End If
@@ -629,7 +629,7 @@ Public Function CgEmitExpr2(id As Integer, ByRef outTy As TypeInfo) As Integer
         If isU Then
           fprintf(cg_out, "  %%r%d = add ", r)
         Else
-          fprintf(cg_out, "  %%r%d = add nsw ", r)
+          fprintf(cg_out, "  %%r%d = add ", r)
         End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
@@ -637,7 +637,7 @@ Public Function CgEmitExpr2(id As Integer, ByRef outTy As TypeInfo) As Integer
         If isU Then
           fprintf(cg_out, "  %%r%d = sub ", r)
         Else
-          fprintf(cg_out, "  %%r%d = sub nsw ", r)
+          fprintf(cg_out, "  %%r%d = sub ", r)
         End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)
@@ -645,7 +645,7 @@ Public Function CgEmitExpr2(id As Integer, ByRef outTy As TypeInfo) As Integer
         If isU Then
           fprintf(cg_out, "  %%r%d = mul ", r)
         Else
-          fprintf(cg_out, "  %%r%d = mul nsw ", r)
+          fprintf(cg_out, "  %%r%d = mul ", r)
         End If
         CgEmitLlvmType(unified)
         fprintf(cg_out, " %%r%d, %%r%d\n", v1, v2)

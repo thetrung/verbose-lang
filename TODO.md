@@ -6,7 +6,7 @@ Active roadmap and future extensions for **VerBose-Lang**. Completed tasks and m
 
 ## Active
 
-1. **CI incremental-test failure (GitHub-only)** — run 51712122485 failed (3rd consecutive): `tests/test_incremental.vb` line 35 = after source change 42→43 the recompile still reports `[incremental] cache hit` on GitHub; passes locally every time (cold bootstrap 6×). Hash of source 42 vs 43 verified distinct (not a collision). Remaining hypotheses: runner file-visibility/timing of the test's WriteTextFile before the next compile process, or stale `.ll.inc` read on overlayfs. Next step: one debug push dumping stored hash + computed hash + source md5 on the runner to pin it.
+- None currently open. (The GitHub-only CI incremental-test failure was root-caused and fixed 2026-12-25 — clang 21 miscompiled the FNV hash loop via `nsw` poison semantics; codegen no longer emits overflow flags. Details in LOGS.md.)
 
 ## Parked (revisit triggers)
 
