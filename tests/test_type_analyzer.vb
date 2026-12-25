@@ -73,3 +73,32 @@ Test "12_ta_with_field_type_err.vb — Reject mismatched field type in With init
   Assert OutHas("Semantic Type Error")
   Assert OutHas("Type mismatch for field 'a'")
 End Test
+
+Test "13_ta_lit_ubyte_overflow_err.vb — Reject out-of-range UByte literal (no silent truncation)"
+  Assert RunVb("tests/type_analyzer/13_ta_lit_ubyte_overflow_err.vb", "--ta") <> 0
+  Assert OutHas("Semantic Type Error")
+  Assert OutHas("integer literal 300 does not fit in UByte")
+  Assert OutHas("valid range 0..255")
+End Test
+
+Test "14_ta_lit_int_overflow_err.vb — Reject out-of-range Integer literal (signed wrap)"
+  Assert RunVb("tests/type_analyzer/14_ta_lit_int_overflow_err.vb", "--ta") <> 0
+  Assert OutHas("Semantic Type Error")
+  Assert OutHas("integer literal 3000000000 does not fit in Integer")
+  Assert OutHas("valid range -2147483648..2147483647")
+End Test
+
+Test "15_ta_lit_call_arg_err.vb — Reject out-of-range literal in call argument"
+  Assert RunVb("tests/type_analyzer/15_ta_lit_call_arg_err.vb", "--ta") <> 0
+  Assert OutHas("integer literal 300 does not fit in UByte")
+End Test
+
+Test "16_ta_lit_return_err.vb — Reject out-of-range literal in Return"
+  Assert RunVb("tests/type_analyzer/16_ta_lit_return_err.vb", "--ta") <> 0
+  Assert OutHas("integer literal 300 does not fit in UByte")
+End Test
+
+Test "17_ta_lit_bounds_ok.vb — All integer widths accept their boundary literals"
+  Assert RunVb("tests/type_analyzer/17_ta_lit_bounds_ok.vb", "--ta") = 0
+  Assert OutHas("LITOK 255 65535 4294967295 9223372036854775807 2147483647 9223372036854775807 127 32767 0")
+End Test

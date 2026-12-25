@@ -336,6 +336,110 @@ Public Function JsonParseSlice(ByRef a As Arena, src As Pointer, start, endPos A
   doc.root = rootId
   Return doc
 End Function
+
+' JsonParseFlatMap: parse a top-level flat object { "key": value, ... } into
+' a regular JsonDoc, bounded by maxEntries instead of a whole-document node
+' guess (the JsonParseWithCap 400k workaround). Values parse with the same
+' value parser, so arrays/objects nest normally — but every nested node
+' counts against the pool, so maxEntries must also cover container values;
+' for scalar-valued maps (vocab tables, configs) maxEntries = entry count is
+' exact. Keys are arena-owned; the result is a normal JsonDoc object
+' (JsonLen/JsonFirst/JsonNext/JsonKey/JsonGet as usual). Fails loudly on a
+' non-object root, malformed separators, trailing data, extra entries, or
+' pool overflow — never silently truncates.
+Public Function JsonParseFlatMap(ByRef a As Arena, src As Pointer, maxEntries As Integer) As JsonDoc
+  Dim doc As JsonDoc = JsonDocNew(ByRef a, maxEntries + 4)
+  If Not doc.ok Then
+    Return doc
+  End If
+  If IsNull(src) Then
+    doc.ok = False
+    doc.errMsg = "null JSON input"
+    Return doc
+  End If
+  Dim p As JsonParser With (
+    src = src,
+    srcLen = StrLen(src),
+    pos = 0,
+    depth = 0,
+    maxDepth = 64
+  )
+  JpSkipWs(ByRef p)
+  If JpPeek(ByRef p) <> 123 Then
+    JpFail(ByRef doc, ByRef p, "flat map: expected '{' at top level")
+    doc.root = -1
+    Return doc
+  End If
+  p.pos = p.pos + 1
+  Dim rootId As Integer = JsonAllocNode(ByRef doc, JsonObject)
+  If rootId < 0 Then
+    doc.root = -1
+    Return doc
+  End If
+  doc.root = rootId
+  JpSkipWs(ByRef p)
+  If JpPeek(ByRef p) = 125 Then
+    p.pos = p.pos + 1
+    Return doc
+  End If
+  Dim entryCount As Integer = 0
+  While True Do
+    JpSkipWs(ByRef p)
+    If JpPeek(ByRef p) <> 34 Then
+      JpFail(ByRef doc, ByRef p, "flat map: expected a string key")
+      doc.root = -1
+      Return doc
+    End If
+    Dim kp As Pointer = 0
+    Dim kl As Integer = 0
+    If Not JpParseRawString(ByRef a, ByRef doc, ByRef p, ByRef kp, ByRef kl) Then
+      doc.root = -1
+      Return doc
+    End If
+    JpSkipWs(ByRef p)
+    If JpPeek(ByRef p) <> 58 Then
+      JpFail(ByRef doc, ByRef p, "flat map: expected ':' after key")
+      doc.root = -1
+      Return doc
+    End If
+    p.pos = p.pos + 1
+    Dim vid As Integer = JpParseValue(ByRef a, ByRef doc, ByRef p)
+    If vid < 0 Then
+      doc.root = -1
+      Return doc
+    End If
+    If entryCount >= maxEntries Then
+      JpFail(ByRef doc, ByRef p, "flat map: more than maxEntries entries")
+      doc.root = -1
+      Return doc
+    End If
+    entryCount = entryCount + 1
+    Dim arr() As JsonNode = doc.nodes
+    arr(vid).key = kp
+    arr(vid).keyLen = kl
+    JsonLinkChild(ByRef doc, rootId, vid)
+    JpSkipWs(ByRef p)
+    Dim sep As Integer = JpPeek(ByRef p)
+    If sep = 44 Then
+      p.pos = p.pos + 1
+    Else
+      If sep = 125 Then
+        p.pos = p.pos + 1
+        Break
+      End If
+      JpFail(ByRef doc, ByRef p, "flat map: expected ',' or '}' between entries")
+      doc.root = -1
+      Return doc
+    End If
+  End While
+  JpSkipWs(ByRef p)
+  If p.pos <> p.srcLen Then
+    JpFail(ByRef doc, ByRef p, "trailing data after flat map")
+    doc.root = -1
+    Return doc
+  End If
+  Return doc
+End Function
 Public Function JsonIsValid(ByRef doc As JsonDoc, id As Integer) As Boolean
   If IsNull(doc.nodes) Then
     Return False

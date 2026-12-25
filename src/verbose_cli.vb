@@ -240,7 +240,9 @@ Public Function CliIncMixStr(ByRef h As Integer, s As Pointer) As Integer
   Return h
 End Function
 Public Function CliIncComputeHash(inPath As Pointer, testMode, showAst, showIr, showTa, skipTa, emitOnly, emitObj, noRun, targetId As Integer, outPath As Pointer, extraInputs() As Pointer, extraInputCount As Integer, clangFlags() As Pointer, clangFlagCount As Integer) As Integer
-  Dim h As Integer = 2166136261
+  ' FNV-1a 32-bit offset basis 0x811C9DC5 = 2166136261 — explicit Integer
+  ' cast: the basis exceeds Integer.MaxValue and wraps by design (i32 hash).
+  Dim h As Integer = Integer(2166136261)
   Dim i As Integer = 0
   While i < g_srcPoolLen Do
     h = (h Xor (Integer(g_srcPool(i)) And 255)) * 16777619

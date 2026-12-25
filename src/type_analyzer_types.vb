@@ -142,11 +142,70 @@ Public Function TaTypesEqual(t1 As TypeInfo, t2 As TypeInfo) As Boolean
   End If
   Return TaBaseTypesEqual(t1, t2)
 End Function
+' Integer literal range check (v0.21.x hardening): NdIntLit carries the
+' lexed value in longVal. Literal adaptation must never silently truncate
+' (invariant #4: no silent conversions) — out-of-range literals are a hard
+' compile error. Note: literals above Long.MaxValue wrap at lex time (lexer
+' limitation); for ULong such a value surfaces as a range error.
+Public Function TaLitFitsIntKind(v As Long, targetKind As Integer) As Boolean
+  Dim k As Integer = NormKind(targetKind)
+  If k = TyByte Then Return (v >= -128) And (v <= 127)
+  If k = TyShort Then Return (v >= -32768) And (v <= 32767)
+  If k = TyInt Then Return (v >= -2147483648) And (v <= 2147483647)
+  If k = TyLong Then Return True
+  If k = TyUByte Then Return (v >= 0) And (v <= 255)
+  If k = TyUShort Then Return (v >= 0) And (v <= 65535)
+  If k = TyUInt Then Return (v >= 0) And (v <= 4294967295)
+  If k = TyULong Then Return v >= 0
+  Return True
+End Function
+Public Sub TaReportLitRange(v As Long, target As TypeInfo)
+  Dim lo As Long = 0
+  Dim hi As Long = 0
+  Dim k As Integer = NormKind(target.kind)
+  Match k With
+    Case TyByte Then
+      lo = -128
+      hi = 127
+    Case TyShort Then
+      lo = -32768
+      hi = 32767
+    Case TyInt Then
+      lo = -2147483648
+      hi = 2147483647
+    Case TyUByte Then
+      hi = 255
+    Case TyUShort Then
+      hi = 65535
+    Case TyUInt Then
+      hi = 4294967295
+    Case _ Then
+      hi = 9223372036854775807
+  End Match
+  Printf("Semantic Type Error: integer literal ")
+  Printf("%lld", v)
+  Printf(" does not fit in ")
+  TaPrintType(target)
+  Printf(" (valid range %lld..%lld)\n", lo, hi)
+  ta_errCount = ta_errCount + 1
+End Sub
 Public Function TaIsAssignable(target As TypeInfo, actual As TypeInfo, rhsNode As Integer) As Boolean
   If TaTypesEqual(target, actual) Then
     Return True
   End If
   If TaIsIntType(target) And TaIsIntType(actual) Then
+    ' Integer literals must fit the target width — no silent truncation.
+    ' Checked before tier adaptation so same-tier wrapping (e.g. Integer =
+    ' 3000000000) is caught too. The error is reported here; returning True
+    ' suppresses the caller's generic mismatch message (ta_errCount fails
+    ' the compile either way).
+    If (rhsNode >= 0) And (g_nodes(rhsNode).kind = NdIntLit) Then
+      Dim lv As Long = g_nodes(rhsNode).longVal
+      If Not TaLitFitsIntKind(lv, target.kind) Then
+        TaReportLitRange(lv, target)
+        Return True
+      End If
+    End If
     ' Same signedness tier only: signed<->signed and unsigned<->unsigned may
     ' convert implicitly; crossing tiers requires an explicit cast.
     If TaIsUnsignedKind(target.kind) = TaIsUnsignedKind(actual.kind) Then
@@ -200,7 +259,7 @@ Public Function TaOpParamMatchesLit(paramTy As TypeInfo, argTy As TypeInfo, argN
     Return True
   End If
   If TaIsIntType(paramTy) And IsIntLitNode(argNode) Then
-    Return True
+    Return TaLitFitsIntKind(g_nodes(argNode).longVal, paramTy.kind)
   End If
   Return False
 End Function
@@ -433,6 +492,12 @@ Public Function TaIsConstExpr(ty As TypeInfo, exprId As Integer) As Boolean
   End If
   If TaIsIntType(ty) Then
     If IsIntLitNode(exprId) Then
+      ' Const literals must fit the declared width — same hard error as
+      ' assignments (reported here; True keeps the caller from double-reporting).
+      If Not TaLitFitsIntKind(g_nodes(exprId).longVal, ty.kind) Then
+        TaReportLitRange(g_nodes(exprId).longVal, ty)
+        Return True
+      End If
       Return True
     End If
     If k = NdFieldAccess Then

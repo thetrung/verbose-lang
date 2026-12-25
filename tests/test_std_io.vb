@@ -71,7 +71,7 @@ Test "IoWriteFile binary data with embedded zero byte"
   MakeTmpPath(path, 256, "bin.dat")
   IoRemoveFile(path)
 
-  Dim raw(5) As Byte
+  Dim raw(5) As UByte
   raw(0) = 65
   raw(1) = 0
   raw(2) = 255

@@ -17,7 +17,9 @@ Public Structure StrMap(Of T)
 End Structure
 
 Private Function StrMapHash(key As Pointer, cap As Integer) As Integer
-  Dim h As Integer = 2166136261
+  ' FNV-1a 32-bit offset basis 0x811C9DC5 = 2166136261 — explicit Integer
+  ' cast: the basis exceeds Integer.MaxValue and wraps by design (i32 hash).
+  Dim h As Integer = Integer(2166136261)
   Dim i As Integer = 0
   Dim done As Boolean = False
   While Not done Do

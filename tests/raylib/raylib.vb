@@ -2,10 +2,12 @@
 ' Usage: Include "raylib.vb" and link with -lraylib -lm (or raylib_headless_shim.c for headless testing)
 
 Public Structure Color
-  Dim r As Byte
-  Dim g As Byte
-  Dim b As Byte
-  Dim a As Byte
+  ' raylib C: uint8_t channels — UByte is the exact model (Byte would
+  ' silently wrap 128..255; the hard literal range check caught this).
+  Dim r As UByte
+  Dim g As UByte
+  Dim b As UByte
+  Dim a As UByte
 End Structure
 
 Public Structure Vector2
@@ -56,7 +58,7 @@ Declare Sub DrawGrid(slices As Integer, spacing As Single)
 Declare Function GetMousePosition() As Vector2
 Declare Function IsKeyDown(key As Integer) As Boolean
 
-Public Function MakeColor(r, g, b, a As Byte) As Color
+Public Function MakeColor(r, g, b, a As UByte) As Color
   Dim c As Color With ( r = r, g = g, b = b, a = a )
   Return c
 End Function

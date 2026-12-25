@@ -21,7 +21,7 @@ Test "StrLen, StrCmp, StrEq, and null safety"
   Assert StrCmp("abc", "ab") > 0
 
   ' High-bit unsigned byte comparison (200 > 65)
-  Dim hi(2) As Byte
+  Dim hi(2) As UByte
   hi(0) = 200
   hi(1) = 0
   Assert StrCmp(hi, "A") > 0
@@ -293,7 +293,9 @@ Test "Unsigned SbAppend* variants (UByte/UShort/UInt/ULong)"
   SbAppendChar(ByRef sb, 44)
   SbAppendUInt(ByRef sb, 4294967295)
   SbAppendChar(ByRef sb, 44)
-  SbAppendULong(ByRef sb, 18446744073709551615)
+  ' ULLONG_MAX cannot be written as a literal (lexer wraps above
+  ' Long.MaxValue); ULong(-1) is the identical bit pattern.
+  SbAppendULong(ByRef sb, ULong(-1))
   Assert StrEq(SbFinish(ByRef sb), "255,65535,4294967295,18446744073709551615")
   ArenaDestroy(ByRef sb.arena)
 End Test

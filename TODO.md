@@ -7,8 +7,6 @@ Active roadmap and future extensions for **VerBose-Lang**. Completed tasks and m
 ## Active
 
 1. **CI incremental-test failure (GitHub-only)** — run 51712122485 failed (3rd consecutive): `tests/test_incremental.vb` line 35 = after source change 42→43 the recompile still reports `[incremental] cache hit` on GitHub; passes locally every time (cold bootstrap 6×). Hash of source 42 vs 43 verified distinct (not a collision). Remaining hypotheses: runner file-visibility/timing of the test's WriteTextFile before the next compile process, or stale `.ll.inc` read on overlayfs. Next step: one debug push dumping stored hash + computed hash + source md5 on the runner to pin it.
-2. **Tokenizer de-hand-roll — VERIFIED NOT DONE (2026-12-25)**, with a nuanced verdict: (a) `src/tokenizer.vb` added_tokens still uses a hand-rolled ~60-line bracket matcher (line 276+) — **replaceable** with `JsonFindValueEnd`/`JsonParseSlice` (v0.20.0), the intended target; (b) vocab.json still `JsonParseWithCap(..., 400000)` — no std equivalent exists for streaming a flat top-level map (would need a new std feature; optional); (c) hot-path FNV-1a-64 open-addressing hashes (`TkHash` in tokenizer.vb, `BpeHash`/`BpePairHash` in bpe.vb) are deliberate arena-stable-keyed structures — recommend KEEP, not de-hand-roll.
-3. **Unsigned literal range checking — GAP CONFIRMED, wider than noted (2026-12-25)**: out-of-range literals silently truncate instead of erroring — `UByte = 300` → 44, `UShort = 70000` → truncates, and signed too: `Integer = 3000000000` → -1294967296. (`UByte = -1` is already rejected.) Violates invariant #4 (no silent conversions); fix = compile-time literal-fit error in the TA assignment-compat check (`type_analyzer_stmt.vb:143` path), covering all integer widths. **BigNum pairing: DONE, no action** — `BnFromULong`/`BnFromLong`/`BnFromString` exist, limbs are `UInt`, full operator set; mixed scalar operators deliberately absent (explicit conversion).
 
 ## Parked (revisit triggers)
 
@@ -23,6 +21,8 @@ Active roadmap and future extensions for **VerBose-Lang**. Completed tasks and m
 
 ## Decisions & shipped (archived — details in LOGS.md)
 
+- **Literal range checking — SHIPPED 2026-12-25**: out-of-range integer literals are hard compile errors (assignments, call args, Return, const inits); explicit casts stay permissive; ULLONG_MAX not expressible as a literal (lexer wraps — use `ULong(-1)`). Caught + fixed real wraps: FNV basis in verbose_cli/stormap, raylib Color channels → UByte, std test fixtures. LOGS.md post-v0.18.3 section.
+- **Tokenizer de-hand-roll — SHIPPED 2026-12-25**: added_tokens bracket matcher → std `JsonFindValueEnd`/`JsonParseSlice`; vocab.json → new std `JsonParseFlatMap`; FNV hot-path hashes kept. verbose-tokenizer 4/4 with the real Qwen4 tokenizer. LOGS.md.
 - **stdlib size-tier — DECIDED 2026-12-25**: keep the `Integer` index tier (`StrBuilder`/`collections` length/cap, `std/strings_core` `StrLen`); no >2 GiB need exists; widening would break pointer indexing and arm-m compactness. `std/io.vb` file sizes stay `Long`. Revisit only with a real >2 GiB workload.
 - Language polish plan (7 points) — all DONE v0.17.0/v0.18.0 (LOGS.md `v0.17.0`/`v0.18.0` sections).
 - Battle-test feedback batches 1–3 — shipped v0.19.0 / v0.20.0 / v0.21.0, incl. vpm migration of all 9 siblings + 367 `Import x` conversions (LOGS.md post-v0.18.3 section).

@@ -16,7 +16,9 @@ Test "Construction: zero, BnFromLong/ULong edges, Long.MinValue"
   Assert BnFromLong(-65536).neg
   Assert BnFromULong(4294967296).limbs(1) = UInt(1)
   Assert BnFromLong(9223372036854775807).n = 2
-  Assert BnFromULong(18446744073709551615).n = 2
+  ' ULLONG_MAX cannot be written as a literal (the lexer wraps above
+  ' Long.MaxValue); ULong(-1) is the identical bit pattern.
+  Assert BnFromULong(ULong(-1)).n = 2
   ' Long.MinValue via u64 negate: 2^63 -> limb1 = 2^31, limb0 = 0
   Dim mn As BigNum = BnFromLong(-9223372036854775807 - 1)
   Assert mn.neg
